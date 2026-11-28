@@ -291,6 +291,24 @@ export default function AdminStatusPage() {
                       <span>{t("adminStatus.platform")}</span>
                       <span>{embyHealth?.operating_system ?? t("adminStats.unknown")}</span>
                     </div>
+                    {!embyHealth?.online && (embyHealth?.error_detail || embyHealth?.error_category) ? (
+                      <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-destructive">{t("adminStatus.onlineStatus")}</span>
+                          <span className="font-mono text-xs text-destructive">{embyHealth?.error_category ?? "unknown"}</span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground break-words">{embyHealth?.error_detail}</p>
+                      </div>
+                    ) : null}
+                    {embyHealth?.sessions_error ? (
+                      <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-amber-600 dark:text-amber-400">{t("adminStatus.activeSessions")}</span>
+                          <span className="font-mono text-xs text-amber-600 dark:text-amber-400">{embyHealth?.sessions_error_category ?? "unknown"}</span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground break-words">{embyHealth?.sessions_error_detail}</p>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 

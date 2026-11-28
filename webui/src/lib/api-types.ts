@@ -128,6 +128,7 @@ export interface SystemHealthDetail {
   configured?: boolean;
   status?: string;
   error?: string;
+  error_category?: string;
   error_detail?: string;
   warning?: string;
   backend?: string;
@@ -148,6 +149,7 @@ export interface SystemHealthDetail {
   active_sessions?: number;
   total_sessions?: number;
   sessions_error?: string;
+  sessions_error_category?: string;
   sessions_error_detail?: string;
   routes?: number;
   uptime?: number;

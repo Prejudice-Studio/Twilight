@@ -1739,8 +1739,11 @@ func (a *App) embyStatusSnapshot(parent context.Context, includeSessions bool) m
 	info, err := a.embyHealthCached(ctx)
 	cancel()
 	if err != nil {
+		failure := classifyEmbyHealthError(err)
 		result["status"] = "unreachable"
 		result["error"] = "Emby status request failed"
+		result["error_category"] = failure.Category
+		result["error_detail"] = failure.Message
 		return result
 	}
 	if info == nil {
@@ -1759,7 +1762,10 @@ func (a *App) embyStatusSnapshot(parent context.Context, includeSessions bool) m
 			result["active_sessions"] = countEmbyPlayingSessions(sessions)
 			result["total_sessions"] = len(sessions)
 		} else {
+			failure := classifyEmbyHealthError(sessionErr)
 			result["sessions_error"] = "Emby sessions request failed"
+			result["sessions_error_category"] = failure.Category
+			result["sessions_error_detail"] = failure.Message
 		}
 	}
 	return result
