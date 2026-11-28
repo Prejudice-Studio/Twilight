@@ -2535,9 +2535,6 @@ export default function AdminUsersPage() {
                             <div>
                               <p className="font-medium">账号详情</p>
                               <p>Emby ID: {user.emby_id || "未绑定"}</p>
-                              <p>BGM 同步: {user.bgm_mode ? "已开启" : "未开启"}</p>
-                              <p>BGM Token: {user.bgm_token_set ? "已配置" : "未配置"}</p>
-                              <p>BGM 状态: {user.bgm_sync_ready ? "可同步" : user.bgm_mode ? "缺少个人 Token" : "未启用"}</p>
                             </div>
                           </div>
                         </td>

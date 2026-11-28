@@ -4,15 +4,16 @@ Twilight 允许用户自定义个人主题背景（渐变 + 背景图）与头�
 
 实现集中在 `internal/api/upload_handlers.go`（上传 / 资源访问 / 背景配置净化）、`internal/api/handlers.go`（`handleGetBackground` / `handleGetAvatar` 等读取入口）、`internal/api/safepath.go`（路径穿越防护）与 `internal/config/config.go`（上传目录与大小上限）。
 
-## 登录与注册页背景
+## 登录与注册页背景与图标
 
-认证页背景由管理员配置，与登录后的个人背景相互独立。在配置页上传图片后，`Global.auth_background_url` 保存为 `/system/auth-background`；也可通过 `TWILIGHT_AUTH_BACKGROUND_URL` 覆盖。
+认证页背景与站点图标**完全由前端构建期环境变量决定**，与登录后的个人背景相互独立，也不再读取 `config.toml` 或 `TWILIGHT_*` 配置：
 
-公开接口 `GET /api/v2/system/info` 的 `auth_background_url` 字段返回可供浏览器访问的地址：内置上传路径及历史 V1 路径统一映射为 `/api/v2/system/auth-background`，外部 HTTP(S) 图片保留其地址。空配置或无效值返回空串，认证页显示默认背景。文件系统路径、URL 用户名和密码不会作为背景地址公开。
+- 背景图：`NEXT_PUBLIC_AUTH_BACKGROUND_URL`，支持 `https://` 绝对地址或站内 `/` 开头的相对路径，留空使用默认渐变背景。
+- 站点图标：`NEXT_PUBLIC_AUTH_ICON_URL`（登录/注册页）与 `NEXT_PUBLIC_SITE_ICON`（浏览器标签图标）。
 
-前后端分域部署时，WebUI 为内置资源拼接 `NEXT_PUBLIC_API_URL`，不会重复添加 `/api/v2`。外部图片域名需要加入 `NEXT_PUBLIC_CSP_IMG` 的 origin 白名单并重新构建前端；HTTPS 站点应使用 HTTPS 图片，避免浏览器混合内容拦截。不需要放宽全局 CSP。
+这些值在 `next build` 时内联进前端产物，登录页因此无需在运行时请求 `/api/v2/system/info` 拉取背景/图标，少一次阻塞往返。修改后需要重新构建前端。
 
-排查上传后背景未显示时，先检查系统信息中是否包含非空的背景字段，再检查对应图片请求是否成功。图片仍通过现有公开背景接口读取，上传目录不直接暴露。
+外部图片域名需要加入 `NEXT_PUBLIC_CSP_IMG` 的 origin 白名单（`NEXT_PUBLIC_AUTH_ICON_URL` / `NEXT_PUBLIC_SITE_ICON` 的源会自动放行）；HTTPS 站点应使用 HTTPS 图片，避免浏览器混合内容拦截。不需要放宽全局 CSP。
 
 ## 受控资源读取模型
 
@@ -24,7 +25,7 @@ Twilight 允许用户自定义个人主题背景（渐变 + 背景图）与头�
 Twilight 的做法是：
 
 1. **上传时由服务端生成随机文件名**：文件名为 `crypto/rand` 产生的 16 位十六进制串加上由 MIME 嗅探推断出的扩展名，例如 `0123456789abcdef.png`。客户端无法控制最终文件名（见 `randomCode` 与 `uploadImageExtension`）。
-2. **资源按 `kind` + `filename` 落盘到上传目录下的子目录**：头像写到 `<upload_folder>/avatar/`，背景写到 `<upload_folder>/background/`，Server Icon 写到 `<upload_folder>/server-icon/`。
+2. **资源按 `kind` + `filename` 落盘到上传目录下的子目录**：头像写到 `<upload_folder>/avatar/`，背景写到 `<upload_folder>/background/`。
 3. **读取统一走鉴权路由**：前端引用图片时使用 `/api/v1/users/assets/{kind}/{filename}`，由 `handleAsset` 校验 `kind` 与文件名后再 `http.ServeFile` 返回。该路由需要登录会话或 Bearer Token（鉴权级别 `AuthUser`）。
 
 > 部署时**不要**用 Nginx 等反向代理直接暴露 `uploads/` 目录；所有图片都应经由上述 API 路由读取。
@@ -70,8 +71,6 @@ max_upload_size = 5242880
 | `POST` | `/api/v1/users/me/background/upload` | `AuthUser` | 上传背景图（multipart，字段名 `file`，可带 `type=light\|dark`） |
 | `DELETE` | `/api/v1/users/me/background` | `AuthUser` | 清空背景配置 |
 | `GET` | `/api/v1/users/assets/{kind}/{filename}` | `AuthUser` | 读取已上传资源；`kind` 限 `avatar` / `background` |
-| `GET` | `/api/v1/system/server-icon` | `AuthPublic` | 读取站点 Server Icon（免登录） |
-| `POST` | `/api/v1/system/admin/server-icon/upload` | `AuthAdmin` | 管理员上传 Server Icon |
 
 > `handleGetBackground` 与 `handleGetAvatar` 都做了越权收口：若路径 `uid` 既不是当前登录用户、当前用户也不是管理员，会直接返回 `USER_NOT_FOUND`（404），避免登录用户通过枚举 `uid` 反查他人用户名 / 背景偏好。
 

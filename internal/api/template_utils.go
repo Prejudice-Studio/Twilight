@@ -110,17 +110,6 @@ func (tp *TemplateParams) BuildAll() map[string]string {
 	params["email_verified_status"] = boolLabel(u.EmailVerified, "已验证", "未验证")
 	params["email_verified_at"] = unixTimeLabel(u.EmailVerifiedAt)
 
-	// Bangumi 同步
-	params["bgm_mode"] = enabledLabel(u.BGMMode)
-	params["bgm_token_status"] = configuredLabel(u.BGMToken != "")
-	bgmSyncStatus := "未启用"
-	if u.BGMMode && u.BGMToken == "" {
-		bgmSyncStatus = "缺少个人 Token"
-	} else if u.BGMMode {
-		bgmSyncStatus = "可同步"
-	}
-	params["bgm_sync_status"] = bgmSyncStatus
-
 	// API Key
 	params["api_key_status"] = enabledLabel(u.LegacyAPIKeyStatus)
 	params["api_key_enabled"] = boolLabel(u.LegacyAPIKeyStatus, "是", "否")

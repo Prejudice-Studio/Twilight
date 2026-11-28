@@ -213,10 +213,6 @@ export default function AdminStatusPage() {
                     <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("adminStatus.version")}</p>
                     <p className="mt-2 text-base font-semibold text-foreground">{info.version ?? t("adminStats.unknown")}</p>
                   </div>
-                  <div className="rounded-xl border border-muted/70 bg-background/80 p-4 sm:col-span-2">
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("adminStatus.icon")}</p>
-                    <p className="mt-2 text-base font-semibold text-foreground">{info.icon || t("adminStatus.none")}</p>
-                  </div>
                 </div>
 
                 <div className="rounded-xl border border-muted/70 bg-background/80 p-4">

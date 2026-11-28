@@ -327,30 +327,6 @@ func TestApplyPlaybackReportingAppendsUnknownSessionAndStaysIdempotent(t *testin
 	}
 }
 
-func TestBangumiSyncSuccessCountsUseRecentHundredPerUser(t *testing.T) {
-	st, err := Open(filepath.Join(t.TempDir(), "state.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer st.Close()
-
-	st.mu.Lock()
-	for i := 0; i < 101; i++ {
-		st.state.BangumiSyncLogs = append(st.state.BangumiSyncLogs, BangumiSyncLog{UID: 1, Status: "success"})
-	}
-	st.state.BangumiSyncLogs = append(st.state.BangumiSyncLogs, BangumiSyncLog{UID: 1, Status: "failed"})
-	st.state.BangumiSyncLogs = append(st.state.BangumiSyncLogs, BangumiSyncLog{UID: 2, Status: "success"})
-	st.mu.Unlock()
-
-	// 窗口是"最近 100 条同步日志"而不是"最近 100 条成功日志"：uid=1 最新的那条
-	// 是 failed，它同样占掉一个窗口名额，所以成功数封顶在 99。
-	counts := st.BangumiSyncSuccessCounts([]int64{1, 2})
-	if counts[1] != 99 || counts[2] != 1 {
-
-		t.Fatalf("unexpected Bangumi success counts: %#v", counts)
-	}
-}
-
 func TestPlaybackRecordsPruneToMax(t *testing.T) {
 	st, err := Open(filepath.Join(t.TempDir(), "state.json"))
 	if err != nil {
@@ -656,7 +632,6 @@ func TestStateEnsureCompactsHistory(t *testing.T) {
 		PlaybackRecords:  make([]PlaybackRecord, maxStoredPlaybackRecords+1),
 		PlaybackSessions: make([]PlaybackSession, maxPlaybackSessions+1),
 		EmbyActivityLogs: make([]EmbyActivityLog, maxEmbyActivityLogs+1),
-		BangumiSyncLogs:  make([]BangumiSyncLog, maxStoredBangumiSyncLogs+1),
 		RuntimeLogs:      make([]RuntimeLogEntry, defaultRuntimeLogLimit+1),
 		Signin:           map[int64]Signin{1: {UID: 1, Records: make([]SigninRecord, maxSigninRecords+1)}},
 	}
@@ -665,10 +640,9 @@ func TestStateEnsureCompactsHistory(t *testing.T) {
 		len(state.PlaybackRecords) != maxStoredPlaybackRecords ||
 		len(state.PlaybackSessions) != maxPlaybackSessions ||
 		len(state.EmbyActivityLogs) != maxEmbyActivityLogs ||
-		len(state.BangumiSyncLogs) != maxStoredBangumiSyncLogs ||
 		len(state.RuntimeLogs) != defaultRuntimeLogLimit {
-		t.Fatalf("history was not compacted: login=%d playback=%d sessions=%d activity=%d bangumi=%d runtime=%d",
-			len(state.LoginLogs), len(state.PlaybackRecords), len(state.PlaybackSessions), len(state.EmbyActivityLogs), len(state.BangumiSyncLogs), len(state.RuntimeLogs))
+		t.Fatalf("history was not compacted: login=%d playback=%d sessions=%d activity=%d runtime=%d",
+			len(state.LoginLogs), len(state.PlaybackRecords), len(state.PlaybackSessions), len(state.EmbyActivityLogs), len(state.RuntimeLogs))
 	}
 	if got := len(state.Signin[1].Records); got != maxSigninRecords {
 		t.Fatalf("signin records were not compacted: got %d", got)

@@ -240,13 +240,6 @@ export default function WikiPage() {
           </Card>
           <Card>
             <CardContent className="space-y-2 p-4">
-              <BookOpen className="h-5 w-5 text-primary" />
-              <h3 className="font-semibold">Bangumi</h3>
-              <p className="text-sm leading-6 text-muted-foreground">支持播放同步、收藏管理、本地封面缓存和最近动态。</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="space-y-2 p-4">
               <Ticket className="h-5 w-5 text-primary" />
               <h3 className="font-semibold">工单系统</h3>
               <p className="text-sm leading-6 text-muted-foreground">用户可提交问题、上传图片、接收状态通知；管理员可分类处理。</p>

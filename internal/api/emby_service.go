@@ -44,14 +44,14 @@ func (s *embyService) stats(ctx context.Context) (embyStatsResult, error) {
 		return result, nil
 	}
 
-	var counts map[string]any
-	if err := s.app.embyGet(ctx, "/Items/Counts", &counts); err != nil {
+	counts, err := s.app.embyLibraryCountsCached(ctx)
+	if err != nil {
 		return result, err
 	}
 
-	result.MovieCount = int64(numeric(counts["MovieCount"]))
-	result.SeriesCount = int64(numeric(counts["SeriesCount"]))
-	result.EpisodeCount = int64(numeric(counts["EpisodeCount"]))
+	result.MovieCount = int64(counts["movies"])
+	result.SeriesCount = int64(counts["series"])
+	result.EpisodeCount = int64(counts["episodes"])
 
 	return result, nil
 }

@@ -125,7 +125,7 @@ export default function AdminPlayRankPage() {
     range !== "all" && (recorded?.total ?? 0) > 0 ? t("playRank.emptyHintSwitchRange") : t("playRank.emptyHint");
 
   return (
-    <div className="page-enter space-y-6">
+    <div className="space-y-6">
       <Card className="border-border/60">
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">

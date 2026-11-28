@@ -7,11 +7,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -432,14 +430,6 @@ func (a *App) handleUpdateMe(w http.ResponseWriter, r *http.Request, _ Params) {
 		return
 	}
 	payload := decodeMap(r)
-	bgmModeNext, bgmModeSet, okBool := requireStrictBoolValue(w, payload, "bgm_mode")
-	if !okBool {
-		return
-	}
-	bgmManageModeNext, bgmManageModeSet, okBool := requireStrictBoolValue(w, payload, "bgm_manage_mode")
-	if !okBool {
-		return
-	}
 	notificationPrefs, notificationErr := parseNotificationPreferences(payload)
 	if notificationErr != nil {
 		fail(w, http.StatusBadRequest, notificationErr.Error())
@@ -477,42 +467,6 @@ func (a *App) handleUpdateMe(w http.ResponseWriter, r *http.Request, _ Params) {
 			failWithCode(w, http.StatusConflict, ErrConflict, "当前账号没有需要自动续期的有效期")
 			return
 		}
-	}
-	if !a.cfg().BangumiEnabled {
-		if bgmModeSet {
-			failWithCode(w, http.StatusForbidden, ErrBangumiSyncDisabled, "Bangumi 同步未开启")
-			return
-		}
-	}
-	if !a.cfg().BangumiManageEnabled {
-		if bgmManageModeSet {
-			failWithCode(w, http.StatusForbidden, ErrBangumiManageDisabled, "Bangumi 管理功能未开启")
-			return
-		}
-	}
-	if token := stringValue(payload, "bgm_token"); token != "" && !a.cfg().BangumiEnabled && !a.cfg().BangumiManageEnabled {
-		failWithCode(w, http.StatusForbidden, ErrBangumiSyncDisabled, "Bangumi 功能未开启")
-		return
-	}
-	if token := stringValue(payload, "bgm_token"); len(token) > 4096 {
-		failWithCode(w, http.StatusBadRequest, ErrBangumiTokenTooLong, "Bangumi Token 过长")
-		return
-	}
-	nextToken := p.User.BGMToken
-	if _, ok := payload["bgm_token"]; ok {
-		nextToken = stringValue(payload, "bgm_token")
-	}
-	if a.cfg().BangumiEnabled && bgmModeSet && bgmModeNext && nextToken == "" {
-		failWithCode(w, http.StatusBadRequest, ErrBangumiTokenMissing, "启用 Bangumi 同步前请先填写个人 Token")
-		return
-	}
-	if a.cfg().BangumiManageEnabled && bgmManageModeSet && bgmManageModeNext && nextToken == "" {
-		failWithCode(w, http.StatusBadRequest, ErrBangumiTokenMissing, "启用 Bangumi 管理前请先填写个人 Token")
-		return
-	}
-	bgmTokenChanged := false
-	if _, ok := payload["bgm_token"]; ok {
-		bgmTokenChanged = nextToken != p.User.BGMToken
 	}
 	// 强制邮箱验证开启时，普通/白名单用户不能再走通用资料更新随意改邮箱（那会绕过
 	// 验证码校验），必须到邮箱验证区用验证码绑定 / 换绑。
@@ -636,20 +590,6 @@ func (a *App) handleUpdateMe(w http.ResponseWriter, r *http.Request, _ Params) {
 			}
 			u.Username = username
 		}
-		if bgmModeSet {
-			u.BGMMode = bgmModeNext
-		}
-		if bgmManageModeSet {
-			u.BGMManageMode = bgmManageModeNext
-		}
-		if _, ok := payload["bgm_token"]; ok {
-			token := stringValue(payload, "bgm_token")
-			u.BGMToken = token
-			if token == "" {
-				u.BGMMode = false
-				u.BGMManageMode = false
-			}
-		}
 		notificationPrefs.apply(u)
 		if notifyLoginTelegramSet {
 			u.NotifyOnLoginTelegram = notifyLoginTelegramNext
@@ -694,9 +634,6 @@ func (a *App) handleUpdateMe(w http.ResponseWriter, r *http.Request, _ Params) {
 	}
 	if statusFromError(w, err) {
 		return
-	}
-	if bgmTokenChanged {
-		_ = a.store().DeleteBangumiCollectionCache(u.UID, 0)
 	}
 	// target_uid 填本人，按目标用户筛选时才能查到自助操作；detail 记改前改后。
 	changes := selfProfileChanges(p.User, u)
@@ -1172,8 +1109,24 @@ func (a *App) handleRenew(w http.ResponseWriter, r *http.Request, _ Params) {
 	ok(w, "续期成功", map[string]any{"expire_status": expireStatus(u.ExpiredAt), "expired_at": publicExpiryUnix(u.ExpiredAt), "user": publicUser(u)})
 }
 
+// handleQueueStatus 是历史异步队列轮询端点的兼容实现。
+//
+// 后端没有运行时注册队列：Emby 开通在请求内同步等待（超时由前端重新查询用户
+// 当前状态），因此这里不存在任何"进行中的任务"。旧实现恒返回 status=success
+// 且附带空 result，会让调用方误以为拿到了一次成功的开通结果。现在明确返回
+// not_applicable + 固定说明，客户端据此应改为读取账号当前状态而不是轮询。
 func (a *App) handleQueueStatus(w http.ResponseWriter, r *http.Request, _ Params) {
-	ok(w, "OK", map[string]any{"status": "success", "pending": false, "terminal": true, "result": map[string]any{}})
+	if !a.allowRate(r.Context(), rateKey("queue-status:", a.clientIP(r)), 60, time.Minute) {
+		failWithCode(w, http.StatusTooManyRequests, ErrRateLimited, "请求过于频繁，请稍后再试")
+		return
+	}
+	ok(w, "OK", map[string]any{
+		"status":   "not_applicable",
+		"pending":  false,
+		"terminal": true,
+		"message":  "后端不提供异步队列，请直接读取账号绑定/开通状态",
+		"result":   map[string]any{},
+	})
 }
 
 func (a *App) handleRebindComplete(w http.ResponseWriter, r *http.Request, _ Params) {
@@ -1256,7 +1209,7 @@ func (a *App) handleUserSettings(w http.ResponseWriter, r *http.Request, _ Param
 	u := current(r).User
 
 	ok(w, "OK", map[string]any{
-		"bgm_mode": u.BGMMode, "bgm_token_set": u.BGMToken != "", "api_key_enabled": u.LegacyAPIKeyStatus,
+		"api_key_enabled":        u.LegacyAPIKeyStatus,
 		"notification_channels":  a.notificationChannels(),
 		"notify_on_ticket_email": u.NotifyOnTicketEmail, "notify_on_expiry_email": u.NotifyOnExpiryEmail, "notify_on_expiry_telegram": u.ExpiryTelegramNotificationsEnabled(),
 		"notify_on_login_telegram": u.NotifyOnLoginTelegram, "notify_on_login_email": u.NotifyOnLoginEmail, "notify_on_ticket_telegram": u.NotifyOnTicketTelegram,
@@ -1270,7 +1223,7 @@ func (a *App) handleUserSettings(w http.ResponseWriter, r *http.Request, _ Param
 		// 给出互相矛盾的 can_change / can_unbind。
 		"telegram":      a.telegramStatusFields(u),
 		"emby_status":   map[string]any{"is_synced": u.EmbyID != "", "is_active": u.Active, "can_unbind": a.userCanSelfUnbindEmby(u), "active_sessions": 0, "message": "OK"},
-		"system_config": map[string]any{"device_limit_enabled": a.cfg().DeviceLimitEnabled, "max_devices": a.cfg().MaxDevices, "max_streams": a.cfg().MaxStreams, "bangumi_sync_enabled": a.cfg().BangumiEnabled, "bangumi_manage_enabled": a.cfg().BangumiManageEnabled},
+		"system_config": map[string]any{"device_limit_enabled": a.cfg().DeviceLimitEnabled, "max_devices": a.cfg().MaxDevices, "max_streams": a.cfg().MaxStreams},
 	})
 }
 
@@ -1476,7 +1429,6 @@ func (a *App) handleSystemInfo(w http.ResponseWriter, r *http.Request, _ Params)
 	}
 	ok(w, "OK", map[string]any{
 		"name":                cfg.AppName,
-		"icon":                a.publicServerIconURL(),
 		"version":             cfg.Version,
 		"api_version":         "v1",
 		"session_cookie_name": cfg.SessionCookie,
@@ -1488,8 +1440,6 @@ func (a *App) handleSystemInfo(w http.ResponseWriter, r *http.Request, _ Params)
 			"force_bind_telegram":           cfg.ForceBindTelegram,
 			"force_bind_group":              cfg.TelegramForceBindGroup,
 			"force_bind_channel":            cfg.TelegramForceBindChannel,
-			"bangumi_sync":                  cfg.BangumiEnabled,
-			"bangumi_manage":                cfg.BangumiManageEnabled,
 			"media_request":                 cfg.MediaRequestEnabled,
 			"signin":                        cfg.SigninEnabled,
 			"invite":                        cfg.InviteEnabled,
@@ -1504,7 +1454,6 @@ func (a *App) handleSystemInfo(w http.ResponseWriter, r *http.Request, _ Params)
 			"play_rank":                     cfg.PlayRankEnabled,
 			"play_rank_user":                cfg.PlayRankEnabled && cfg.PlayRankUserVisible,
 		},
-		"auth_background_url": cfg.AuthBackgroundURL,
 		"limits": map[string]any{
 			"user_limit":             cfg.UserLimit,
 			"stream_limit":           cfg.MaxStreams,
@@ -1518,10 +1467,9 @@ func (a *App) handleSystemInfo(w http.ResponseWriter, r *http.Request, _ Params)
 			requiredTelegramLinkIDs(cfg.TelegramGroupIDs, cfg.TelegramForceBindGroup),
 			requiredTelegramLinkIDs(cfg.TelegramChannelIDs, cfg.TelegramForceBindChannel),
 		),
-		"telegram_mode":        cfg.TelegramMode,
-		"bangumi_sync_enabled": cfg.BangumiEnabled,
-		"storage_mismatch":     a.runtimeDatabaseMismatch(),
-		"storage_warning":      a.databaseMismatchWarning(),
+		"telegram_mode":    cfg.TelegramMode,
+		"storage_mismatch": a.runtimeDatabaseMismatch(),
+		"storage_warning":  a.databaseMismatchWarning(),
 	})
 }
 
@@ -1641,87 +1589,6 @@ func publicTelegramLink(raw string) (map[string]string, bool) {
 		return map[string]string{"label": "@" + value, "url": "https://t.me/" + value}, true
 	}
 	return nil, false
-}
-
-func (a *App) handleServerIcon(w http.ResponseWriter, r *http.Request, _ Params) {
-	iconPath, contentType, okIcon := a.configuredServerIconPath()
-	if okIcon {
-		file, err := os.Open(iconPath)
-		if err == nil {
-			defer file.Close()
-			if info, statErr := file.Stat(); statErr == nil {
-				w.Header().Set("Content-Type", contentType)
-				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-				http.ServeContent(w, r, info.Name(), info.ModTime(), file)
-				return
-			}
-			w.Header().Set("Content-Type", contentType)
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-			_, _ = io.Copy(w, file)
-			return
-		}
-	}
-	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-	_, _ = w.Write(serverIconPNG)
-}
-
-// publicServerIconURL 始终返回 V2 资源地址：WebUI 只调用 /api/v2/*，V1 路由
-// 仅为兼容回退保留。
-func (a *App) publicServerIconURL() string {
-	value := strings.TrimSpace(a.cfg().ServerIcon)
-	if value == "" {
-		return "/api/v2/system/server-icon"
-	}
-	if u, err := url.Parse(value); err == nil && u.Scheme != "" {
-		if u.Scheme == "https" && u.User == nil && u.Hostname() != "" {
-			return value
-		}
-		return "/api/v2/system/server-icon"
-	}
-	if iconPath, _, okIcon := a.configuredServerIconPath(); okIcon {
-		if info, err := os.Stat(iconPath); err == nil {
-			return "/api/v2/system/server-icon?v=" + strconv.FormatInt(info.ModTime().UnixNano(), 36) + "-" + strconv.FormatInt(info.Size(), 36)
-		}
-	}
-	return "/api/v2/system/server-icon"
-}
-
-func (a *App) configuredServerIconPath() (string, string, bool) {
-	value := strings.TrimSpace(a.cfg().ServerIcon)
-	if value == "" {
-		return "", "", false
-	}
-	if u, err := url.Parse(value); err == nil && u.Scheme != "" {
-		return "", "", false
-	}
-	ext := strings.ToLower(filepath.Ext(value))
-	contentTypes := map[string]string{
-		".png":  "image/png",
-		".jpg":  "image/jpeg",
-		".jpeg": "image/jpeg",
-		".webp": "image/webp",
-		".gif":  "image/gif",
-		".bmp":  "image/bmp",
-		".ico":  "image/x-icon",
-	}
-	contentType, ok := contentTypes[ext]
-	if !ok {
-		return "", "", false
-	}
-	// 必须经过 ResolveWithinRoot 约束在上传目录内：server_icon 是管理员可写的
-	// 配置项，而 /api/v2/system/server-icon 是 AuthPublic。若直接接受绝对路径或
-	// 含 ".." 的相对路径，一次"管理员写配置"就会变成"任意人读主机任意图片扩展名
-	// 文件"（也可经 handleConfigRestore 用构造的备份触发）。绝对路径不再被接受。
-	path, err := ResolveWithinRoot(firstNonEmpty(a.cfg().UploadDir, "uploads"), value)
-	if err != nil {
-		return "", "", false
-	}
-	info, err := os.Lstat(path)
-	if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || info.Size() > 2*1024*1024 {
-		return "", "", false
-	}
-	return path, contentType, true
 }
 
 func (a *App) handleHealth(w http.ResponseWriter, r *http.Request, _ Params) {
@@ -1869,7 +1736,7 @@ func (a *App) embyStatusSnapshot(parent context.Context, includeSessions bool) m
 		return result
 	}
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
-	info, err := a.embyHealthDetailed(ctx)
+	info, err := a.embyHealthCached(ctx)
 	cancel()
 	if err != nil {
 		result["status"] = "unreachable"
@@ -1936,13 +1803,11 @@ func (a *App) handleEmbyURLs(w http.ResponseWriter, r *http.Request, _ Params) {
 func (a *App) handlePublicConfig(w http.ResponseWriter, r *http.Request, _ Params) {
 	ok(w, "OK", map[string]any{
 		"upload_limit":          a.cfg().MaxUploadSize,
-		"bangumi_sync_enabled":  a.cfg().BangumiEnabled,
 		"telegram_mode":         a.cfg().TelegramMode,
 		"media_request_enabled": a.cfg().MediaRequestEnabled,
 		"signin_enabled":        a.cfg().SigninEnabled,
 		"invite_enabled":        a.cfg().InviteEnabled,
 		"device_limit":          map[string]any{"enabled": a.cfg().DeviceLimitEnabled, "max_devices": a.cfg().MaxDevices, "max_streams": a.cfg().MaxStreams},
-		"bangumi_sync":          map[string]any{"enabled": a.cfg().BangumiEnabled},
 		"media_request": map[string]any{
 			"enabled":                 a.cfg().MediaRequestEnabled,
 			"max_concurrent_per_user": a.cfg().MaxConcurrentRequestsPerUser,
@@ -2088,25 +1953,14 @@ func (a *App) handleEmbyStatus(w http.ResponseWriter, r *http.Request, _ Params)
 }
 
 func (a *App) embyLibraryCounts(ctx context.Context) map[string]int {
-	if !a.embyConfigured() {
+	// 走共享的短 TTL 缓存，与 /emby/stats、/system/emby-stats 合并同一次上游读取。
+	counts, err := a.embyLibraryCountsCached(ctx)
+	if err != nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
-	defer cancel()
-	var payload struct {
-		MovieCount   int `json:"MovieCount"`
-		SeriesCount  int `json:"SeriesCount"`
-		EpisodeCount int `json:"EpisodeCount"`
-	}
-	if err := a.embyGet(ctx, "/Items/Counts", &payload); err != nil {
-		return nil
-	}
-	return map[string]int{
-		"movies":   max(payload.MovieCount, 0),
-		"series":   max(payload.SeriesCount, 0),
-		"episodes": max(payload.EpisodeCount, 0),
-	}
+	return counts
 }
+
 func (a *App) handleDeprecatedEmbyURLs(w http.ResponseWriter, r *http.Request, _ Params) {
 	failWithCode(w, http.StatusGone, ErrAPIDeprecated, "该接口已废弃，请使用 /api/v1/system/emby-urls")
 }

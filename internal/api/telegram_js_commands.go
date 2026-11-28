@@ -185,7 +185,6 @@ func (a *App) telegramRunJSCustomCommandWithOptions(code string, c telegramComma
 	_ = vm.Set("regcodes", a.developerJSRegcodesAPI(vm, &user, opts, &logs))
 	_ = vm.Set("invites", a.developerJSInvitesAPI(vm, &user, opts, &logs))
 	_ = vm.Set("announcements", a.developerJSAnnouncementsAPI(vm, &user, opts, &logs))
-	_ = vm.Set("bangumi", a.developerJSBangumiAPI(vm, &user, opts, &logs))
 	_ = vm.Set("system", a.developerJSSystemAPI(vm, &user))
 	_ = vm.Set("input", developerJSInputAPI(vm, c.Args, commandName, privateChat, opts.Preview))
 	_ = vm.Set("getUser", func(call goja.FunctionCall) goja.Value {
@@ -405,8 +404,6 @@ func developerJSUserSnapshot(user store.User) map[string]any {
 		"emby_disabled":            user.EmbyDisabled,
 		"avatar":                   user.Avatar,
 		"background":               user.Background,
-		"bgm_mode":                 user.BGMMode,
-		"bgm_token_set":            strings.TrimSpace(user.BGMToken) != "",
 		"emby_grant_locked":        user.EmbyGrantLocked,
 		"registration_source":      user.RegistrationSource,
 		"pending_emby":             user.PendingEmby,
@@ -747,7 +744,7 @@ func developerJSDBSchema() map[string]any {
 	userFields := []string{
 		"uid", "username", "role", "active", "expired_at", "created_at", "register_time",
 		"email", "email_masked", "has_email", "role_name", "expire_status", "has_emby",
-		"emby_username", "emby_disabled", "avatar", "background", "bgm_mode", "bgm_token_set",
+		"emby_username", "emby_disabled", "avatar", "background",
 		"emby_grant_locked", "registration_source", "pending_emby", "pending_emby_days",
 		"email_verified", "email_verified_at", "telegram_bound", "telegram_id", "telegram_username",
 		"notify_on_login_telegram", "notify_on_login_email", "legacy_api_key_enabled",

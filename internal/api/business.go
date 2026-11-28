@@ -37,32 +37,15 @@ func (a *App) systemUserLimitReachedExcluding(excludeRegCode, excludeInviteCode 
 		return false, 0, limit
 	}
 	current := a.store().UserCount()
-	// 除现有用户外，还将已存在的有效注册码/邀请码的剩余名额计入上限，
-	// 避免管理员批量生成卡码后实际用户数超过预期。
-	now := time.Now().Unix()
-	for _, code := range a.store().ListRegCodes() {
-		slots := remainingRegCodeUserSlots(code, now)
-		if excludeRegCode != "" && strings.EqualFold(code.Code, excludeRegCode) && slots > 0 {
-			slots--
-		}
-		current += slots
-	}
+	// 除现有用户外，还将已存在的有效注册码的剩余名额计入上限，避免管理员批量
+	// 生成卡码后实际用户数超过预期。名额核算下沉到 store（单把读锁内遍历），
+	// 不再 ListRegCodes() 复制整份卡码切片 + 逐条 cloneRegCode。
+	current += a.store().RegCodeUserSlotTotal(time.Now().Unix(), excludeRegCode)
 	// 邀请码不计入系统用户上限：邀请码只能由已注册用户使用，不会新增用户。
 	// 旧实现把每张未用邀请码都算作 1 个待注册名额，普通用户各生成几张不用的
 	// 邀请码即可把新注册挡在"已达上限"之外。excludeInviteCode 参数保留兼容。
 	_ = excludeInviteCode
 	return current >= limit, current, limit
-}
-
-// remainingRegCodeUserSlots 注册码/白名单码剩余可注册用户数（计入系统用户上限）。
-func remainingRegCodeUserSlots(code store.RegCode, now int64) int {
-	if !code.Active || code.IsDecoy || store.RegCodeExpired(code, now) {
-		return 0
-	}
-	if code.Type != 1 && code.Type != 3 {
-		return 0
-	}
-	return remainingUseSlots(code.UseCount, code.UseCountLimit)
 }
 
 func (a *App) embyCapacityReached(excludeUID int64) (bool, int, int) {
@@ -108,16 +91,6 @@ func (a *App) embyCapacityExceededHeldLock(excludeUID int64, consumedRegCode str
 		return store.ErrEmbyCapacityReached
 	}
 	return nil
-}
-
-func remainingUseSlots(used, limit int) int {
-	if limit == -1 {
-		return 1
-	}
-	if limit <= used {
-		return 0
-	}
-	return limit - used
 }
 
 func (a *App) protectedUserReason(u store.User) string {
@@ -337,13 +310,11 @@ func (a *App) requireTelegramConfigured(w http.ResponseWriter) bool {
 	return false
 }
 
-// requireInviteEnabled / requireSigninEnabled / requireMediaRequestEnabled /
-// requireBangumiSyncEnabled / requireBangumiManageEnabled 与上面两个同构，集中
+// requireInviteEnabled / requireSigninEnabled / requireMediaRequestEnabled 与上面两个同构，集中
 // 维护"功能未开启"的纯 gate 拒绝分支。每个都精确保留原 call site 的状态码与
 // message，避免前端错误码/文案回归。返回 true 表示已写出响应、调用方应直接 return。
 //
-// 复合条件（如 handlers.go 里 bgmModeSet 守卫、bangumi_sync_handlers.go:265 的
-// "返回 ok 而非 fail"分支、canInvite 的返回值语义）刻意不走这里，仍保留在原处。
+// 复合条件（如 canInvite 的返回值语义）刻意不走这里，仍保留在原处。
 func (a *App) requireInviteEnabled(w http.ResponseWriter) bool {
 	if !a.cfg().InviteEnabled {
 		failWithCode(w, http.StatusForbidden, ErrInviteDisabled, "邀请功能未开启")
@@ -363,22 +334,6 @@ func (a *App) requireSigninEnabled(w http.ResponseWriter) bool {
 func (a *App) requireMediaRequestEnabled(w http.ResponseWriter) bool {
 	if !a.cfg().MediaRequestEnabled {
 		failWithCode(w, http.StatusForbidden, ErrMediaRequestDisabled, "media requests are disabled")
-		return true
-	}
-	return false
-}
-
-func (a *App) requireBangumiSyncEnabled(w http.ResponseWriter) bool {
-	if !a.cfg().BangumiEnabled {
-		failWithCode(w, http.StatusBadRequest, ErrBangumiSyncDisabled, "Bangumi 同步未启用")
-		return true
-	}
-	return false
-}
-
-func (a *App) requireBangumiManageEnabled(w http.ResponseWriter) bool {
-	if !a.cfg().BangumiManageEnabled {
-		failWithCode(w, http.StatusBadRequest, ErrBangumiManageDisabled, "Bangumi 管理功能未启用")
 		return true
 	}
 	return false

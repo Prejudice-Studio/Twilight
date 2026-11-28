@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"go.uber.org/zap"
 	"math"
 	"regexp"
@@ -27,23 +28,31 @@ func (a *App) searchMedia(ctx context.Context, query, source, mediaType string, 
 	if source == "all" {
 		// 两个来源彼此独立，并行查询能把聚合搜索时延收敛到较慢的一路。
 		// 每个通道容量为 1，客户端取消请求后子任务也不会因回传结果而阻塞。
-		type sourceResult struct {
-			items []map[string]any
-			err   error
-		}
-		tmdbResult := make(chan sourceResult, 1)
-		bangumiResult := make(chan sourceResult, 1)
+		tmdbResult := make(chan mediaSourceResult, 1)
+		bangumiResult := make(chan mediaSourceResult, 1)
+		// 两个子任务都是独立协程：任何未捕获的 panic 都会终止整个 API 进程。
+		// 外部 JSON 解析/索引越界不能把服务带下来，这里统一兜住并转成源错误。
 		go func() {
+			defer func() {
+				if rec := recover(); rec != nil {
+					tmdbResult <- mediaSourceResult{err: fmt.Errorf("tmdb search panicked: %v", rec)}
+				}
+			}()
 			items, err := a.searchTMDB(ctx, query, mediaType, limit)
-			tmdbResult <- sourceResult{items: items, err: err}
+			tmdbResult <- mediaSourceResult{items: items, err: err}
 		}()
 		go func() {
+			defer func() {
+				if rec := recover(); rec != nil {
+					bangumiResult <- mediaSourceResult{err: fmt.Errorf("bangumi search panicked: %v", rec)}
+				}
+			}()
 			items, err := a.searchBangumi(ctx, query, limit)
-			bangumiResult <- sourceResult{items: items, err: err}
+			bangumiResult <- mediaSourceResult{items: items, err: err}
 		}()
 
-		tmdb := <-tmdbResult
-		bangumi := <-bangumiResult
+		// 客户端断开或超时后立即返回，不再空等两路外部请求跑完。
+		tmdb, bangumi := waitMediaSources(ctx, tmdbResult, bangumiResult)
 		if tmdb.err != nil {
 			sourceErrors["tmdb"] = mediaSearchFailure("tmdb", tmdb.err)
 		}
@@ -68,6 +77,42 @@ func (a *App) searchMedia(ctx context.Context, query, source, mediaType string, 
 		sourceErrors = nil
 	}
 	return results, "OK", sourceErrors
+}
+
+// mediaSourceResult 是单路媒体搜索的返回。提升到包级，供并行两路与等待助手共用。
+type mediaSourceResult struct {
+	items []map[string]any
+	err   error
+}
+
+// waitMediaSources 等待两路搜索结果，但尊重 ctx 取消：客户端断线后不再等待
+// 慢速上游。通道容量为 1，子任务在无人接收时也能退出，不会泄漏 goroutine。
+func waitMediaSources(ctx context.Context, tmdbCh, bangumiCh <-chan mediaSourceResult) (mediaSourceResult, mediaSourceResult) {
+	var tmdb, bangumi mediaSourceResult
+	for received := 0; received < 2; received++ {
+		select {
+		case tmdb = <-tmdbCh:
+			tmdbCh = nil
+		case bangumi = <-bangumiCh:
+			bangumiCh = nil
+		case <-ctx.Done():
+			// 取消后仍非阻塞地回收已完成的一路，避免丢掉刚好就绪的结果。
+			if tmdbCh != nil {
+				select {
+				case tmdb = <-tmdbCh:
+				default:
+				}
+			}
+			if bangumiCh != nil {
+				select {
+				case bangumi = <-bangumiCh:
+				default:
+				}
+			}
+			return tmdb, bangumi
+		}
+	}
+	return tmdb, bangumi
 }
 
 func interleaveMediaResults(primary, secondary []map[string]any, limit int) []map[string]any {

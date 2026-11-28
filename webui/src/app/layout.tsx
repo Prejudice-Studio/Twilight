@@ -88,8 +88,6 @@ export default function RootLayout({
         ) : null}
         <link rel="dns-prefetch" href="//image.tmdb.org" />
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="//api.bgm.tv" />
-        <link rel="preconnect" href="https://api.bgm.tv" crossOrigin="anonymous" />
       </head>
       <body
         className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}

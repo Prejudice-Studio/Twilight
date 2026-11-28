@@ -216,7 +216,7 @@ function ScoreContent() {
   return (
     <div className="space-y-6">
       {/* 头部：余额 + 签到按钮 */}
-      <div className="page-enter">
+      <div>
         <Card className="overflow-hidden border-border/60">
           <CardContent className="relative flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-5">

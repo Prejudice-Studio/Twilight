@@ -15,8 +15,6 @@ export interface ApiResponse<T = unknown> {
 
 export interface SystemInfo {
   name: string;
-  icon: string;
-  server_icon?: string;
   version: string;
   /** 后端 API 大版本（如 "v1"），便于前端将来做接口契约校验 */
   api_version?: string;
@@ -29,8 +27,6 @@ export interface SystemInfo {
   limits: Record<string, number | null>;
   storage_mismatch?: boolean;
   storage_warning?: string;
-  /** 登录/注册页公开背景资源路径或 HTTP(S) URL；留空使用默认背景 */
-  auth_background_url?: string;
   telegram_bot?: {
     username: string | null;
     url: string | null;
@@ -182,9 +178,6 @@ export interface UserInfo {
   emby_username?: string;  // 绑定的 Emby 用户名（与系统用户名独立）
   emby_bound?: boolean;  // 后端判定的「已绑定 Emby」：EMBYID 非空
   avatar?: string;
-  bgm_mode: boolean;
-  bgm_token_set?: boolean;
-  bgm_sync_ready?: boolean;
   created_at?: string | number;
   register_time?: number;
   emby_grant_locked?: boolean;
@@ -358,9 +351,6 @@ export interface ApiKeyItem {
 
 export interface UserSettings {
   notification_channels?: Record<string, boolean>;
-  bgm_mode: boolean;
-  bgm_manage_mode?: boolean;
-  bgm_token_set: boolean;
   api_key_enabled: boolean;
   notify_on_login_telegram?: boolean;
   notify_on_login_email?: boolean;
@@ -397,8 +387,6 @@ export interface UserSettings {
     device_limit_enabled: boolean;
     max_devices: number;
     max_streams: number;
-    bangumi_sync_enabled?: boolean;
-    bangumi_manage_enabled?: boolean;
   };
 }
 
@@ -1512,90 +1500,6 @@ export interface ViolationLog {
   ip: string | null;
   telegram_id: number | null;
   created_at: number;
-}
-
-// ==================== Bangumi 同步 ====================
-export interface BangumiWatchItem {
-  key: string;
-  title: string;
-  series_name: string;
-  media_type: string;
-  index_number: number;
-  played_at: number;
-  subject_id?: string;
-  subject_name?: string;
-  episode?: number;
-  completed?: boolean;
-  status: "pending" | "success" | "needs_review" | "failed" | "ignored";
-  message?: string;
-}
-export interface BangumiSummary {
-  status: BangumiSyncStatus & { token_set: boolean };
-  account?: {
-    id?: number;
-    username?: string;
-    nickname?: string;
-    sign?: string;
-    avatar?: Record<string, string>;
-    expired?: boolean;
-  };
-  account_error?: boolean;
-  collections_partial?: boolean;
-  collections?: Record<string, { entries: any[]; total: number; cached: boolean }>;
-  recent_activity?: any[];
-}
-export interface BangumiSyncStatus {
-  bgm_mode: boolean;
-  bgm_manage_mode: boolean;
-  bgm_token_set: boolean;
-  sync_ready: boolean;
-  sync_enabled?: boolean;
-  manage_enabled?: boolean;
-  total_records: number;
-  synced_count: number;
-  recent_logs: BangumiSyncLog[];
-}
-
-export interface BangumiSyncLog {
-  id: number;
-  uid: number;
-  record_item_id: string;
-  subject_id?: string;
-  subject_name?: string;
-  episode?: number;
-  status: string;
-  message?: string;
-  created_at: number;
-}
-
-export interface BangumiSyncResult {
-  synced: number;
-  skipped: number;
-  failed: number;
-  logs: string[];
-}
-
-export interface BangumiUserInfo {
-  uid: number;
-  username: string;
-  bgm_mode: boolean;
-  bgm_manage_mode: boolean;
-  token_set: boolean;
-  sync_ready: boolean;
-  sync_count: number;
-  record_count: number;
-}
-
-export interface PlaybackRecordWithSync {
-  uid: number;
-  item_id: string;
-  title: string;
-  series_name?: string;
-  media_type: string;
-  index_number?: number;
-  duration: number;
-  played_at: number;
-  synced_name?: string;
 }
 
 // ==================== Tickets ====================

@@ -94,7 +94,6 @@ type Config struct {
 	Version                       string
 	Host                          string
 	Port                          int
-	ServerIcon                    string
 	DatabaseDir                   string
 	DatabaseDriver                string
 	DatabaseURL                   string
@@ -203,22 +202,11 @@ type Config struct {
 	TelegramDisabledCommands         []string // 被禁用的内置指令列表
 	TelegramParseMode                string   // 消息解析模式：""（纯文本）、Markdown、MarkdownV2、HTML
 	BotInternalSecret                string
-	BangumiEnabled                   bool
-	BangumiAutoAddCollection         bool
-	BangumiPrivateCollection         bool
-	BangumiMinProgressPercent        int
-	BangumiBlockKeywords             []string
-	BangumiManageEnabled             bool
-	BangumiWebhookSecret             string
-	// BangumiWebhookAllowLegacyToken 兼容期开关：true 时仍接受共享 token（头或 ?token=）鉴权并记警告；
-	// false 时 webhook 只接受 HMAC 签名请求。
-	BangumiWebhookAllowLegacyToken bool
-	TMDBAPIKey                     string
-	TMDBAPIURL                     string
-	TMDBImageURL                   string
-	BangumiToken                   string
-	BangumiAPIURL                  string
-	BangumiAppID                   string
+	TMDBAPIKey                       string
+	TMDBAPIURL                       string
+	TMDBImageURL                     string
+	// BangumiAPIURL 仅供求片搜索/详情使用；Bangumi 同步/管理已移除。
+	BangumiAPIURL string
 
 	RegisterEnabled                 bool
 	RegisterCodeLimit               bool
@@ -376,8 +364,6 @@ type Config struct {
 	AuditLogPreserveAdmin      bool
 	AuditLogCleanupCheckTime   string
 
-	AuthBackgroundURL string
-
 	ConfigFile string
 }
 
@@ -409,7 +395,6 @@ func loadConfig(path string, overrides bool) (Config, error) {
 
 	}
 	cfg.AppName = reader.stringValue(cfg.AppName, "Global.server_name", "server_name")
-	cfg.ServerIcon = reader.stringValue(cfg.ServerIcon, "Global.server_icon", "server_icon")
 	cfg.RedisURL = reader.stringValue(cfg.RedisURL, "Global.redis_url", "redis_url")
 	cfg.LogLevel = normalizeLogLevel(reader.stringValue(cfg.LogLevel, "Global.log_level", "log_level"))
 	cfg.RuntimeLogLimit = reader.intValue(cfg.RuntimeLogLimit, "Global.runtime_log_limit", "runtime_log_limit")
@@ -501,23 +486,10 @@ func loadConfig(path string, overrides bool) (Config, error) {
 	cfg.TelegramCustomCommands = parseTelegramCommandRepliesList(reader.stringListValue(nil, "Telegram.bot_custom_commands", "bot_custom_commands"))
 	cfg.TelegramDisabledCommands = reader.stringListValue(cfg.TelegramDisabledCommands, "Telegram.disabled_commands", "telegram_disabled_commands")
 	cfg.TelegramParseMode = reader.stringValue(cfg.TelegramParseMode, "Telegram.parse_mode", "telegram_parse_mode")
-	cfg.BangumiEnabled = reader.boolValue(cfg.BangumiEnabled, "BangumiSync.enabled", "bangumi_sync_enabled")
-	cfg.BangumiAutoAddCollection = reader.boolValue(cfg.BangumiAutoAddCollection, "BangumiSync.auto_add_collection")
-	cfg.BangumiPrivateCollection = reader.boolValue(cfg.BangumiPrivateCollection, "BangumiSync.private_collection")
-	cfg.BangumiMinProgressPercent = reader.intValue(cfg.BangumiMinProgressPercent, "BangumiSync.min_progress_percent")
-	if cfg.BangumiMinProgressPercent < 1 || cfg.BangumiMinProgressPercent > 100 {
-		cfg.BangumiMinProgressPercent = 85
-	}
-	cfg.BangumiBlockKeywords = reader.stringListValue(cfg.BangumiBlockKeywords, "BangumiSync.block_keywords")
-	cfg.BangumiManageEnabled = reader.boolValue(cfg.BangumiManageEnabled, "BangumiSync.manage_enabled", "bangumi_sync_manage_enabled")
-	cfg.BangumiWebhookSecret = reader.stringValue(cfg.BangumiWebhookSecret, "BangumiSync.webhook_secret", "webhook_secret")
-	cfg.BangumiWebhookAllowLegacyToken = reader.boolValue(cfg.BangumiWebhookAllowLegacyToken, "BangumiSync.webhook_allow_legacy_token")
 	cfg.TMDBAPIKey = reader.stringValue(cfg.TMDBAPIKey, "Global.tmdb_api_key", "tmdb_api_key")
 	cfg.TMDBAPIURL = reader.stringValue(cfg.TMDBAPIURL, "Global.tmdb_api_url", "tmdb_api_url")
 	cfg.TMDBImageURL = reader.stringValue(cfg.TMDBImageURL, "Global.tmdb_image_url", "tmdb_image_url")
-	cfg.BangumiToken = reader.stringValue(cfg.BangumiToken, "Global.bangumi_token", "bangumi_token")
 	cfg.BangumiAPIURL = reader.stringValue(cfg.BangumiAPIURL, "Global.bangumi_api_url", "bangumi_api_url")
-	cfg.BangumiAppID = reader.stringValue(cfg.BangumiAppID, "Global.bangumi_app_id", "bangumi_app_id")
 	cfg.RegisterEnabled = reader.boolValue(cfg.RegisterEnabled, "SAR.register_mode", "Register.register_mode", "register_mode")
 	cfg.RegisterCodeLimit = reader.boolValue(cfg.RegisterCodeLimit, "SAR.register_code_limit", "Register.register_code_limit", "register_code_limit")
 	cfg.AllowPendingRegister = reader.boolValue(cfg.AllowPendingRegister, "SAR.allow_pending_register", "Register.allow_pending_register", "allow_pending_register")
@@ -660,7 +632,6 @@ func loadConfig(path string, overrides bool) (Config, error) {
 	cfg.AuditLogMaxEntries = reader.intValue(cfg.AuditLogMaxEntries, "AuditLog.max_entries", "audit_log_max_entries")
 	cfg.AuditLogPreserveAdmin = reader.boolValue(cfg.AuditLogPreserveAdmin, "AuditLog.preserve_admin", "audit_log_preserve_admin")
 	cfg.AuditLogCleanupCheckTime = reader.stringValue(cfg.AuditLogCleanupCheckTime, "AuditLog.cleanup_check_time", "audit_log_cleanup_check_time")
-	cfg.AuthBackgroundURL = reader.stringValue(cfg.AuthBackgroundURL, "Global.auth_background_url", "auth_background_url")
 
 	if overrides {
 		applyEnv(&cfg)
@@ -797,10 +768,6 @@ func defaults() Config {
 		TMDBAPIURL:                           "https://api.themoviedb.org/3",
 		TMDBImageURL:                         "https://image.tmdb.org/t/p",
 		BangumiAPIURL:                        "https://api.bgm.tv/v0",
-		BangumiAutoAddCollection:             true,
-		BangumiPrivateCollection:             true,
-		BangumiMinProgressPercent:            85,
-		BangumiWebhookAllowLegacyToken:       true,
 		MediaRequestEnabled:                  true,
 		MaxConcurrentRequestsPerUser:         3,
 		MaxConcurrentRequestsGlobal:          -1,
@@ -867,12 +834,6 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("TWILIGHT_SERVER_NAME"); v != "" {
 		cfg.AppName = v
-	}
-	if v := os.Getenv("TWILIGHT_SERVER_ICON"); v != "" {
-		cfg.ServerIcon = v
-	}
-	if v := os.Getenv("TWILIGHT_AUTH_BACKGROUND_URL"); v != "" {
-		cfg.AuthBackgroundURL = v
 	}
 	if v := os.Getenv("TWILIGHT_API_PORT"); v != "" {
 		cfg.Port = intValue(v, cfg.Port)
@@ -976,9 +937,6 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("TWILIGHT_TMDB_API_KEY"); v != "" {
 		cfg.TMDBAPIKey = v
-	}
-	if v := os.Getenv("TWILIGHT_BANGUMI_TOKEN"); v != "" {
-		cfg.BangumiToken = v
 	}
 	if v := os.Getenv("TWILIGHT_EMBY_TOKEN"); v != "" {
 		cfg.EmbyToken = v

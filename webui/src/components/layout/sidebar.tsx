@@ -28,7 +28,6 @@ import {
   ShieldAlert,
   Mail,
   ClipboardList,
-  BookOpen,
   MessageSquareMore,
   Shield,
   Code2,
@@ -65,7 +64,6 @@ export const userNavItems: SidebarNavItem[] = [
   { href: "/announcements", labelKey: "navigation.announcements", icon: Megaphone },
   { href: "/tickets", labelKey: "navigation.tickets", icon: MessageSquareMore },
   { href: "/media", labelKey: "navigation.mediaRequest", icon: Film },
-  { href: "/bangumi", labelKey: "navigation.bangumi", icon: BookOpen },
   { href: "/playrank", labelKey: "navigation.playRank", icon: BarChart3 },
   { href: "/score", labelKey: "navigation.signin", icon: Coins },
   { href: "/invite", labelKey: "navigation.inviteCenter", icon: GitBranch },
@@ -80,7 +78,6 @@ export const adminNavItems: SidebarNavItem[] = [
 
   { href: "/admin/emby", labelKey: "navigation.embyAdmin", icon: Server, category: "service" },
   { href: "/admin/playrank", labelKey: "navigation.playRankAdmin", icon: BarChart3, category: "service" },
-  { href: "/admin/bangumi", labelKey: "navigation.bangumiAdmin", icon: BookOpen, category: "service" },
   { href: "/admin/email", labelKey: "navigation.emailAdmin", icon: Mail, category: "service" },
   { href: "/admin/telegram", labelKey: "navigation.telegramAdmin", icon: MessageSquare, category: "service" },
 
@@ -141,9 +138,6 @@ export function filterNavItems(
     // 邀请中心只在邀请系统开启时才有内容；管理员的“邀请森林”走 /admin/invite，
     // 不受这条限制——后台仍要能看到配置页。
     if (features?.invite === false && item.href === "/invite") {
-      return false;
-    }
-    if (item.href === "/bangumi" && features?.bangumi_sync === false && features?.bangumi_manage === false) {
       return false;
     }
     if (features?.ticket_system === false && (item.href === "/tickets" || item.href === "/admin/tickets")) {
@@ -216,7 +210,7 @@ export function Sidebar() {
 
   const displaySiteName = systemInfo?.name || SITE_NAME;
   const envIcon = process.env.NEXT_PUBLIC_AUTH_ICON_URL?.trim();
-  const safeSystemIcon = useMemo(() => sanitizeImageUrl(envIcon || systemInfo?.icon), [envIcon, systemInfo?.icon]);
+  const safeSystemIcon = useMemo(() => sanitizeImageUrl(envIcon), [envIcon]);
   const safeProfileAvatar = useMemo(() => sanitizeImageUrl(profileAvatar), [profileAvatar]);
   const visibleUserNavItems = useMemo(
     () => filterNavItems(userNavItems, systemInfo?.features, isAdmin),

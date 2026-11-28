@@ -62,14 +62,6 @@ func (a *App) registerRoutes() {
 	a.add(http.MethodGet, "/api/v1/users/me/telegram/link/:id/status", AuthUser, a.handleUserTelegramLinkStatus)
 	a.add(http.MethodPost, "/api/v1/users/me/telegram/rebind-complete", AuthUser, a.handleRebindComplete)
 	a.add(http.MethodGet, "/api/v1/users/me/settings", AuthUser, a.handleUserSettings)
-	a.add(http.MethodGet, "/api/v1/bangumi/sync/status", AuthUser, a.handleBangumiSyncStatus)
-	a.add(http.MethodGet, "/api/v1/bangumi/me", AuthUser, a.handleBangumiMe)
-	a.add(http.MethodGet, "/api/v1/bangumi/collections", AuthUser, a.handleBangumiCollections)
-	a.add(http.MethodPatch, "/api/v1/bangumi/collections/:subject_id", AuthUser, a.handleUpdateBangumiCollection)
-	a.add(http.MethodPost, "/api/v1/bangumi/sync/trigger", AuthUser, a.handleBangumiSyncTrigger)
-	a.add(http.MethodGet, "/api/v1/bangumi/sync/history", AuthUser, a.handleBangumiSyncHistory)
-	a.add(http.MethodDelete, "/api/v1/bangumi/sync/history", AuthUser, a.handleBangumiClearHistory)
-	a.add(http.MethodGet, "/api/v1/bangumi/cover/:subject_id", AuthPublic, a.handleBangumiCover)
 	a.add(http.MethodGet, "/api/v1/users/:uid/background", AuthUser, a.handleGetBackground)
 	a.add(http.MethodPut, "/api/v1/users/me/background", AuthUser, a.handleUpdateBackground)
 	a.add(http.MethodDelete, "/api/v1/users/me/background", AuthUser, a.handleDeleteBackground)
@@ -84,8 +76,6 @@ func (a *App) registerRoutes() {
 	a.add(http.MethodDelete, "/api/v1/users/me/apikeys/:key_id", AuthUser, a.handleDeleteAPIKey)
 
 	a.add(http.MethodGet, "/api/v1/system/info", AuthPublic, a.handleSystemInfo)
-	a.add(http.MethodGet, "/api/v1/system/server-icon", AuthPublic, a.handleServerIcon)
-	a.add(http.MethodGet, "/api/v1/system/auth-background", AuthPublic, a.handleAuthBackground)
 	a.add(http.MethodGet, "/api/v1/system/health", AuthPublic, a.handleHealth)
 	a.add(http.MethodGet, "/api/v1/system/health/api", AuthAdmin, a.handleHealthAPI)
 	a.add(http.MethodGet, "/api/v1/system/health/database", AuthAdmin, a.handleHealthDatabase)
@@ -102,8 +92,6 @@ func (a *App) registerRoutes() {
 	a.add(http.MethodGet, "/api/v1/system/admin/runtime/logs", AuthAdmin, a.handleRuntimeLogs)
 	a.add(http.MethodGet, "/api/v1/system/admin/runtime/logs/stream", AuthAdmin, a.handleRuntimeLogStream)
 	a.add(http.MethodPost, "/api/v1/system/admin/update", AuthAdmin, a.handleSystemUpdate)
-	a.add(http.MethodPost, "/api/v1/system/admin/server-icon/upload", AuthAdmin, a.handleUploadServerIcon)
-	a.add(http.MethodPost, "/api/v1/system/admin/config/upload-auth-background", AuthAdmin, a.handleUploadAuthBackground)
 	a.add(http.MethodGet, "/api/v1/system/admin/database/status", AuthAdmin, a.handleDatabaseStatus)
 	a.add(http.MethodGet, "/api/v1/system/admin/database/backups", AuthAdmin, a.handleDatabaseBackups)
 	a.add(http.MethodGet, "/api/v1/system/admin/database/backups/:name", AuthAdmin, a.handleDatabaseBackupInspect)
@@ -139,7 +127,6 @@ func (a *App) registerRoutes() {
 	a.add(http.MethodGet, "/api/v1/emby/search", AuthUser, a.handleMediaSearch)
 	a.add(http.MethodGet, "/api/v1/emby/latest", AuthUser, a.handleEmbyLatest)
 	a.add(http.MethodGet, "/api/v1/emby/sessions/count", AuthUser, a.handleSessionCount)
-	a.add(http.MethodPost, "/api/v1/emby/bangumi/webhook", AuthPublic, a.handleBangumiWebhook)
 
 	a.add(http.MethodGet, "/api/v1/media/search", AuthUser, a.handleMediaSearch)
 	a.add(http.MethodGet, "/api/v1/media/search/tmdb", AuthUser, a.handleMediaSearch)
@@ -294,11 +281,6 @@ func (a *App) registerAdminRoutes() {
 	a.add(http.MethodDelete, "/api/v1/admin/audit-logs/:log_id", AuthAdmin, a.handleDeleteAuditLog)
 	a.add(http.MethodPost, "/api/v1/admin/audit-logs/clear", AuthAdmin, a.handleClearAuditLogs)
 	a.add(http.MethodPost, "/api/v1/admin/audit-logs/prune", AuthAdmin, a.handlePruneAuditLogs)
-	a.add(http.MethodGet, "/api/v1/admin/bangumi/users", AuthAdmin, a.handleAdminBangumiUsers)
-	a.add(http.MethodGet, "/api/v1/admin/bangumi/records/:uid", AuthAdmin, a.handleAdminBangumiRecords)
-	a.add(http.MethodPost, "/api/v1/admin/bangumi/sync/:uid", AuthAdmin, a.handleAdminBangumiSyncUser)
-	a.add(http.MethodGet, "/api/v1/admin/bangumi/logs/:uid", AuthAdmin, a.handleAdminBangumiSyncLogs)
-	a.add(http.MethodDelete, "/api/v1/admin/bangumi/logs/:uid", AuthAdmin, a.handleAdminBangumiClearLogs)
 }
 
 func (a *App) registerAPIKeyRoutes() {

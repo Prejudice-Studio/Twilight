@@ -12,7 +12,6 @@ import (
 )
 
 var schedulerJobs = []map[string]any{
-	{"id": "sync_bangumi_watching", "name": "同步 Bangumi 观看记录", "description": "每 15 分钟同步已开启同步用户的完成记录；歧义记录由用户确认。", "manual_only": false, "enabled": true},
 	{"id": "check_expired", "name": "检查已过期用户", "description": "扫描已过期账号，先按签到配置尝试自动积分续期，再禁用未续期账号并清除过期会话。", "manual_only": false, "enabled": true},
 	{"id": "check_expiring", "name": "检查即将到期用户", "description": "统计近期即将到期的用户数量，供管理员评估续期风险。", "manual_only": false, "enabled": true},
 	{"id": "expiry_reminders", "name": "发送到期提醒", "description": "向即将到期且已绑定 Telegram 的用户发送续期通知。", "manual_only": false, "enabled": true},
@@ -29,7 +28,6 @@ var schedulerJobs = []map[string]any{
 	{"id": "cleanup_unused_uploads", "name": "清理未使用上传文件", "description": "删除未被引用的过期间接上传文件。", "manual_only": false, "enabled": true},
 	{"id": "cleanup_audit_logs", "name": "审计日志自动清理", "description": "按保留天数/条数策略清理过期操作日志，可保留管理员记录。", "manual_only": false, "enabled": true},
 	{"id": "cleanup_ticket_images", "name": "清理过期工单图片", "description": "按保留天数清理已关闭工单的图片附件及元数据。", "manual_only": false, "enabled": true},
-	{"id": "refresh_bangumi_collections", "name": "刷新 Bangumi 收藏缓存", "description": "每小时为开启 BGM 管理且配置 Token 的用户缓存在看、想看、看过收藏列表。", "manual_only": false, "enabled": true},
 	{"id": "sync_emby_activity_logs", "name": "同步 Emby 活动日志", "description": "每 10 分钟从 Emby 拉取活动日志并存入本地，用于活动审计与播放记录入库。", "manual_only": false, "enabled": true, "runtime_params": []string{"since_hours"}},
 	{"id": "cleanup_unlinked_emby", "name": "清理孤立 Emby 账号", "description": "扫描 Emby 中未绑定任何 Web 账号的孤立用户，支持仅扫描与删除模式。默认不自动执行，保存自定义排程后才会自动运行。", "manual_only": false, "enabled": true, "runtime_params": []string{"dry_run", "delete"}},
 	{"id": "cleanup_emby_devices", "name": "清理 Emby 设备记录", "description": "通过 Emby 管理员接口删除历史设备记录，自动跳过 Twilight 自身设备与受保护用户。", "manual_only": true, "enabled": true, "runtime_params": []string{"dry_run", "max_workers", "skip_usernames"}},
@@ -58,6 +56,9 @@ func (a *App) handleSchedulerJobs(w http.ResponseWriter, r *http.Request, _ Para
 	for i, job := range schedulerJobs {
 		item := cloneMap(job)
 		jobID := jobIDs[i]
+		// 默认触发规则在下方至少被算两次（spec 与 default_trigger_spec），
+		// 每个 job 只计算一次复用。
+		defaultSpec := a.schedulerDefaultTriggerSpec(jobID)
 		var spec map[string]any
 		if schedulerJobManualOnly(jobID) {
 			// manual_only is a backend invariant. A stale or directly injected
@@ -74,13 +75,13 @@ func (a *App) handleSchedulerJobs(w http.ResponseWriter, r *http.Request, _ Para
 			item["is_custom"] = schedule.IsCustom
 			item["runtime_params"] = a.schedulerRuntimeParamsFromSchedule(jobID, schedule.RuntimeParams)
 		} else {
-			spec = a.schedulerDefaultTriggerSpec(jobID)
+			spec = defaultSpec
 			item["is_custom"] = false
 			item["runtime_params"] = a.schedulerDefaultRuntimeParams(jobID)
 		}
 		item["schedule_revision"] = overview.Schedules[jobID].Revision
 		item["trigger_spec"] = spec
-		item["default_trigger_spec"] = a.schedulerDefaultTriggerSpec(jobID)
+		item["default_trigger_spec"] = defaultSpec
 		item["last_run"] = nil
 		snapshot := overview.Runs[jobID]
 		running := activeJobIDs[jobID] || schedulerSnapshotRecentlyRunning(snapshot, now)

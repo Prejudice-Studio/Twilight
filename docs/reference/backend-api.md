@@ -2,7 +2,7 @@
 
 本文是 Twilight 后端 REST API 的完整参考手册，覆盖鉴权方式、请求/响应规范、错误码、限流策略，以及各业务模块下逐个端点的请求体、响应示例与 cURL 调用。完整路由速查见 [API 路由索引](../reference/api-index.md)，API Key 外部接入见 [API Key 外部接入](../reference/api-key.md)，注册码与卡码规则见 [注册码与卡码](../features/regcodes.md)，安全机制（CORS、限流、脱敏等）见 [安全加固](../guides/security.md)。
 
-> Emby ActivityLog 同步会配对 `playback.start` / `playback.stop` 并幂等写入 `store.PlaybackRecords`，供 Bangumi 同步等内部流程复用。播放统计页面、统计 API 与导出入口已移除；仪表盘在线人数只显示总数，且只统计 `/Sessions` 中存在 `NowPlayingItem` 的正在播放会话，不展示观看用户或媒体条目。
+> Emby ActivityLog 同步会配对 `playback.start` / `playback.stop` 并幂等写入 `store.PlaybackRecords`，供播放排行等内部流程复用。播放统计页面、统计 API 与导出入口已移除；仪表盘在线人数只显示总数，且只统计 `/Sessions` 中存在 `NowPlayingItem` 的正在播放会话，不展示观看用户或媒体条目。
 
 > 路由的鉴权级别、方法与路径以 `internal/api/routes.go`（v1）与 `internal/api/routes_v2.go`（v2）为准；本文已据此校准。接口若与下方示例冲突，以后端实际行为与运行时 API 控制台为准。
 
@@ -23,9 +23,9 @@
 - 变更接口时需同步更新 [API 路由索引](../reference/api-index.md)；若接口有请求体、响应体、限流或安全注意事项，还需更新本文对应章节。
 - **CI 会校验这件事**：`scripts/check_docs_drift.go` 扫描两张路由表，任一端点没在 `docs/*.md` 出现过就失败。v1 与 v2 路径是不同字符串，只写 v1 不算 v2 已文档化。
 
-V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/capabilities`、公开安全系统摘要 `GET /api/v2/system/info`、管理员独立健康资源、管理员统计、V2 认证/注册资源、受保护的 `GET /api/v2/dashboard/summary`、`GET /api/v2/announcements`、`GET /api/v2/signin/summary`、`GET /api/v2/invite/summary` 和 `GET /api/v2/bangumi/summary`。认证页通过 V2 资源读取能力并提交登录、注册、Telegram 注册绑定码和找回密码动作；响应按公开或私有会话边界使用 `no-store`，不会把 Cookie、密码、Token 或临时凭据写入浏览器状态。它们沿用统一 JSON envelope；仪表盘摘要一次返回当前用户、公开能力和在线人数状态。公告资源在一次私有 `no-store` 读取中返回可见公告和当前账号未确认的强制阅读公告，`POST /api/v2/announcements/ack` 只确认当前账号去重后的正整数 ID。Emby 读取失败时只将 `data.viewers.available` 设为 `false`，本地用户和能力数据仍然返回，不把故障伪装为零人在线。签到摘要一次返回 `summary`、`config` 和最近 30 条 `history`；签到、续期和自动续期开关也已经使用 V2 资源，后端仍在共享 handler 与 Store 中执行功能开关、Emby 资格、严格布尔解析、审计以及原子扣分。邀请摘要一次返回 `config` 与会话作用域的 `invite` 投影；Bangumi 摘要一次返回本地同步状态、公开账号资料、五类收藏的有限预览和最近动态，Bangumi 单类读取失败时保留其他成功结果并标记 `collections_partial`。Bangumi Token 永不进入 V2 响应。WebUI 管理员服务器状态页 `/admin/status` 并行读取 `/api/v2/admin/health/api`、`/api/v2/admin/health/database`、`/api/v2/admin/health/emby`、`/api/v2/system/info` 和 `/api/v2/admin/stats`；三个健康接口保持独立，每个只负责一个探针，统计不包含播放统计。上述接口不改变 `/api/v1` 写入状态机；`/api/v1` 仅保留给外部 API Key 集成与 `NEXT_PUBLIC_USE_V1_COMPAT` 回退。
+V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/capabilities`、公开安全系统摘要 `GET /api/v2/system/info`、管理员独立健康资源、管理员统计、V2 认证/注册资源、受保护的 `GET /api/v2/dashboard/summary`、`GET /api/v2/announcements`、`GET /api/v2/signin/summary` 和 `GET /api/v2/invite/summary`。认证页通过 V2 资源读取能力并提交登录、注册、Telegram 注册绑定码和找回密码动作；响应按公开或私有会话边界使用 `no-store`，不会把 Cookie、密码、Token 或临时凭据写入浏览器状态。它们沿用统一 JSON envelope；仪表盘摘要一次返回当前用户、公开能力和在线人数状态。公告资源在一次私有 `no-store` 读取中返回可见公告和当前账号未确认的强制阅读公告，`POST /api/v2/announcements/ack` 只确认当前账号去重后的正整数 ID。Emby 读取失败时只将 `data.viewers.available` 设为 `false`，本地用户和能力数据仍然返回，不把故障伪装为零人在线。签到摘要一次返回 `summary`、`config` 和最近 30 条 `history`；签到、续期和自动续期开关也已经使用 V2 资源，后端仍在共享 handler 与 Store 中执行功能开关、Emby 资格、严格布尔解析、审计以及原子扣分。邀请摘要一次返回 `config` 与会话作用域的 `invite` 投影。WebUI 管理员服务器状态页 `/admin/status` 并行读取 `/api/v2/admin/health/api`、`/api/v2/admin/health/database`、`/api/v2/admin/health/emby`、`/api/v2/system/info` 和 `/api/v2/admin/stats`；三个健康接口保持独立，每个只负责一个探针，统计不包含播放统计。上述接口不改变 `/api/v1` 写入状态机；`/api/v1` 仅保留给外部 API Key 集成与 `NEXT_PUBLIC_USE_V1_COMPAT` 回退。
 
-管理员状态资源均要求 `AuthAdmin`。`/api/v2/admin/health/api` 只检查 API 进程，`/api/v2/admin/health/database` 只检查数据库状态，`/api/v2/admin/health/emby` 从后端发起 Emby 服务探测；三者都返回 `private, no-store`，单项失败不影响其它响应。`/api/v2/admin/stats` 只返回有限的用户、注册码、运行时和 Redis 回退摘要，也使用 `private, no-store`。公共 `/api/v2/system/info` 只返回站点名称、图标、认证页公开背景地址（auth_background_url）、版本、公开能力、受限额度和初始化状态，不返回 Emby/Telegram/数据库配置值。
+管理员状态资源均要求 `AuthAdmin`。`/api/v2/admin/health/api` 只检查 API 进程，`/api/v2/admin/health/database` 只检查数据库状态，`/api/v2/admin/health/emby` 从后端发起 Emby 服务探测；三者都返回 `private, no-store`，单项失败不影响其它响应。`/api/v2/admin/stats` 只返回有限的用户、注册码、运行时和 Redis 回退摘要，也使用 `private, no-store`。公共 `/api/v2/system/info` 只返回站点名称、版本、公开能力、受限额度和初始化状态，不返回 Emby/Telegram/数据库配置值，也不返回图标或认证页背景地址（二者由前端构建期环境变量决定）。
 
 ### V2 管理员配置资源
 
@@ -59,9 +59,9 @@ V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/ca
 
 这些端点是共享 Go 应用服务的版本化适配，不建立第二套业务状态机。邮箱验证、密码强度、当前 Web 密码、Emby 管理员保护、注册资格、远端副作用、Store 原子写入、审计和会话 Cookie 都由 Go 后端最终决定。V1 设置端点继续保留给外部兼容调用与 `NEXT_PUBLIC_USE_V1_COMPAT` 回退；WebUI 不再直接请求它们。
 
-V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/capabilities`、公开安全系统摘要 `GET /api/v2/system/info`、管理员独立健康资源、管理员统计、V2 认证/注册资源、受保护的 `GET /api/v2/dashboard/summary`、`GET /api/v2/announcements`、`GET /api/v2/signin/summary`、`GET /api/v2/invite/summary` 和 `GET /api/v2/bangumi/summary`。认证页通过 V2 资源读取能力并提交登录、注册、Telegram 注册绑定码和找回密码动作；响应按公开或私有会话边界使用 `no-store`，不会把 Cookie、密码、Token 或临时凭据写入浏览器状态。它们沿用统一 JSON envelope；仪表盘摘要一次返回当前用户、公开能力和在线人数状态。公告资源在一次私有 `no-store` 读取中返回可见公告和当前账号未确认的强制阅读公告，`POST /api/v2/announcements/ack` 只确认当前账号去重后的正整数 ID。Emby 读取失败时只将 `data.viewers.available` 设为 `false`，本地用户和能力数据仍然返回，不把故障伪装为零人在线。签到摘要一次返回 `summary`、`config` 和最近 30 条 `history`；签到、续期和自动续期开关也已经使用 V2 资源，后端仍在共享 handler 与 Store 中执行功能开关、Emby 资格、严格布尔解析、审计以及原子扣分。邀请摘要一次返回 `config` 与会话作用域的 `invite` 投影；Bangumi 摘要一次返回本地同步状态、公开账号资料、五类收藏的有限预览和最近动态，Bangumi 单类读取失败时保留其他成功结果并标记 `collections_partial`。Bangumi Token 永不进入 V2 响应。WebUI 管理员服务器状态页 `/admin/status` 并行读取 `/api/v2/admin/health/api`、`/api/v2/admin/health/database`、`/api/v2/admin/health/emby`、`/api/v2/system/info` 和 `/api/v2/admin/stats`；三个健康接口保持独立，每个只负责一个探针，统计不包含播放统计。上述接口不改变 `/api/v1` 写入状态机；`/api/v1` 仅保留给外部 API Key 集成与 `NEXT_PUBLIC_USE_V1_COMPAT` 回退。
+V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/capabilities`、公开安全系统摘要 `GET /api/v2/system/info`、管理员独立健康资源、管理员统计、V2 认证/注册资源、受保护的 `GET /api/v2/dashboard/summary`、`GET /api/v2/announcements`、`GET /api/v2/signin/summary` 和 `GET /api/v2/invite/summary`。认证页通过 V2 资源读取能力并提交登录、注册、Telegram 注册绑定码和找回密码动作；响应按公开或私有会话边界使用 `no-store`，不会把 Cookie、密码、Token 或临时凭据写入浏览器状态。它们沿用统一 JSON envelope；仪表盘摘要一次返回当前用户、公开能力和在线人数状态。公告资源在一次私有 `no-store` 读取中返回可见公告和当前账号未确认的强制阅读公告，`POST /api/v2/announcements/ack` 只确认当前账号去重后的正整数 ID。Emby 读取失败时只将 `data.viewers.available` 设为 `false`，本地用户和能力数据仍然返回，不把故障伪装为零人在线。签到摘要一次返回 `summary`、`config` 和最近 30 条 `history`；签到、续期和自动续期开关也已经使用 V2 资源，后端仍在共享 handler 与 Store 中执行功能开关、Emby 资格、严格布尔解析、审计以及原子扣分。邀请摘要一次返回 `config` 与会话作用域的 `invite` 投影。WebUI 管理员服务器状态页 `/admin/status` 并行读取 `/api/v2/admin/health/api`、`/api/v2/admin/health/database`、`/api/v2/admin/health/emby`、`/api/v2/system/info` 和 `/api/v2/admin/stats`；三个健康接口保持独立，每个只负责一个探针，统计不包含播放统计。上述接口不改变 `/api/v1` 写入状态机；`/api/v1` 仅保留给外部 API Key 集成与 `NEXT_PUBLIC_USE_V1_COMPAT` 回退。
 
-管理员状态资源均要求 `AuthAdmin`。`/api/v2/admin/health/api` 只检查 API 进程，`/api/v2/admin/health/database` 只检查数据库状态，`/api/v2/admin/health/emby` 从后端发起 Emby 服务探测；三者都返回 `private, no-store`，单项失败不影响其它响应。`/api/v2/admin/stats` 只返回有限的用户、注册码、运行时和 Redis 回退摘要，也使用 `private, no-store`。公共 `/api/v2/system/info` 只返回站点名称、图标、认证页公开背景地址（auth_background_url）、版本、公开能力、受限额度和初始化状态，不返回 Emby/Telegram/数据库配置值。
+管理员状态资源均要求 `AuthAdmin`。`/api/v2/admin/health/api` 只检查 API 进程，`/api/v2/admin/health/database` 只检查数据库状态，`/api/v2/admin/health/emby` 从后端发起 Emby 服务探测；三者都返回 `private, no-store`，单项失败不影响其它响应。`/api/v2/admin/stats` 只返回有限的用户、注册码、运行时和 Redis 回退摘要，也使用 `private, no-store`。公共 `/api/v2/system/info` 只返回站点名称、版本、公开能力、受限额度和初始化状态，不返回 Emby/Telegram/数据库配置值，也不返回图标或认证页背景地址（二者由前端构建期环境变量决定）。
 
 ### V2 管理员配置资源
 
@@ -275,7 +275,7 @@ JSON 请求体只能包含一个 JSON 值，值后只允许空白字符与 EOF�
 | `POST /api/v2/auth/password/emby` | `POST /auth/forgot-password/emby` | IP + Emby 用户名 | 5/10 分钟 + 5/30 分钟 | 验证 Emby 账号密码后重置 Web 密码；新密码只返回一次 |
 | `POST /api/v2/registration` | `POST /users/register` | IP | 5 / 10 分钟 | 防批量注册 |
 | `GET /api/v2/registration/availability` | `GET /users/check-available` | IP | 60 / 60 秒 | 防扫描可用用户名 |
-| `GET /api/v2/registration/emby/queue-status` | `GET /users/register/emby/status` | request_id + IP | 60/60s + 240/60s | Emby 注册队列轮询 |
+| `GET /api/v2/registration/emby/queue-status` | `GET /users/register/emby/status` | IP | 60/60s | 兼容端点；后端无异步队列，返回 `not_applicable` 终态 |
 | `POST /api/v2/registration/telegram/link` | `POST /users/telegram/register/link` | IP | 5 / 10 分钟 | 签发注册绑定链接；需 `X-Twilight-Intent: create-telegram-link` |
 | `GET /api/v2/registration/telegram/link/{id}/status` | `GET /users/telegram/register/link/{id}/status` | 全局限流 | 每次读取 PostgreSQL；需 `X-Telegram-Link-Secret` 头 | WebUI 按 `poll_interval` 做可取消、可见性感知轮询；HTTP 200 的 `success=false` 响应仍可能包含终态 data，必须处理 |
 | `POST /api/v2/me/telegram/link` | `POST /users/me/telegram/link` | UID | 登录限流（每分钟） | 尚未绑定的已登录用户签发绑定链接；已绑定返回 409 / `TG_ALREADY_BOUND`；需 `X-Twilight-Intent: create-telegram-link` |
@@ -330,13 +330,13 @@ JSON 请求体只能包含一个 JSON 值，值后只允许空白字符与 EOF�
 
 注册提交 `POST /users/register` 需同时携带 `telegram_link_id` 与 `telegram_link_secret`。服务端在同一 PostgreSQL 事务创建账号、消费注册码、记录身份历史并消费链接；失败全部回滚，已确认的链接在有效期内可重试。有效链接不进入 Twilight 逻辑备份或迁移包，恢复时清空。登录用户在 Bot 确认成功时直接绑定，换绑结束沿用 `rebind-complete`。
 
-#### Emby 注册队列状态
+#### Emby 注册队列状态（兼容端点）
 
 `GET /users/register/emby/status`
 
-- 说明：轮询 Emby 注册队列中本次请求的结果。
+- 说明：历史兼容端点。后端没有运行时注册队列——Emby 开通在请求内同步完成，因此不存在可轮询的"排队结果"。响应固定为 `status:"not_applicable"`、`pending:false`、`terminal:true`，并附固定 `message`。调用方应改为读取账号当前绑定/开通状态，而不是轮询本端点。
 - 认证：公开（`AuthPublic`）
-- 限流：request_id + IP（见限流表）。
+- 限流：按客户端 IP 60 次/分钟。
 
 ### 6.2 当前用户信息
 
@@ -356,7 +356,7 @@ curl -X GET "http://localhost:5000/api/v1/users/me" \
 
 `PUT /users/me`
 
-- 说明：更新当前用户信息（如邮箱、Bangumi 同步设置）
+- 说明：更新当前用户信息（如邮箱、显示名称）
 - 认证：登录用户（`AuthUser`）
 - `bgm_mode`、`bgm_manage_mode`、`notify_on_login_telegram`、`notify_on_login_email`、`notify_on_ticket_telegram` 等开关字段必须使用 JSON boolean（`true` / `false`），字符串或数字会被后端拒绝。
 - 请求体示例：
@@ -460,7 +460,7 @@ curl -X PUT "http://localhost:5000/api/v1/users/me" \
 
 `POST /users/me/emby/register`
 
-- 说明：为当前账号在 Emby 上创建账号，走注册队列；同步等待结果，超时降级到前端轮询 `GET /users/register/emby/status`。
+- 说明：为当前账号在 Emby 上创建账号；请求内同步等待结果。超时后前端应重新读取账号当前状态（`GET /users/me` 的 `emby_id` / `pending_emby`），而不是轮询兼容端点 `GET /users/register/emby/status`（它不返回真实排队结果）。
 - 认证：登录用户（`AuthUser`）
 
 #### 绑定已有 Emby 账号
@@ -530,11 +530,11 @@ curl -X POST "http://localhost:5000/api/v1/users/me/renew" \
 }
 ```
 
-#### 使用卡码队列状态
+#### 使用卡码队列状态（兼容端点）
 
 `GET /users/me/use-code/status`
 
-- 说明：轮询使用卡码后触发的 Emby 队列结果（与注册队列状态同 handler）。
+- 说明：历史兼容端点，与注册队列状态共用 handler。后端无异步队列，固定返回 `status:"not_applicable"`、`pending:false`、`terminal:true`。
 - 认证：登录用户（`AuthUser`）
 
 ### 6.5 设备与登录历史
@@ -869,22 +869,6 @@ curl -X GET "http://localhost:5000/api/v1/emby/status" \
 
 - 认证：登录用户（`AuthUser`）
 
-### 8.6 Bangumi 观看进度 Webhook
-
-`POST /emby/bangumi/webhook`
-
-- 说明：接收 Emby/Jellyfin 播放停止事件并保存完成证据；观看同步由用户或 `sync_bangumi_watching` 排程执行，自动同步仅标记实际观看的单集。
-- 认证：公开（`AuthPublic`），但携带 `X-Twilight-Bangumi-Timestamp` 时会做 ±300 秒 replay-window 校验，落在窗口外的请求被拒。
-- 详见 [Bangumi 同步](../features/bangumi.md)。
-
-### 8.7 Bangumi 用户记录与收藏管理
-
-- `GET /api/v2/bangumi/records`：仅本人记录；`page`、`per_page`（1–50）、`status`（pending/needs_review/failed/success/ignored）。返回 `items`、`total`、分页字段、状态计数和 `account_verified`。最多读取最近 5000 条原始记录，按媒体去重。
-- `PUT /api/v2/bangumi/records/{key}`：`action` 为 `confirm`、`ignore` 或 `retry`；confirm 需有效 `subject_id` 与整数 `episode`（剧集至少 1），并表示用户明确确认已看完。验证个人 Token 和记录归属，按已验证的 Bangumi 账号保存状态。
-- 收藏 PATCH 新增可选 `comment`（最多 1000 字）、`tags`（最多 10 个无空白标签，每个最多 30 字）、`private`（布尔）。type/rate/ep_status 必须为范围内的 JSON 整数；明确设置 type 2 完成整部，忽略前端 ep_status。
-- 同步和收藏修改共用跨进程的用户级锁。远端部分成功时返回失败并失效缓存，提示刷新核对。同步响应中的 `failed` 必须由调用方检查，HTTP 200 不等于全部项目成功。
-- 清同步日志和更换 Token 保留检查点；同一 Bangumi 账号继续去重，不同账号分开保存。默认每 15 分钟运行观看同步，收藏缓存刷新仍是独立任务。
-
 ## 9. Admin 模块
 
 > 本模块全部为管理员级别（`AuthAdmin`）。
@@ -910,11 +894,8 @@ V2 管理员用户资源为 `/api/v2/admin/users`。集合接口返回：
 
 管理员调度器页面使用 `/api/v2/admin/scheduler/jobs` 及其单任务资源。任务列表在后端批量读取摘要，最近运行结果和历史仅在打开指定任务时按需读取；运行、终止、计划保存和计划恢复通过 V2 写资源执行。任务参数在 WebUI 与 Go handler 两侧限制，手动任务不会被伪造为自动任务，运行历史保持有界且不进入浏览器共享缓存。
 
-管理员 Bangumi 页面使用 `/api/v2/admin/bangumi/*`。用户列表只返回服务端分页的当前页和批量统计，播放记录、同步日志必须带 UID 按需读取；同步和日志清理使用对应的 POST/DELETE 资源。页面配置摘要来自公开 `/api/v2/system/capabilities`，只展示功能开关，不包含 Bangumi Token；V1 管理员 Bangumi 路径保留为兼容入口。
 
-用户 Bangumi 页面使用 `/api/v2/bangumi/summary`、`/api/v2/bangumi/collections` 及其集合修改、同步、历史和偏好资源。集合读取是私有 `no-store` 的服务端分页，Token 只由 Go 服务端访问 Bangumi，绝不进入响应；V2 资源继续复用现有功能开关、Store 缓存失效、外部请求和审计逻辑。
 
-V2 Bangumi 页面使用公开资源 `GET /api/v2/bangumi/covers/{subject_id}` 获取封面；它复用既有封面 handler 的正整数校验、本地 `uploads/bangumi` 安全访问、符号链接拒绝和 Bangumi CDN 白名单回退。命中本地文件时允许 `public, max-age=86400`，未命中时只允许安全的 HTTPS Bangumi 图床地址。V1 `/bangumi/cover/{subject_id}` 作为兼容入口保留。
 
 管理员公告页面使用 `/api/v2/admin/announcements` 资源集合及其单公告写操作。列表筛选、分页和 no-store 响应由后端执行；创建、更新、显示/隐藏、置顶和删除仍走同一套 Store、字段归一化、渲染模式白名单与审计逻辑。正文在页面中按文本显示，不执行未审查的 Markdown/BBCode HTML。
 
@@ -1424,7 +1405,6 @@ WebUI Telegram 管理页面改用 `/api/v2/admin/config/schema`、`/api/v2/admin
 | `cleanup_unused_uploads` | 删除未被引用的上传文件 | 每日 02:20（`cleanup_unused_uploads_time`） | 否 | — |
 | `cleanup_audit_logs` | 按天数 / 条数裁剪稽核日志，并写一笔 `prune_audit_logs` | 每日 04:30（`cleanup_audit_logs_time`），需 `AuditLog.auto_cleanup_enabled` | 否 | — |
 | `cleanup_ticket_images` | 清理已关闭工单的过期图片 | 每日 04:45（`cleanup_ticket_images_time`） | 否 | — |
-| `refresh_bangumi_collections` | 缓存 Bangumi 收藏 | 每小时 | 否 | — |
 | `sync_emby_activity_logs` | 拉取 Emby 活动日志并入库播放记录（只按 Emby 身份归属） | 每 10 分钟 | 否 | — |
 | `cleanup_unlinked_emby` | 删除 Emby 上未绑定任何 Web 账号的孤立用户（跳过 Emby 管理员） | 默认手动；保存自定义排程才自动执行 | 删远端账号 | 默认 `dry_run=true`、`delete=false` |
 | `cleanup_emby_devices` / `kick_unknown_group_members` | 删除 Emby 设备记录 / 踢出未知群成员 | 手动 | — | 默认 `true` |
@@ -1623,12 +1603,6 @@ curl -X POST "http://localhost:5000/api/v1/setup/complete" \
 
 WebUI 初始化页面使用 `/api/v2/setup/status` 与 `/api/v2/setup/complete`。V2 只提供独立资源命名空间，初始化可用性、显式 WebUI intent、限流、密码/地址校验、用户与配置回滚、审计和 host-only HttpOnly 会话 Cookie 仍由同一组 Go handler 最终处理；V1 入口保留为 `NEXT_PUBLIC_USE_V1_COMPAT` 回退与外部兼容入口。
 
-### 10.4 服务器图标
-
-`GET /system/server-icon` — 读取服务器图标（公开）。
-
-`POST /system/admin/server-icon/upload` — 上传服务器图标（管理员）。
-
 ### 10.5 读取运行时配置（公开给登录用户）
 
 `GET /system/config`
@@ -1766,9 +1740,9 @@ schema 的 `value` 是主配置可编辑值，`effective_value` 是遮蔽后的�
 ```json
 {
   "sections": {
-    "BangumiSync": {
+    "Ticket": {
       "enabled": true,
-      "min_progress_percent": 80
+      "user_open_limit": 5
     }
   }
 }
@@ -1974,8 +1948,8 @@ WebUI 迁移页面使用 `/api/v2/admin/migration/status`、`/api/v2/admin/migra
 - 认证：管理员（`AuthAdmin`）
 - 响应：`{ engine, bindings, functions, namespaces, native_objects, config_keys, env_keys, examples, blocked_tokens, risk_tokens }`。`functions` / `namespaces` / `bindings` / `native_objects` 中的条目结构为 `{ name, category, type?, description, example?, mutates?, scope?, fields?, params?, returns? }`，其中 `params[]` 为 `{ name, type?, required?, description, default? }`。
 - 用户数据接口：`users.current()` / `users.describe()` 返回当前 Telegram 绑定用户脱敏快照；`getUser(uid)` / `users.get(uid)` / `users.byUID(uid)` 只允许按精确 UID 读取脱敏快照，普通用户只能读取自己，读取其他用户必须当前绑定用户为管理员；`users.search(query, limit)`、`users.find(query, limit)`（`search` 别名）、`users.list(options)`、`admin.searchUsers()`、`admin.listUsers()` 为管理员受控搜索/列表；`users.exists(uid)` 返回 UID 是否存在（跨用户查询需管理员，否则 `false`）；`users.setLoginNotify({ telegram?, email? })` 仅修改当前用户登录通知偏好；`users.setActive`、`users.enable(uid)` / `users.disable(uid)`（`setActive` 简化别名）、`users.setRole`、`users.setExpiry`、`users.extend(uid, days)`（顺延到期）、`users.update` 及 `admin.*` 对应快捷写接口仅管理员可用，运行时写审计日志并保持最后管理员保护。
-- 数据库接口：`db.schema()` / `db.collections()` / `db.count(name)` / `db.currentUser()` / `db.getUser(uid)` / `db.findUsers(query, limit)` / `db.listUsers(options)` / `db.listRegcodes(options)` / `db.listInviteCodes(options)` / `db.listMediaRequests(options)` / `db.listAnnouncements(options)` / `db.listTickets(options)` / `db.listPresets(options)` / `db.updateCurrentUser(patch)` / `db.updateUser(uid, patch)` 只暴露受控结构、脱敏快照、受控计数和受控写入；不提供 SQL、原始 state、密码、Token、API Key、BGM Token 明文、Emby 内部 ID 或数据库连接信息。列表函数统一接受 `{ limit, offset }`（`limit` 上限 50）。`db.listRegcodes` / `db.listPresets` 为管理员专用（预设仅暴露 `code_length`，不含代码正文）；`db.listInviteCodes` / `db.listMediaRequests` / `db.listTickets` 对普通用户只返回属于自己的记录、工单不含正文；`db.listAnnouncements` 只返回可见公告且不含正文。`db.updateCurrentUser` 仅可修改当前绑定用户的登录通知偏好，预览模式为 dry-run。
-- 指令上下文：示例 `command-context` 展示用户输入指令时可读取的全部非敏感字段，包括 `ctx.private_chat`、`ctx.preview`、`ctx.command_time`、`args`、`input.*`、当前绑定用户的 `uid`、`username`、`email`、`email_masked`、`role`、`role_name`、`active`、`expired_at`、`expire_status`、`created_at`、`register_time`、`has_emby`、`emby_username`、`emby_disabled`、`email_verified`、`email_verified_at`、`telegram_bound`、`telegram_id`、`telegram_username`、登录通知开关等；不返回 chat ID、message ID、群组 ID、密码、Token、API Key、BGM Token 明文、Emby 内部 ID 或数据库连接信息。
+- 数据库接口：`db.schema()` / `db.collections()` / `db.count(name)` / `db.currentUser()` / `db.getUser(uid)` / `db.findUsers(query, limit)` / `db.listUsers(options)` / `db.listRegcodes(options)` / `db.listInviteCodes(options)` / `db.listMediaRequests(options)` / `db.listAnnouncements(options)` / `db.listTickets(options)` / `db.listPresets(options)` / `db.updateCurrentUser(patch)` / `db.updateUser(uid, patch)` 只暴露受控结构、脱敏快照、受控计数和受控写入；不提供 SQL、原始 state、密码、Token、API Key、Emby 内部 ID 或数据库连接信息。列表函数统一接受 `{ limit, offset }`（`limit` 上限 50）。`db.listRegcodes` / `db.listPresets` 为管理员专用（预设仅暴露 `code_length`，不含代码正文）；`db.listInviteCodes` / `db.listMediaRequests` / `db.listTickets` 对普通用户只返回属于自己的记录、工单不含正文；`db.listAnnouncements` 只返回可见公告且不含正文。`db.updateCurrentUser` 仅可修改当前绑定用户的登录通知偏好，预览模式为 dry-run。
+- 指令上下文：示例 `command-context` 展示用户输入指令时可读取的全部非敏感字段，包括 `ctx.private_chat`、`ctx.preview`、`ctx.command_time`、`args`、`input.*`、当前绑定用户的 `uid`、`username`、`email`、`email_masked`、`role`、`role_name`、`active`、`expired_at`、`expire_status`、`created_at`、`register_time`、`has_emby`、`emby_username`、`emby_disabled`、`email_verified`、`email_verified_at`、`telegram_bound`、`telegram_id`、`telegram_username`、登录通知开关等；不返回 chat ID、message ID、群组 ID、密码、Token、API Key、Emby 内部 ID 或数据库连接信息。
 - 生成接口：`regcodes.list(options)` / `regcodes.get(code)` / `regcodes.generate(options)`、`invites.list(options)` / `invites.generate(options)`、`announcements.list(options)` / `announcements.create(options)` 提供受控的列表/查询与生成。`regcodes.generate`、`invites.generate`、`announcements.create`（及便捷别名 `admin.generateRegcode` / `admin.generateInviteCode` / `admin.createAnnouncement`）仅管理员可用，预览模式返回 `dry_run=true` 不写入，成功写入时来源标记 `telegram_js` 并分别记录 `telegram_js_regcode_generate` / `telegram_js_invite_generate` / `telegram_js_announcement_create` 审计日志。`regcodes.generate` 支持 `count`(1-100) / `type`(1-3) / `days`(≤36500) / `use_count_limit`(-1 无限) / `validity_time`(-1 永久) / `note` / `target_username` / `decoy`；`invites.generate` 受 `invite_enabled` 功能开关约束，`days` 受 `maxCodeDays` 上限约束；`announcements.create` 支持 `title` / `content` / `level` / `render_mode` / `visible` / `pinned` / `expires_at`。生成的注册码/邀请码为可下发兑换凭据，会在返回值中给出具体码值。另提供位置参数简化别名：`regcodes.quick(days?, count?, type?)`、`invites.quick(days?)`、`announcements.post(title, content, level?)`，完全复用对应 `generate` / `create` 的鉴权、预览与审计语义。
 - 风险兼容能力：`fetch`、`eval`、`Function`、`globalThis`、`setTimeout`、`setInterval` 不再作为静态错误；`fetch` 是同步受限请求，阻断 localhost/内网/链路本地目标、禁用跳转和凭据、限制响应长度；计时器包装器同步执行回调，不创建异步任务。
 - Telegram 交互：`interactions.inline(text, actions)` 支持最多 8 个静态按钮，callback 仅限创建消息的同一 Telegram 用户、同一 chat、同一 message，并在 2 分钟后过期；`interactions.waitText(options)` 只消费同一用户在 1-60 秒内发送的下一条非命令文本，支持 `prompt`、`reply_prefix`、`timeout_reply`、`max_chars`、`numbered`。

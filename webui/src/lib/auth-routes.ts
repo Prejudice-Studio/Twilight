@@ -3,7 +3,6 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/dashboard",
   "/admin",
   "/announcements",
-  "/bangumi",
   "/invite",
   "/media",
   "/playrank",

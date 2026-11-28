@@ -679,7 +679,7 @@ export default function AppearanceSettingsPage() {
   };
 
   return (
-    <div className="space-y-6 page-enter">
+    <div className="space-y-6">
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "background" | "avatar" | "theme")} className="space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-1">

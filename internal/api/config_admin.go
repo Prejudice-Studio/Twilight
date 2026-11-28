@@ -23,8 +23,8 @@ const configRestoreConfirmPhrase = "RESTORE_CONFIG_BACKUP"
 
 // secretMaskValue 是 schema GET 接口对所有 type=secret 字段的占位文案。
 // 设计契约：
-//   - 后端永远不把真实密钥（BotInternalSecret / BangumiWebhookSecret /
-//     EmbyToken / TelegramBotToken 等）回传给管理端 UI；只要原始值非空，就回
+//   - 后端永远不把真实密钥（BotInternalSecret / EmbyToken /
+//     TelegramBotToken 等）回传给管理端 UI；只要原始值非空，就回
 //     这个 sentinel。空值仍然回空串，便于前端区分"未配置"与"已配置但被遮蔽"。
 //   - schema POST 接到这个 sentinel 时，等价于"保持现状不动"，会从内存中的
 //     a.cfg 拉真实值再渲染回 TOML，避免遮蔽串落地。
@@ -995,8 +995,6 @@ const telegramGroupUserPanelTemplateDescription = "自定义 /twguser 群组用�
 	"{registration_source}=注册/授权来源；{registration_code}=注册/授权卡码（仅前 4 位）；{pending_emby}=是否待补建；{pending_emby_days}=待补建授权天数\n" +
 	"== Emby 远端 ==\n" +
 	"{emby_remote_block}=完整远端信息块；{emby_remote_status}=远端查询状态；{emby_remote_username}=远端用户名；{emby_remote_enabled}=远端启用/禁用；{emby_remote_role}=远端权限；{emby_remote_hidden}=远端隐藏；{emby_last_activity}=最近活动\n" +
-	"== Bangumi ==\n" +
-	"{bgm_mode}=同步开关；{bgm_token_status}=Token 是否配置；{bgm_sync_status}=同步可用状态\n" +
 	"== 其它 ==\n" +
 	"{api_key_status}=旧 API Key 开关；{panel_ttl}=面板有效期；{panel_ttl_seconds}=面板有效秒数"
 
@@ -1012,7 +1010,6 @@ var (
 		"{registration_source}", "{registration_code}", "{pending_emby}", "{pending_emby_days}",
 		"{emby_remote_block}", "{emby_remote_status}", "{emby_remote_username}",
 		"{emby_remote_enabled}", "{emby_remote_role}", "{emby_remote_hidden}", "{emby_last_activity}",
-		"{bgm_mode}", "{bgm_token_status}", "{bgm_sync_status}",
 		"{api_key_status}", "{panel_ttl}", "{panel_ttl_seconds}",
 	}
 	placeholderHintsLoginNotify = []string{
@@ -1041,8 +1038,6 @@ func configSectionDefs() []configSectionDef {
 	return []configSectionDef{
 		{Key: "Global", Title: "全局", Description: "基础运行参数", Category: "runtime", Collapsed: true, Fields: []configFieldDef{
 			{Key: "server_name", Label: "服务器名称", Type: "string", Description: "前端展示的站点或服务器名称"},
-			{Key: "server_icon", Label: "服务器图标", Type: "string", Description: "HTTPS 图片 URL 或本地图片路径；留空使用内置图标"},
-			{Key: "auth_background_url", Label: "认证页背景图", Type: "string", Description: "内置路径 /system/auth-background；由上传接口自动写入，留空使用默认渐变背景"},
 			{Key: "databases_dir", Label: "数据目录", Type: "string", Description: "JSON 状态、备份和迁移文件目录"},
 			{Key: "log_level", Label: "日志等级", Type: "select", Description: "后端运行日志等级；兼容旧值 10/20/30/40", Options: []map[string]any{{"label": "DEBUG", "value": "debug"}, {"label": "INFO", "value": "info"}, {"label": "WARN", "value": "warn"}, {"label": "ERROR", "value": "error"}}},
 			{Key: "runtime_log_limit", Label: "实时日志保留行数", Type: "int", Description: "后台实时日志缓冲区行数，热重载生效"},
@@ -1053,8 +1048,6 @@ func configSectionDefs() []configSectionDef {
 			{Key: "tmdb_api_key", Label: "TMDB API Key", Type: "secret", Description: "媒体搜索使用的 TMDB Key"},
 			{Key: "tmdb_api_url", Label: "TMDB API URL", Type: "string", Description: "TMDB API 基础地址"},
 			{Key: "tmdb_image_url", Label: "TMDB 图片 URL", Type: "string", Description: "TMDB 图片 CDN 地址"},
-			{Key: "bangumi_token", Label: "Bangumi Token", Type: "secret", Description: "Bangumi 全局 Token"},
-			{Key: "bangumi_app_id", Label: "Bangumi App ID", Type: "string", Description: "Bangumi OAuth 应用的 Client ID（回调里校验 audience 用）"},
 			{Key: "bangumi_api_url", Label: "Bangumi API URL", Type: "string", Description: "Bangumi API 基础地址"},
 		}},
 		{Key: "Database", Title: "数据库", Description: "JSON/PostgreSQL 存储和备份配置", Category: "ops", Collapsed: true, Fields: []configFieldDef{
@@ -1247,16 +1240,6 @@ func configSectionDefs() []configSectionDef {
 			{Key: "login_notify_email_subject_template", Label: "登录通知邮件标题", Type: "string", Description: "邮件通知标题。占位符：{server_name}、{username}、{time}、{ip}、{device}", PlaceholderHints: placeholderHintsLoginNotify},
 			{Key: "login_notify_email_body_template", Label: "登录通知邮件正文", Type: "textarea", Description: "邮件通知正文。占位符：{username}、{time}、{ip}、{device}；留空使用内置默认；支持换行", PlaceholderHints: placeholderHintsLoginNotify},
 		}},
-		{Key: "BangumiSync", Title: "Bangumi 管理与同步", Description: "同步与收藏管理独立控制；用户还需配置个人 Token 并开启对应功能。Webhook 保存观看记录，定时任务负责同步。", Category: "integration", Collapsed: true, Fields: []configFieldDef{
-			{Key: "enabled", Label: "启用同步功能", Type: "bool", Description: "允许 Webhook、用户观看记录和同步任务；收藏管理由独立开关控制"},
-			{Key: "manage_enabled", Label: "启用管理功能", Type: "bool", Description: "允许用户在个人面板手动管理、修改 Bangumi 收藏状态、进度及评分；关闭时隐藏前端管理入口并拒绝收藏修改接口"},
-			{Key: "auto_add_collection", Label: "自动添加收藏", Type: "bool", Description: "同步时自动收藏尚未收藏的条目；关闭后需用户先在 Bangumi 收藏再重试"},
-			{Key: "private_collection", Label: "新收藏默认私密", Type: "bool", Description: "只影响同步时新建的收藏，不修改已有收藏的隐私设置"},
-			{Key: "min_progress_percent", Label: "观看完成比例（%）", Type: "int", Description: "1–100；Webhook 播放位置达到总时长的此比例才自动同步，未设置或无效时为 85"},
-			{Key: "block_keywords", Label: "不同步的标题关键词", Type: "list", Description: "标题或剧集名包含任一关键词时跳过，不区分大小写"},
-			{Key: "webhook_secret", Label: "Webhook 密钥", Type: "secret", Description: "Bangumi Webhook 校验密钥（留空则拒绝所有 Webhook）；推荐用它对 timestamp + body 做 HMAC-SHA256 签名"},
-			{Key: "webhook_allow_legacy_token", Label: "允许共享 Token 鉴权（兼容期）", Type: "bool", Description: "开启时仍接受 X-Twilight-Bangumi-Token 头或 ?token= 的旧式鉴权（会记警告，无法防重放）；关闭后只接受 X-Twilight-Bangumi-Signature 签名请求"},
-		}},
 		{Key: "Ticket", Title: "工单系统", Description: "用户提交工单与管理员处理；工单类型请在「工单处理」页面管理", Category: "policy", Collapsed: true, Fields: []configFieldDef{
 			{Key: "enabled", Label: "启用工单系统", Type: "bool", Description: "开启后用户可提交工单，管理员可在后台管理"},
 			{Key: "types", Label: "工单类型", Type: "list", Description: "自定义工单类型列表，默认仅含 all；管理员可在工单管理页随时增删改"},
@@ -1306,10 +1289,9 @@ func configSectionDefs() []configSectionDef {
 func configValues(cfg config.Config) map[string]map[string]any {
 	return map[string]map[string]any{
 		"Global": {
-			"server_name": cfg.AppName, "server_icon": cfg.ServerIcon, "auth_background_url": cfg.AuthBackgroundURL, "databases_dir": cfg.DatabaseDir, "redis_url": cfg.RedisURL, "telegram_mode": cfg.TelegramMode, "force_bind_telegram": cfg.ForceBindTelegram,
+			"server_name": cfg.AppName, "databases_dir": cfg.DatabaseDir, "redis_url": cfg.RedisURL, "telegram_mode": cfg.TelegramMode, "force_bind_telegram": cfg.ForceBindTelegram,
 			"log_level": cfg.LogLevel, "runtime_log_limit": cfg.RuntimeLogLimit, "runtime_memory_limit_mb": cfg.RuntimeMemoryLimitMB,
-			"tmdb_api_key": cfg.TMDBAPIKey, "tmdb_api_url": cfg.TMDBAPIURL, "tmdb_image_url": cfg.TMDBImageURL, "bangumi_token": cfg.BangumiToken, "bangumi_api_url": cfg.BangumiAPIURL,
-			"bangumi_app_id": cfg.BangumiAppID,
+			"tmdb_api_key": cfg.TMDBAPIKey, "tmdb_api_url": cfg.TMDBAPIURL, "tmdb_image_url": cfg.TMDBImageURL, "bangumi_api_url": cfg.BangumiAPIURL,
 		},
 		"Database": {
 			"driver": cfg.DatabaseDriver, "state_file": cfg.StateFile, "url": cfg.DatabaseURL, "backup_dir": cfg.DatabaseBackupDir, "migration_panel_enabled": cfg.DatabaseMigrationPanelEnabled, "postgres_host": cfg.PostgresHost, "postgres_port": cfg.PostgresPort,
@@ -1375,7 +1357,6 @@ func configValues(cfg config.Config) map[string]map[string]any {
 		"Scheduler":    {"enabled": cfg.SchedulerEnabled, "tick_interval_seconds": cfg.SchedulerTickIntervalSeconds, "expired_check_time": cfg.SchedulerExpiredCheckTime, "expiring_check_time": cfg.SchedulerExpiringCheckTime, "daily_stats_time": cfg.SchedulerDailyStatsTime, "session_cleanup_interval": cfg.SchedulerSessionCleanupInterval, "emby_reconcile_interval": cfg.SchedulerEmbyReconcileInterval, "cleanup_no_emby_time": cfg.SchedulerCleanupNoEmbyTime, "timezone": cfg.SchedulerTimezone, "group_membership_check_time": cfg.SchedulerGroupMembershipCheckTime, "telegram_bindings_check_time": cfg.SchedulerTelegramBindingsCheckTime, "failure_notify": cfg.SchedulerFailureNotify, "retry_failed_after_minutes": cfg.SchedulerRetryFailedAfterMinutes, "auto_backup_enabled": cfg.SchedulerAutoBackupEnabled, "auto_backup_time": cfg.SchedulerAutoBackupTime, "auto_backup_keep": cfg.SchedulerAutoBackupKeep, "cleanup_pending_emby_time": cfg.SchedulerCleanupPendingEmbyTime, "cleanup_unused_uploads_time": cfg.SchedulerCleanupUnusedUploadsTime, "cleanup_audit_logs_time": cfg.SchedulerCleanupAuditLogsTime, "cleanup_ticket_images_time": cfg.SchedulerCleanupTicketImagesTime},
 		"SystemUpdate": {"auto_update_enabled": cfg.SystemUpdateEnabled, "repo_url": cfg.SystemUpdateRepoURL, "branch": cfg.SystemUpdateBranch, "restart_services": cfg.SystemUpdateRestartServices, "auto_update_trigger_type": cfg.SystemUpdateTriggerType, "auto_update_interval_hours": cfg.SystemUpdateIntervalHours, "auto_update_time": cfg.SystemUpdateTime},
 		"Notification": {"login_telegram_enabled": cfg.LoginNotifyTelegramEnabled, "login_email_enabled": cfg.LoginNotifyEmailEnabled, "expiry_telegram_enabled": cfg.ExpiryNotifyTelegramEnabled, "expiry_email_enabled": cfg.ExpiryNotifyEmailEnabled, "ticket_telegram_enabled": cfg.TicketNotifyTelegramEnabled, "ticket_email_enabled": cfg.TicketNotifyEmailEnabled, "scheduler_telegram_enabled": cfg.SchedulerNotifyTelegramEnabled, "scheduler_email_enabled": cfg.SchedulerNotifyEmailEnabled, "enabled": cfg.NotificationEnabled, "expiry_remind_days": cfg.NotificationExpiryRemindDays, "login_notify_telegram_template": cfg.LoginNotifyTelegramTemplate, "login_notify_email_subject_template": cfg.LoginNotifyEmailSubjectTemplate, "login_notify_email_body_template": cfg.LoginNotifyEmailBodyTemplate},
-		"BangumiSync":  {"enabled": cfg.BangumiEnabled, "manage_enabled": cfg.BangumiManageEnabled, "webhook_secret": cfg.BangumiWebhookSecret, "webhook_allow_legacy_token": cfg.BangumiWebhookAllowLegacyToken, "auto_add_collection": cfg.BangumiAutoAddCollection, "private_collection": cfg.BangumiPrivateCollection, "min_progress_percent": cfg.BangumiMinProgressPercent, "block_keywords": cfg.BangumiBlockKeywords},
 		"Ticket":       {"enabled": cfg.TicketSystemEnabled, "types": cfg.TicketTypes, "user_open_limit": cfg.TicketUserOpenLimit, "global_open_limit": cfg.TicketGlobalOpenLimit, "image_max_size": cfg.TicketImageMaxSize, "image_max_count": cfg.TicketImageMaxCount, "image_retention_days": cfg.TicketImageRetentionDays, "notify_telegram_template": cfg.TicketNotifyTelegramTemplate},
 		"AuditLog": {
 			"enabled": cfg.AuditLogEnabled, "auto_cleanup_enabled": cfg.AuditLogAutoCleanupEnabled,

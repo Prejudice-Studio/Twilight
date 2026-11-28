@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prejudice-studio/twilight/internal/security"
 	"github.com/prejudice-studio/twilight/internal/store"
 	"github.com/prejudice-studio/twilight/internal/validate"
 	"go.uber.org/zap"
@@ -23,7 +22,10 @@ type registrationInput struct {
 	RegCode            string
 	TelegramLinkID     string
 	TelegramLinkSecret string
-	Context            context.Context
+	// PasswordHash 由 registerUser 在 setupMu 之外预先算出，避免将 PBKDF2-600k
+	// 的 ~150ms 纯 CPU 包裹在全局串行锁内。
+	PasswordHash string
+	Context      context.Context
 }
 
 type registrationResult struct {
@@ -81,10 +83,16 @@ func (a *App) handleRegistration(w http.ResponseWriter, r *http.Request) {
 		regDetail["days"] = result.RegCode.Days
 	}
 	a.auditWithUser(r, result.User.UID, result.User.Username, "register", "user", result.User.UID, regDetail)
+	// 注册邮箱在后台发送：SMTP 可能耗数百毫秒到十秒，不该让刚创建的账号
+	// 等待发信才返回。发送结果只记入运行日志，不再通过响应
+	// 字段暴露验证记录 ID。
+	dispatchRegistrationEmailVerification(a, r, result.User, input.Email)
 	created(w, "注册成功", map[string]any{
 		"user": publicUser(result.User), "first_admin": result.FirstAdmin,
-		"reg_code_used":           result.RegCode.Code,
-		"email_verification_sent": sendRegistrationEmailVerification(a, r, result.User, input.Email),
+		"reg_code_used": result.RegCode.Code,
+		// 邮箱已改为后台发送，这里不再同步返回验证记录 ID；
+		// 保留空字段仅为兼容外部客户的响应形状。
+		"email_verification_sent": "",
 	})
 }
 
@@ -110,12 +118,7 @@ func (a *App) handleRegistrationAvailability(w http.ResponseWriter, r *http.Requ
 		available = false
 		message = fmt.Sprintf("系统用户数量已达上限 %d/%d", current, limit)
 	}
-	embyBoundUsers := 0
-	for _, user := range a.store().ListUsers() {
-		if user.EmbyID != "" {
-			embyBoundUsers++
-		}
-	}
+	embyBoundUsers := a.store().EmbyBoundUserCount()
 	directDays := a.cfg().EmbyDirectRegisterDays
 	if directDays == 0 {
 		directDays = 30
@@ -137,16 +140,36 @@ func (a *App) handleRegistrationAvailability(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-func sendRegistrationEmailVerification(a *App, r *http.Request, u store.User, email string) string {
+// registrationEmailDispatch 在后台执行注册邮箱发送；测试可替换为同步执行以保证时序稳定。
+var registrationEmailDispatch = func(task func()) {
+	go func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				zap.L().Error("registration email task panicked", zap.Any("panic", recovered))
+			}
+		}()
+		task()
+	}()
+}
+
+// registrationEmailSendTimeout 限制后台寄信（含 SMTP）的最长时间。
+const registrationEmailSendTimeout = 2 * time.Minute
+
+// dispatchRegistrationEmailVerification 在请求返回后脱离请求上下文发送注册验证码邮箱。
+// 发送失败不影响注册结果；用户可在个人中心重新获取验证码。
+func dispatchRegistrationEmailVerification(a *App, r *http.Request, u store.User, email string) {
 	if email == "" || !emailConfigured(a.cfg()) {
-		return ""
+		return
 	}
-	vid, status, _, message := a.issueEmailCode(r.Context(), a.clientIP(r), "bind", email, u.UID)
-	if status != http.StatusOK {
-		zap.L().Warn("register email auto-send failed", zap.Int64("uid", u.UID), zap.String("message", message))
-		return ""
-	}
-	return vid
+	ctx := r.Context()
+	ip := a.clientIP(r)
+	registrationEmailDispatch(func() {
+		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), registrationEmailSendTimeout)
+		defer cancel()
+		if _, status, _, message := a.issueEmailCode(bg, ip, "bind", email, u.UID); status != http.StatusOK {
+			zap.L().Warn("register email auto-send failed", zap.Int64("uid", u.UID), zap.String("message", message))
+		}
+	})
 }
 
 func (e *registrationFailure) Error() string { return e.Message }
@@ -159,9 +182,27 @@ func registrationFail(status int, code ErrCode, message string) error {
 // and other notifications are intentionally outside this operation so a
 // delivery failure cannot leave a half-created account.
 func (a *App) registerUser(input registrationInput, now int64) (registrationResult, error) {
-	// Setup and ordinary registration share the empty-system boundary. Keeping
-	// this lock in the application service prevents a setup rollback from
-	// interleaving with a registration request in the same process.
+	// PBKDF2-600k is ~150ms of pure CPU with no shared state. Hash before taking
+	// the global setup lock so concurrent registrations no longer serialize on
+	// hashing; the lock now only guards the one-time bootstrap transition
+	// (setup rollback vs. first registration). These pre-lock checks mirror the
+	// authoritative ones inside registerUserLocked (which must re-run under the
+	// lock for the bootstrap race) so obviously invalid requests skip the hash
+	// and keep the original error precedence: disabled -> username -> password.
+	if currentUsers := a.store().UserCount(); !a.cfg().RegisterEnabled && currentUsers > 0 {
+		return registrationResult{}, registrationFail(403, ErrRegisterDisabled, "系统注册未开启")
+	}
+	if err := validate.ValidateUsername(strings.TrimSpace(input.Username)); err != nil {
+		return registrationResult{}, registrationFail(400, ErrUsernameInvalid, err.Error())
+	}
+	if err := validate.ValidatePasswordStrength(input.Password); err != nil {
+		return registrationResult{}, registrationFail(400, ErrPasswordWeak, err.Error())
+	}
+	hash, err := hashPasswordThrottled(input.Password)
+	if err != nil {
+		return registrationResult{}, registrationFail(500, ErrPasswordHashFailed, "密码处理失败")
+	}
+	input.PasswordHash = hash
 	a.setupMu.Lock()
 	defer a.setupMu.Unlock()
 	return a.registerUserLocked(input, now)
@@ -262,12 +303,17 @@ func (a *App) registerUserLocked(input registrationInput, now int64) (registrati
 		}
 	}
 
-	hash, err := security.HashPassword(input.Password)
-	if err != nil {
-		return registrationResult{}, registrationFail(500, ErrPasswordHashFailed, "密码处理失败")
+	// 密码哈希已由 registerUser 在 setupMu 之外计算，这里直接复用。
+	// 为防未来直接调用而未预算哈希的路径，空哈希时再补一次。
+	if input.PasswordHash == "" {
+		hash, hashErr := hashPasswordThrottled(input.Password)
+		if hashErr != nil {
+			return registrationResult{}, registrationFail(500, ErrPasswordHashFailed, "密码处理失败")
+		}
+		input.PasswordHash = hash
 	}
 	newUser := store.User{
-		Username: input.Username, Email: input.Email, PasswordHash: hash,
+		Username: input.Username, Email: input.Email, PasswordHash: input.PasswordHash,
 		Role: store.RoleNormal, TelegramID: telegramID, TelegramUsername: telegramUsername,
 	}
 	applyGrant := func(user *store.User, consumed store.RegCode, _ store.BindCode) error {
@@ -296,6 +342,7 @@ func (a *App) registerUserLocked(input registrationInput, now int64) (registrati
 
 	var user store.User
 	var consumed store.RegCode
+	var err error
 	if input.TelegramLinkID != "" {
 		var consumedBind store.BindCode
 		user, consumed, consumedBind, err = a.store().RegisterWithTelegramLink(input.Context, newUser, registerReg.Code, input.TelegramLinkID, store.TelegramLinkSecretHash(input.TelegramLinkSecret), applyGrant)

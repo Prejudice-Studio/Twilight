@@ -39,6 +39,14 @@ test("any business 401 with UNAUTHORIZED is a session expiry, auth-flow 401s are
   assert.equal(events.shouldTreatAsSessionExpired(403, "UNAUTHORIZED", "/tickets"), false);
 });
 
+test("403 account-blocked codes end the session, plain 403 permission errors do not", () => {
+  assert.equal(events.shouldTreatAsSessionExpired(403, "AUTH_ACCOUNT_EXPIRED", "/tickets"), true);
+  assert.equal(events.shouldTreatAsSessionExpired(403, "AUTH_ACCOUNT_DISABLED", "/dashboard"), true);
+  assert.equal(events.shouldTreatAsSessionExpired(403, "AUTH_ACCOUNT_DISABLED", "/auth/login"), false);
+  assert.equal(events.shouldTreatAsSessionExpired(403, "FORBIDDEN", "/admin/users"), false);
+  assert.equal(events.shouldTreatAsSessionExpired(403, undefined, "/admin/users"), false);
+});
+
 test("session expired listeners are notified", () => {
   const seen = [];
   const off = events.onSessionExpired((info) => seen.push(info.endpoint));

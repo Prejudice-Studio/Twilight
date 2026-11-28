@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
   Users, Megaphone, MessageSquareMore, FileText, Network, Film, ShieldAlert,
-  ClipboardList, BookOpen, Mail, MessageSquare, Server, BarChart3,
+  ClipboardList, Mail, MessageSquare, Server, BarChart3,
   TimerReset, Database, FileCode, ScrollText, TestTube,
   AlertTriangle, Settings, Shield, Code2,
 } from "lucide-react";
@@ -27,7 +27,6 @@ const adminPages: AdminNavEntry[] = [
   { href: "/admin/requests", labelKey: "navigation.requestReview", icon: Film, category: "content" },
   { href: "/admin/announcements", labelKey: "navigation.adminAnnouncements", icon: Megaphone, category: "content" },
   { href: "/admin/tickets", labelKey: "navigation.adminTickets", icon: MessageSquareMore, category: "content" },
-  { href: "/admin/bangumi", labelKey: "navigation.bangumiAdmin", icon: BookOpen, category: "content" },
   { href: "/admin/security", labelKey: "navigation.securityCenter", icon: Shield, category: "security" },
   { href: "/admin/audit-logs", labelKey: "navigation.auditLogs", icon: ClipboardList, category: "security" },
   { href: "/admin/scheduler", labelKey: "navigation.scheduler", icon: TimerReset, category: "ops" },

@@ -21,6 +21,18 @@ import (
 
 var pwVerifySem = make(chan struct{}, maxPasswordVerifyConcurrency())
 
+// pwHashSem 限制并发 PBKDF2 哈希（注册 / 改密 / 管理员建号）。注册哈希已移到
+// 全局 setupMu 之外以获得并发能力，但仍需要一个上限防止批量注
+// 册把多核压在哈希上。采用与校验信号量相同的 GOMAXPROCS-1 上限。
+var pwHashSem = make(chan struct{}, maxPasswordVerifyConcurrency())
+
+// hashPasswordThrottled 在并发上限内执行 security.HashPassword。
+func hashPasswordThrottled(password string) (string, error) {
+	pwHashSem <- struct{}{}
+	defer func() { <-pwHashSem }()
+	return security.HashPassword(password)
+}
+
 func maxPasswordVerifyConcurrency() int {
 	n := runtime.GOMAXPROCS(0) - 1
 	if n < 1 {

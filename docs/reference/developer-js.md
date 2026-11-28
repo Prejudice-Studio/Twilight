@@ -28,7 +28,7 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 
 同一 callback token 或 waiter key 被新交互替换时，系统会分配新的内部 generation。旧定时器即使已经开始执行，也不能删除替换后的新状态或发送旧超时提示，从而避免快速重复交互造成状态串线。
 
-沙箱不会暴露文件系统、进程、模块加载器、浏览器对象、原始数据库 state、SQL、数据库连接信息、密码、Token、API Key、BGM Token 明文、Emby 内部 ID 或敏感配置。
+沙箱不会暴露文件系统、进程、模块加载器、浏览器对象、原始数据库 state、SQL、数据库连接信息、密码、Token、API Key、Emby 内部 ID 或敏感配置。
 
 `fetch()` 是受限同步能力：只允许公开 `http/https` 的 `GET` / `POST` / `HEAD`，阻断 localhost、内网、链路本地（含云元数据 `169.254.169.254`）、CGNAT `100.64.0.0/10`、`198.18.0.0/15`、`192.0.0.0/24`、`240.0.0.0/4` 等保留网段、广播与组播目标，NAT64（`64:ff9b::/96`）、6to4（`2002::/16`）、Teredo（`2001::/32`）地址会解出内嵌 IPv4 再判断，禁用跳转和凭据，响应体有限长。除发起前按域名解析校验外，还会在 TCP 拨号阶段对**实际连接到的 IP** 再校验一次，阻断 DNS rebinding（解析时返回公网 IP、连接时切到内网 IP）与 IPv4-mapped IPv6 绕过。`eval`、`Function`、`globalThis`、`fetch`、`setTimeout`、`setInterval` 会被标记为高风险能力；`require`、`process`、浏览器对象、本地存储、cookie、`constructor.constructor` 等仍会被静态阻断。
 
@@ -122,7 +122,7 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 
 `UserSnapshot` 可包含：`uid`、`username`、`email`、`email_masked`、`has_email`、`role`、`role_name`、`active`、`expired_at`、`expire_status`、`created_at`、`register_time`、`has_emby`、`emby_username`、`emby_disabled`、`avatar`、`background`、`bgm_mode`、`bgm_token_set`、`email_verified`、`email_verified_at`、`telegram_bound`、`telegram_id`、`telegram_username`、`notify_on_login_telegram`、`notify_on_login_email`、`legacy_api_key_enabled`、`rebinding_in_progress`、`rebinding_since`。
 
-不会包含密码、Token、API Key、BGM Token 明文、Emby 内部 ID、原始数据库状态或数据库连接信息。
+不会包含密码、Token、API Key、Emby 内部 ID、原始数据库状态或数据库连接信息。
 
 ## 生成接口（`regcodes` / `invites` / `announcements`）
 

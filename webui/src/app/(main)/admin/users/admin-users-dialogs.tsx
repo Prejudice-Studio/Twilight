@@ -964,7 +964,7 @@ export function DeleteUserDialog({
                     : scope === "local_only"
                       ? "仅本地账号，Emby 保留"
                       : "仅 Emby 账号，本地账号与邀请关系保留"}
-                  ）。请二次确认！
+                  ）。请二次确认。
                 </>
               ) : (
                 <>

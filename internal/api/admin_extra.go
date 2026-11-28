@@ -35,10 +35,7 @@ func (a *App) handleEmbySyncV2(w http.ResponseWriter, r *http.Request, _ Params)
 			remoteByID[id] = user
 		}
 	}
-	for _, u := range a.store().ListUsers() {
-		if u.EmbyID == "" {
-			continue
-		}
+	for _, u := range a.store().UsersWithEmby() {
 		remoteUser, exists := remoteByID[u.EmbyID]
 		if !exists {
 			missing = append(missing, map[string]any{"uid": u.UID, "username": u.Username, "emby_id": u.EmbyID})
@@ -86,12 +83,12 @@ func (a *App) handleAdminEmbyUsersV2(w http.ResponseWriter, r *http.Request, _ P
 		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
 		return
 	}
-	users := a.store().ListUsers()
-	localByEmbyID := map[string]store.User{}
+	// 本视图只关心 Emby 绑定关系：已绑定用户用于映射 local_user，未出现在
+	// 远端列表里的已绑定用户即孤儿。无关的纯 Web 账号不参与，无需整份克隆。
+	users := a.store().UsersWithEmby()
+	localByEmbyID := make(map[string]store.User, len(users))
 	for _, u := range users {
-		if u.EmbyID != "" {
-			localByEmbyID[u.EmbyID] = u
-		}
+		localByEmbyID[u.EmbyID] = u
 	}
 	embyUsers := make([]map[string]any, 0, len(remote))
 	seen := map[string]bool{}
@@ -420,8 +417,8 @@ func (a *App) handleEmbyCleanupOrphans(w http.ResponseWriter, r *http.Request, _
 		remoteIDs[asString(eu["Id"])] = true
 	}
 	cleaned := []map[string]any{}
-	for _, u := range a.store().ListUsers() {
-		if u.EmbyID == "" || remoteIDs[u.EmbyID] {
+	for _, u := range a.store().UsersWithEmby() {
+		if remoteIDs[u.EmbyID] {
 			continue
 		}
 		oldID := u.EmbyID
@@ -448,11 +445,10 @@ func (a *App) handleEmbyImportUsers(w http.ResponseWriter, r *http.Request, _ Pa
 		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
 		return
 	}
-	linked := map[string]bool{}
-	for _, u := range a.store().ListUsers() {
-		if u.EmbyID != "" {
-			linked[u.EmbyID] = true
-		}
+	bound := a.store().UsersWithEmby()
+	linked := make(map[string]bool, len(bound))
+	for _, u := range bound {
+		linked[u.EmbyID] = true
 	}
 	unlinked := []map[string]any{}
 	skipped := []map[string]any{}
@@ -482,13 +478,10 @@ func (a *App) handleEmbyResetBindings(w http.ResponseWriter, r *http.Request, _ 
 		failWithCode(w, http.StatusBadRequest, ErrAdminEmbyResetConfirm, "请输入确认短语 RESET_ALL_EMBY 后再执行")
 		return
 	}
-	targets := []store.User{}
-	for _, u := range a.store().ListUsers() {
-		if u.EmbyID == "" && u.EmbyUsername == "" && !u.PendingEmby {
-			continue
-		}
-		targets = append(targets, u)
-	}
+	// 只取有 Emby 绑定 / 用户名 / 待开通痕迹的用户，避免整份用户切片克隆。
+	targets := a.store().UsersMatching(0, func(u store.User) bool {
+		return u.EmbyID != "" || u.EmbyUsername != "" || u.PendingEmby
+	})
 	remoteDisabledByUID := map[int64]bool{}
 	for _, u := range targets {
 		disabled, proceed := a.disableRemoteEmbyForUnbind(w, r, u.EmbyID)
@@ -534,11 +527,10 @@ func (a *App) handleEmbyDeleteUnlinked(w http.ResponseWriter, r *http.Request, _
 		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
 		return
 	}
-	linked := map[string]bool{}
-	for _, u := range a.store().ListUsers() {
-		if u.EmbyID != "" {
-			linked[u.EmbyID] = true
-		}
+	bound := a.store().UsersWithEmby()
+	linked := make(map[string]bool, len(bound))
+	for _, u := range bound {
+		linked[u.EmbyID] = true
 	}
 	candidates := []map[string]any{}
 	deleted := []map[string]any{}
@@ -796,20 +788,17 @@ func (a *App) handleAdminCleanupInvalid(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	threshold := time.Now().Add(-time.Duration(minDays) * 24 * time.Hour).Unix()
-	targets := []store.User{}
-	for _, u := range a.store().ListUsers() {
+	// 只保留命中过滤的用户，避免整份用户切片克隆。
+	targets := a.store().UsersMatching(0, func(u store.User) bool {
 		if u.Role == store.RoleAdmin || u.Role == store.RoleWhitelist || u.TelegramID != 0 || u.EmbyID != "" {
-			continue
+			return false
 		}
 		registered := u.RegisterTime
 		if registered == 0 {
 			registered = u.CreatedAt
 		}
-		if registered > threshold {
-			continue
-		}
-		targets = append(targets, u)
-	}
+		return registered <= threshold
+	})
 	items := usersSummary(targets)
 	deleted := 0
 	if !dryRun {
@@ -829,12 +818,7 @@ func (a *App) handleAdminClearStalePendingEmby(w http.ResponseWriter, r *http.Re
 		failWithCode(w, http.StatusBadRequest, ErrAdminClearPendingEmbyConfirm, "请输入确认短语 CLEAR_PENDING_EMBY_OK 后再执行")
 		return
 	}
-	targets := []store.User{}
-	for _, u := range a.store().ListUsers() {
-		if u.EmbyID == "" && u.PendingEmby {
-			targets = append(targets, u)
-		}
-	}
+	targets := a.store().UsersMatching(0, func(u store.User) bool { return u.EmbyID == "" && u.PendingEmby })
 	cleared := 0
 	failedItems := []map[string]any{}
 	if !dryRun {
@@ -856,14 +840,8 @@ func (a *App) handleAdminClearUserEmails(w http.ResponseWriter, r *http.Request,
 		failWithCode(w, http.StatusBadRequest, ErrAdminClearEmailsConfirm, adminClearEmailsConfirmMessage)
 		return
 	}
-	users := a.store().ListUsers()
-	totalUsers := len(users)
-	targets := []store.User{}
-	for _, u := range users {
-		if strings.TrimSpace(u.Email) != "" {
-			targets = append(targets, u)
-		}
-	}
+	totalUsers := a.store().UserCount()
+	targets := a.store().UsersMatching(0, func(u store.User) bool { return strings.TrimSpace(u.Email) != "" })
 	cleared := 0
 	if !dryRun {
 		total, count, err := a.store().ClearUserEmails()
@@ -1250,17 +1228,9 @@ func (a *App) filteredUsers(payload map[string]any) []store.User {
 	activeFilter, hasActive := filter["active"]
 	embyFilter := strings.ToLower(asString(filter["emby"]))
 	search := strings.ToLower(asString(filter["search"]))
-	out := []store.User{}
-	for _, u := range a.store().ListUsers() {
-		if !adminUserMatchesFilter(u, uidSet, roleFilter, hasRole, activeFilter, hasActive, embyFilter, search) {
-			continue
-		}
-		out = append(out, u)
-		if len(out) >= 5000 {
-			break
-		}
-	}
-	return out
+	return a.store().UsersMatching(5000, func(u store.User) bool {
+		return adminUserMatchesFilter(u, uidSet, roleFilter, hasRole, activeFilter, hasActive, embyFilter, search)
+	})
 }
 
 func adminUserMatchesFilter(u store.User, uidSet map[int64]bool, roleFilter any, hasRole bool, activeFilter any, hasActive bool, embyFilter string, search string) bool {

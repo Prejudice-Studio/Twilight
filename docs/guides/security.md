@@ -15,7 +15,7 @@
 - 如果密钥曾经泄露（提交进 Git 历史、日志、截图），请立即轮换：
   - Telegram Bot Token（`Telegram.bot_token`）
   - Emby API Token / 管理员凭据（`Emby.emby_token` / `emby_username` / `emby_password`）
-  - TMDB / Bangumi Token（`Global.tmdb_api_key` / `Global.bangumi_token`）
+  - TMDB Token（`Global.tmdb_api_key`）
   - 内部回调密钥 `Security.bot_internal_secret`
   - PostgreSQL 连接凭据（`Database.postgres_password` 等）
 
@@ -70,7 +70,8 @@ allow_credential = true
 - 若通过 HTTPS 对外提供服务（生产基线），保持：
   - `session_cookie_secure = true`（默认即 `true`；纯 HTTP 调试才显式关闭，否则会话明文走线）；
   - 合理的 `session_cookie_samesite`（默认 `lax`，可选 `strict` / `none`）。
-- session cookie（默认名 `twilight_session`）为 `HttpOnly`。`session_cookie_domain` 单 origin 部署留空；双子域部署（webui 与 API 不同子域）需设为 `.example.com` 让两子域共享 cookie。
+- session cookie（默认名 `twilight_session`）为 `HttpOnly`。`session_cookie_domain` 单 origin 部署留空；双子域部署（webui 与 API 不同子域）需设为 `.example.com` 让两子域共享 cookie。写入与登出清除共用同一套 Domain 规范化：单标签主机名（`localhost`、docker 网络名）会退化为 host-only，避免登录 cookie 与登出清除指令的 Domain 不一致而留下"幽灵 cookie"。
+- `session_cookie_samesite = "none"` 必须同时 `session_cookie_secure = true`：现代浏览器会拒收 `SameSite=None` 且无 `Secure` 的 cookie。后端检测到该组合时会自动降级为 `Lax`（更严格，不会放宽跨站能力）。
 - WebUI 登录态以后端 `/users/me` 响应为准；`/users/me` 与 `/auth/me` 属于会话身份数据，后端 JSON 响应默认 `Cache-Control: no-store, private`，前端也不会对这两个端点做短缓存或 in-flight 合流。登录、登出、刷新这类会话边界会清理前端请求缓存并废弃旧的用户信息请求，避免多账号快速切换时旧响应覆盖新会话。
 - 前端短响应缓存和在途 GET 合并只接受显式 `credentials: "omit"` 的公开 GET/HEAD。所有 Cookie 认证请求即使不是身份端点也不参与这两种共享机制，避免 HttpOnly 会话无法进入缓存键而造成账号切换后的私有数据复用。
 - WebUI API 响应在客户端按字节流读取并限制为 8 MiB；超过限制的响应会在 JSON 解析前被取消，避免异常或被劫持的响应造成浏览器内存膨胀。请求超时保护覆盖响应正文读取阶段，避免慢速响应占用连接并绕过客户端超时。该限制不替代后端各接口自己的分页和上传限制。
@@ -96,7 +97,7 @@ allow_credential = true
 
 JSON 请求体由统一解码器限制为 256 KiB、最多 32 层嵌套且只能包含一个 JSON 值；尾随第二个对象、数组或标量会被拒绝，避免不同代理、校验层与 handler 对同一请求产生歧义解析。
 
-被禁用 / 到期账号即便持有有效 session 也会被拒：`authenticate` 在 `!Active` 时区分「到期」（`ACCOUNT_EXPIRED`）与「被禁用」（`ACCOUNT_DISABLED`），让前端把「续费」与「申诉」两条引导分开。
+被禁用 / 到期账号即便持有有效 session 也会被拒：`authenticate` 在 `!Active` 时区分「到期」（`ACCOUNT_EXPIRED`）与「被禁用」（`ACCOUNT_DISABLED`），都以 **403** 返回，让前端把「续费」与「申诉」两条引导分开。WebUI 收到这两个业务错误码时会结束本地会话并回到登录页，而不是停留在一页全是 403 的面板。
 
 公开 `GET /api/v1/system/health` 只返回 API 存活摘要，不执行 PostgreSQL Ping、Emby 请求或返回私有依赖详情；数据库、Emby 与 API 真实检测分别位于三个 `AuthAdmin` 健康接口。`GET /api/v1/system/emby-viewers` 会触发 Emby 会话读取，因此是 `AuthUser`，匿名调用不能借此探测在线活动。
 
@@ -115,6 +116,7 @@ JSON 请求体由统一解码器限制为 256 KiB、最多 32 层嵌套且只能
 - 兼容旧哈希：旧 Python 时代的 `salt$sha256(salt+password)` 两段格式仍可校验；`VerifyPassword` 接受迭代数在 `10000 ~ 1000000` 范围内的存量哈希。
 - 透明迁移：登录校验通过后调用 `NeedsRehash`，对 legacy 格式或迭代数低于门槛的哈希在登录路径无感重哈希，无需强制用户重置密码。
 - 所有比对走 `subtle.ConstantTimeCompare`，避免时序侧信道。
+- PBKDF2 校验与哈希分别受 `pwVerifySem` / `pwHashSem` 两个并发信号量约束（上限均为 `GOMAXPROCS-1`），避免批量登录或注册把多核压在 600k 迭代哈希上。注册路径的密码哈希在全局 `setupMu` 之外完成，`setupMu` 只保护「初始化向导回滚 vs. 首个注册」的空库边界，因此并发注册不再互相串行，但仍受 `pwHashSem` 上限保护。
 
 ## 6. API 速率限制
 

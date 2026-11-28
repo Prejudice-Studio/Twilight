@@ -41,6 +41,8 @@
 | GET | `/api/v2/system/emby-stats` | User | 同上，但未启用/未配置时**省略**计数字段而非返回零值 |
 | GET | `/api/v2/system/health/emby` | Admin | 独立连通性检测，失败只返回固定文案，不泄露上游诊断 |
 
+> 上述三条库统计接口共用同一个 `/Items/Counts` 短 TTL 缓存（`internal/api/emby_library_counts.go`）：成功结果缓存 60 秒、失败结果缓存 15 秒，并按「有效 Emby URL + Token」的 SHA-256 作为缓存键，配置热重载换地址或 Token 时自动失效；并发未命中会被合并成一次上游请求，仪表盘首屏同时读 `/emby/status` 与 `/system/emby-stats` 时不会重复打 Emby。
+
 ### 会话与在线人数
 
 会话类接口有一条硬边界：**只给数字的接口不暴露任何身份信息**。

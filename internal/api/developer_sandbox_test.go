@@ -340,7 +340,6 @@ func TestDeveloperJSAdminUserSearchAndControlledUpdate(t *testing.T) {
 		TelegramUsername: "target_tg",
 		EmbyID:           "emby-secret-id",
 		EmbyUsername:     "emby-target",
-		BGMToken:         "bgm-secret-token",
 		PasswordHash:     "password-secret-hash",
 	})
 	if err != nil {
@@ -359,7 +358,7 @@ reply(rows[0].email + "|" + rows[0].telegram_id + "|ok=" + result.ok + "|email_e
 	if !strings.Contains(output, "target@example.com") || !strings.Contains(output, "ok=true") || !strings.Contains(output, "900002") {
 		t.Fatalf("expanded admin APIs missing expected output: %s", output)
 	}
-	if strings.Contains(output, "emby-secret-id") || strings.Contains(output, "bgm-secret-token") || strings.Contains(output, "password-secret-hash") {
+	if strings.Contains(output, "emby-secret-id") || strings.Contains(output, "password-secret-hash") {
 		t.Fatalf("expanded admin APIs leaked sensitive fields: %s", output)
 	}
 	updated, _ := app.store().User(target.UID)

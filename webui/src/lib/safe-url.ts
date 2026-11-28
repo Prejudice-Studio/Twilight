@@ -9,7 +9,7 @@ export function sanitizeImageUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
   const value = url.trim();
   if (!value || !SAFE_IMAGE_URL.test(value)) return undefined;
-  if (/^[a-zA-Z]:[\\/]/.test(value)) return "/api/v2/system/server-icon";
+  if (/^[a-zA-Z]:[\\/]/.test(value)) return undefined;
   return value;
 }
 

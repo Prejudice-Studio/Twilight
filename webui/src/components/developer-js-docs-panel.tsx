@@ -305,7 +305,7 @@ const zhHansDescriptions: Record<string, string> = {
   command: "自动注入的命令触发对象，包含命令名、参数数组、参数文本、私聊状态、预览状态等非敏感信息。",
   input: "更方便的输入解析对象，提供 text、first、rest、count，以及 arg、has、flag、named 等参数解析函数。",
   args: "命令参数数组，不包含命令本身。例如 /tool ping now 会得到 [\"ping\", \"now\"]。",
-  user: "当前 Telegram 绑定的 Twilight 用户脱敏快照。可包含邮箱和 Telegram 用户名/ID 等联系信息，但不会包含密码哈希、Token、API Key、BGM Token 明文或 Emby 内部 ID。",
+  user: "当前 Telegram 绑定的 Twilight 用户脱敏快照。可包含邮箱和 Telegram 用户名/ID 等联系信息，但不会包含密码哈希、Token、API Key 明文或 Emby 内部 ID。",
   me: "user 的快捷别名，适合在短脚本中读取当前绑定用户信息。",
   "constants.roles": "角色常量：admin=0、user=1、whitelist=2。",
   roles: "constants.roles 的快捷别名，包含 admin、user、whitelist。",
@@ -417,7 +417,7 @@ const zhHantDescriptions: Record<string, string> = {
   command: "自動注入的命令觸發物件，包含命令名、參數陣列、參數文字、私聊狀態、預覽狀態等非敏感資訊。",
   input: "更方便的輸入解析物件，提供 text、first、rest、count，以及 arg、has、flag、named 等參數解析函式。",
   args: "命令參數陣列，不包含命令本身。例如 /tool ping now 會得到 [\"ping\", \"now\"]。",
-  user: "目前 Telegram 綁定的 Twilight 使用者脫敏快照。可包含信箱和 Telegram 使用者名稱/ID 等聯絡資訊，但不會包含密碼雜湊、Token、API Key、BGM Token 明文或 Emby 內部 ID。",
+  user: "目前 Telegram 綁定的 Twilight 使用者脫敏快照。可包含信箱和 Telegram 使用者名稱/ID 等聯絡資訊，但不會包含密碼雜湊、Token、API Key 明文或 Emby 內部 ID。",
   me: "user 的快捷別名，適合在短腳本中讀取目前綁定使用者資訊。",
   "constants.roles": "角色常數：admin=0、user=1、whitelist=2。",
   roles: "constants.roles 的快捷別名，包含 admin、user、whitelist。",
@@ -743,7 +743,7 @@ const typeSections: Record<TextLocale, Array<{ name: string; description: string
   "zh-Hans": [
     {
       name: "UserSnapshot",
-      description: "用户快照是所有 users.*、db.* 和 getUser(uid) 返回的核心类型。它允许显示账号状态和联系方式，但不会包含密码、Token、API Key、BGM Token 明文或 Emby 内部 ID。",
+      description: "用户快照是所有 users.*、db.* 和 getUser(uid) 返回的核心类型。它允许显示账号状态和联系方式，但不会包含密码、Token、API Key 明文或 Emby 内部 ID。",
       fields: ["uid:number", "username:string", "email:string", "email_masked:string", "has_email:boolean", "role:number", "role_name:string", "active:boolean", "expired_at:number|null", "expire_status:string", "has_emby:boolean", "emby_username:string", "email_verified:boolean", "telegram_bound:boolean", "telegram_id:number|null", "telegram_username:string", "notify_on_login_telegram:boolean", "notify_on_login_email:boolean"],
       example: "const me = users.current();\nreply(format.user(me));",
     },
@@ -777,7 +777,7 @@ const typeSections: Record<TextLocale, Array<{ name: string; description: string
   "zh-Hant": [
     {
       name: "UserSnapshot",
-      description: "使用者快照是所有 users.*、db.* 和 getUser(uid) 返回的核心型別。它允許顯示帳號狀態和聯絡方式，但不會包含密碼、Token、API Key、BGM Token 明文或 Emby 內部 ID。",
+      description: "使用者快照是所有 users.*、db.* 和 getUser(uid) 返回的核心型別。它允許顯示帳號狀態和聯絡方式，但不會包含密碼、Token、API Key 明文或 Emby 內部 ID。",
       fields: ["uid:number", "username:string", "email:string", "email_masked:string", "has_email:boolean", "role:number", "role_name:string", "active:boolean", "expired_at:number|null", "expire_status:string", "has_emby:boolean", "emby_username:string", "email_verified:boolean", "telegram_bound:boolean", "telegram_id:number|null", "telegram_username:string", "notify_on_login_telegram:boolean", "notify_on_login_email:boolean"],
       example: "const me = users.current();\nreply(format.user(me));",
     },
@@ -811,7 +811,7 @@ const typeSections: Record<TextLocale, Array<{ name: string; description: string
   "en-US": [
     {
       name: "UserSnapshot",
-      description: "The central sanitized user shape returned by users.*, db.*, and getUser(uid). It includes account status and contact metadata, but never passwords, tokens, API keys, raw BGM tokens, or internal Emby IDs.",
+      description: "The central sanitized user shape returned by users.*, db.*, and getUser(uid). It includes account status and contact metadata, but never passwords, tokens, API keys, or internal Emby IDs.",
       fields: ["uid:number", "username:string", "email:string", "email_masked:string", "has_email:boolean", "role:number", "role_name:string", "active:boolean", "expired_at:number|null", "expire_status:string", "has_emby:boolean", "emby_username:string", "email_verified:boolean", "telegram_bound:boolean", "telegram_id:number|null", "telegram_username:string", "notify_on_login_telegram:boolean", "notify_on_login_email:boolean"],
       example: "const me = users.current();\nreply(format.user(me));",
     },

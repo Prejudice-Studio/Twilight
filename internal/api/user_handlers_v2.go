@@ -83,14 +83,6 @@ func (a *App) handleV2EmbyItemImage(w http.ResponseWriter, r *http.Request, p Pa
 	a.handleEmbyItemImage(w, r, p)
 }
 
-func (a *App) handleV2ServerIcon(w http.ResponseWriter, r *http.Request, p Params) {
-	a.handleServerIcon(w, r, p)
-}
-
-func (a *App) handleV2AuthBackground(w http.ResponseWriter, r *http.Request, p Params) {
-	a.handleAuthBackground(w, r, p)
-}
-
 func (a *App) handleV2RuntimeLogStream(w http.ResponseWriter, r *http.Request, p Params) {
 	a.handleRuntimeLogStream(w, r, p)
 }
@@ -98,11 +90,6 @@ func (a *App) handleV2RuntimeLogStream(w http.ResponseWriter, r *http.Request, p
 func (a *App) handleV2SystemUpdate(w http.ResponseWriter, r *http.Request, p Params) {
 	w.Header().Set("Cache-Control", "no-store")
 	a.handleSystemUpdate(w, r, p)
-}
-
-func (a *App) handleV2UploadServerIcon(w http.ResponseWriter, r *http.Request, p Params) {
-	w.Header().Set("Cache-Control", "no-store")
-	a.handleUploadServerIcon(w, r, p)
 }
 
 func (a *App) handleV2InviteConfig(w http.ResponseWriter, r *http.Request, p Params) {
@@ -275,8 +262,4 @@ func (a *App) handleV2AdminLoginHistoryByUID(w http.ResponseWriter, r *http.Requ
 func (a *App) handleV2DeveloperModeActivate(w http.ResponseWriter, r *http.Request, p Params) {
 	w.Header().Set("Cache-Control", "no-store")
 	a.handleDeveloperModeActivate(w, r, p)
-}
-
-func (a *App) handleV2BangumiWebhook(w http.ResponseWriter, r *http.Request, p Params) {
-	a.handleBangumiWebhook(w, r, p)
 }

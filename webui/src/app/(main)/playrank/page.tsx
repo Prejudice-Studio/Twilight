@@ -92,7 +92,7 @@ export default function PlayRankPage() {
 
   if (!canView) {
     return (
-      <div className="page-enter">
+      <div>
         <Card className="border-border/60">
           <CardContent className="flex min-h-[320px] flex-col items-center justify-center gap-3 p-8 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
@@ -118,7 +118,7 @@ export default function PlayRankPage() {
     range !== "all" && (recorded?.total ?? 0) > 0 ? t("playRank.emptyHintSwitchRange") : t("playRank.emptyHint");
 
   return (
-    <div className="page-enter space-y-6">
+    <div className="space-y-6">
       <Card className="border-border/60">
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">

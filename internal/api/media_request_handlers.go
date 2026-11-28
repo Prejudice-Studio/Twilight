@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"net/http"
@@ -547,4 +548,24 @@ func (a *App) handleDeleteMediaRequest(w http.ResponseWriter, r *http.Request, p
 		"request_id": deleted.ID, "require_key": deleted.RequireKey, "source": deleted.Source, "media_id": deleted.MediaID,
 	})
 	ok(w, "request deleted", nil)
+}
+
+// constantTimeStringEqual 以定长常量时间比较两个密钥串，
+// 避免通过响应时间探测密钥内容（内部 Bot 写入接口依赖它）。
+func constantTimeStringEqual(got, want string) bool {
+	const maxSecretBytes = 1024
+	if len(got) > maxSecretBytes || len(want) > maxSecretBytes {
+		return false
+	}
+	maxLen := len(got)
+	if len(want) > maxLen {
+		maxLen = len(want)
+	}
+	gotBuf := make([]byte, maxLen)
+	wantBuf := make([]byte, maxLen)
+	copy(gotBuf, got)
+	copy(wantBuf, want)
+	cmp := subtle.ConstantTimeCompare(gotBuf, wantBuf)
+	lenEq := subtle.ConstantTimeEq(int32(len(got)), int32(len(want)))
+	return cmp&lenEq == 1
 }

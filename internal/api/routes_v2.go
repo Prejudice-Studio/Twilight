@@ -29,7 +29,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodDelete, "/api/v2/admin/config/backups/:name", AuthAdmin, a.handleV2ConfigBackupDelete)
 	a.add(http.MethodPost, "/api/v2/admin/config/restore", AuthAdmin, a.handleV2ConfigRestore)
 	a.add(http.MethodPost, "/api/v2/admin/config/sweep", AuthAdmin, a.handleV2ConfigSweep)
-	a.add(http.MethodPost, "/api/v2/admin/config/upload-auth-background", AuthAdmin, a.handleV2ConfigBackgroundUpload)
 	a.add(http.MethodGet, "/api/v2/admin/database/status", AuthAdmin, a.handleV2DatabaseStatus)
 	a.add(http.MethodGet, "/api/v2/admin/database/backups", AuthAdmin, a.handleV2DatabaseBackups)
 	a.add(http.MethodGet, "/api/v2/admin/database/backups/:name", AuthAdmin, a.handleV2DatabaseBackupInspect)
@@ -121,15 +120,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodDelete, "/api/v2/invite/codes/:code", AuthUser, a.handleV2DeleteInviteCode)
 	a.add(http.MethodPost, "/api/v2/invite/children/:uid/detach-expired", AuthUser, a.handleV2DetachExpiredInviteChild)
 	a.add(http.MethodPost, "/api/v2/invite/me/detach-expired", AuthUser, a.handleV2DetachMyExpiredInvite)
-	a.add(http.MethodGet, "/api/v2/bangumi/records", AuthUser, a.handleBangumiWatchRecords)
-	a.add(http.MethodPut, "/api/v2/bangumi/records/:key", AuthUser, a.handleBangumiWatchUpdate)
-	a.add(http.MethodGet, "/api/v2/bangumi/summary", AuthUser, a.handleV2BangumiSummary)
-	a.add(http.MethodPost, "/api/v2/bangumi/sync", AuthUser, a.handleV2BangumiSync)
-	a.add(http.MethodDelete, "/api/v2/bangumi/sync/history", AuthUser, a.handleV2BangumiClearHistory)
-	a.add(http.MethodPut, "/api/v2/bangumi/preferences", AuthUser, a.handleV2BangumiPreferences)
-	a.add(http.MethodGet, "/api/v2/bangumi/collections", AuthUser, a.handleV2BangumiCollections)
-	a.add(http.MethodPatch, "/api/v2/bangumi/collections/:subject_id", AuthUser, a.handleV2UpdateBangumiCollection)
-	a.add(http.MethodGet, "/api/v2/bangumi/covers/:subject_id", AuthPublic, a.handleV2BangumiCover)
 	a.add(http.MethodGet, "/api/v2/media/search", AuthUser, a.handleV2MediaSearch)
 	a.add(http.MethodGet, "/api/v2/media/search/:source", AuthUser, a.handleV2MediaSearch)
 	a.add(http.MethodGet, "/api/v2/media/detail", AuthUser, a.handleV2MediaDetail)
@@ -138,11 +128,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodPost, "/api/v2/media/requests", AuthUser, a.handleV2CreateMediaRequest)
 	a.add(http.MethodGet, "/api/v2/media/requests/by-key/:require_key", AuthUser, a.handleV2MediaRequestByKey)
 	a.add(http.MethodDelete, "/api/v2/media/requests/by-key/:require_key", AuthUser, a.handleV2DeleteMediaRequestByKey)
-	a.add(http.MethodGet, "/api/v2/admin/bangumi/users", AuthAdmin, a.handleV2AdminBangumiUsers)
-	a.add(http.MethodGet, "/api/v2/admin/bangumi/users/:uid/records", AuthAdmin, a.handleV2AdminBangumiRecords)
-	a.add(http.MethodPost, "/api/v2/admin/bangumi/users/:uid/sync", AuthAdmin, a.handleV2AdminBangumiSync)
-	a.add(http.MethodGet, "/api/v2/admin/bangumi/users/:uid/logs", AuthAdmin, a.handleV2AdminBangumiLogs)
-	a.add(http.MethodDelete, "/api/v2/admin/bangumi/users/:uid/logs", AuthAdmin, a.handleV2AdminBangumiClearLogs)
 	a.add(http.MethodGet, "/api/v2/admin/announcements", AuthAdmin, a.handleV2AdminAnnouncements)
 	a.add(http.MethodPost, "/api/v2/admin/announcements", AuthAdmin, a.handleV2CreateAnnouncement)
 	a.add(http.MethodPut, "/api/v2/admin/announcements/:announcement_id", AuthAdmin, a.handleV2UpdateAnnouncement)
@@ -342,14 +327,11 @@ func (a *App) registerV2Routes() {
 
 	// Public system resources: config, icons, backgrounds, emby-urls
 	a.add(http.MethodGet, "/api/v2/system/config", AuthUser, a.handleV2PublicConfig)
-	a.add(http.MethodGet, "/api/v2/system/server-icon", AuthPublic, a.handleV2ServerIcon)
-	a.add(http.MethodGet, "/api/v2/system/auth-background", AuthPublic, a.handleV2AuthBackground)
 	a.add(http.MethodGet, "/api/v2/system/emby-urls", AuthUser, a.handleV2EmbyURLs)
 	a.add(http.MethodPost, "/api/v2/system/emby-urls/probe", AuthUser, a.handleV2EmbyURLProbe)
 	a.add(http.MethodGet, "/api/v2/admin/config", AuthAdmin, a.handleV2AdminConfig)
 	a.add(http.MethodGet, "/api/v2/admin/runtime/logs/stream", AuthAdmin, a.handleV2RuntimeLogStream)
 	a.add(http.MethodPost, "/api/v2/admin/system/update", AuthAdmin, a.handleV2SystemUpdate)
-	a.add(http.MethodPost, "/api/v2/admin/system/server-icon/upload", AuthAdmin, a.handleV2UploadServerIcon)
 	a.add(http.MethodPost, "/api/v2/admin/developer-mode/activate", AuthAdmin, a.handleV2DeveloperModeActivate)
 
 	// Emby extension resources: status, search, latest, sessions/count, images
@@ -360,7 +342,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodGet, "/api/v2/emby/items/:item_id/image", AuthUser, a.handleV2EmbyItemImage)
 	a.add(http.MethodGet, "/api/v2/emby/play-rank/avatars/:filename", AuthUser, a.handleV2PlayRankAvatar)
 	a.add(http.MethodPost, "/api/v2/emby/urls/probe", AuthUser, a.handleV2EmbyURLProbe)
-	a.add(http.MethodPost, "/api/v2/emby/bangumi/webhook", AuthPublic, a.handleV2BangumiWebhook)
 	a.add(http.MethodGet, "/api/v2/admin/emby/activity", AuthAdmin, a.handleV2AdminEmbyActivity)
 
 	// Media extended endpoints
@@ -452,11 +433,6 @@ func (a *App) registerV2CompletionRoutes() {
 	// Invite code listing for the account page.
 	a.add(http.MethodGet, "/api/v2/invite/codes", AuthUser, a.handleInviteCodes)
 	a.add(http.MethodGet, "/api/v2/invite/me", AuthUser, a.handleInviteMe)
-
-	// Bangumi read surface parity.
-	a.add(http.MethodGet, "/api/v2/bangumi/me", AuthUser, a.handleBangumiMe)
-	a.add(http.MethodGet, "/api/v2/bangumi/sync/status", AuthUser, a.handleBangumiSyncStatus)
-	a.add(http.MethodGet, "/api/v2/bangumi/sync/history", AuthUser, a.handleBangumiSyncHistory)
 
 	// Media detail aliases used by existing deep links.
 	a.add(http.MethodGet, "/api/v2/media/tmdb/:tmdb_id", AuthUser, a.handleMediaDetail)

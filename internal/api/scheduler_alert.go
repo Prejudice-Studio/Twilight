@@ -172,11 +172,22 @@ func (a *App) schedulerAlertRecipients(st *store.Store) []int64 {
 			out = append(out, id)
 		}
 	}
-	for _, u := range st.ListUsers() {
-		if u.Role == store.RoleAdmin && u.Active && u.TelegramID != 0 && !seen[u.TelegramID] {
-			seen[u.TelegramID] = true
-			out = append(out, u.TelegramID)
+	// 先收集匹配的管理员 UID，再按 UID 水化这几个用户；不要复制
+	// 整张用户表。和工单通知的目标选择同一口径。
+	adminUIDs, _ := st.UserUIDsMatching(0, func(u store.User) bool {
+		return u.Role == store.RoleAdmin && u.Active && u.TelegramID != 0
+	})
+	admins := st.UsersByUIDs(adminUIDs)
+	for _, uid := range adminUIDs {
+		u, exists := admins[uid]
+		if !exists {
+			continue
 		}
+		if u.Role != store.RoleAdmin || !u.Active || u.TelegramID == 0 || seen[u.TelegramID] {
+			continue
+		}
+		seen[u.TelegramID] = true
+		out = append(out, u.TelegramID)
 	}
 	return out
 }

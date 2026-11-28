@@ -20,10 +20,22 @@ const AUTH_FLOW_PREFIXES = ["/auth/", "/registration", "/users/register"];
  * （error_code=UNAUTHORIZED 或缺失）都统一登出并回到登录页。
  */
 export function shouldTreatAsSessionExpired(status: number, errorCode: string | undefined, endpoint: string): boolean {
-  if (status !== 401) return false;
-  if (errorCode && errorCode !== "UNAUTHORIZED") return false;
   const path = endpoint.split("?")[0] || "";
-  return !AUTH_FLOW_PREFIXES.some((prefix) => path.startsWith(prefix));
+  const isAuthFlow = AUTH_FLOW_PREFIXES.some((prefix) => path.startsWith(prefix));
+  if (status === 401) {
+    // 会话凭据失效：任意业务接口都统一登出并回登录页。
+    if (errorCode && errorCode !== "UNAUTHORIZED") return false;
+    return !isAuthFlow;
+  }
+  if (status === 403) {
+    // 后端对「持有效会话但账号已被禁用/到期」返回 403 + 稳定 error_code。
+    // 这类账号的所有业务请求都会失败，继续停留只会满屏 403；统一登出，
+    // 回到登录页由 AUTH_ACCOUNT_EXPIRED / AUTH_ACCOUNT_DISABLED 给出续费/申诉引导。
+    // 注意：普通权限不足（403 + UNAUTHORIZED / FORBIDDEN）仍然只是提示，不登出。
+    const accountBlocked = errorCode === "AUTH_ACCOUNT_EXPIRED" || errorCode === "AUTH_ACCOUNT_DISABLED";
+    return accountBlocked && !isAuthFlow;
+  }
+  return false;
 }
 
 export function onSessionExpired(listener: SessionExpiredListener): () => void {

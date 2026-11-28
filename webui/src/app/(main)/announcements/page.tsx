@@ -8,7 +8,7 @@ export default function UserAnnouncementsPage() {
   const { t } = useI18n();
 
   return (
-    <div className="space-y-6 page-enter">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Megaphone className="h-5 w-5" />

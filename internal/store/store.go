@@ -121,52 +121,47 @@ type PostgresTargetStatus struct {
 }
 
 type State struct {
-	TwoFactorAccounts       map[int64]TwoFactorAccount             `json:"two_factor_accounts,omitempty"` // Backup-only; runtime records live in a dedicated table.
-	NextUserID              int64                                  `json:"next_user_id"`
-	NextAPIKeyID            int64                                  `json:"next_api_key_id"`
-	NextRequestID           int64                                  `json:"next_request_id"`
-	NextAnnouncementID      int64                                  `json:"next_announcement_id"`
-	NextLoginLogID          int64                                  `json:"next_login_log_id"`
-	NextRuntimeLogID        int64                                  `json:"next_runtime_log_id"`
-	NextSchedulerRunID      int64                                  `json:"next_scheduler_run_id"`
-	NextRebindRequestID     int64                                  `json:"next_rebind_request_id"`
-	NextViolationLogID      int64                                  `json:"next_violation_log_id"`
-	NextAuditLogID          int64                                  `json:"next_audit_log_id"`
-	NextBangumiSyncLogID    int64                                  `json:"next_bangumi_sync_log_id"`
-	NextTicketID            int64                                  `json:"next_ticket_id"`
-	NextDeveloperJSPresetID int64                                  `json:"next_developer_js_preset_id"`
-	Users                   map[int64]User                         `json:"users"`
-	APIKeys                 map[int64]APIKey                       `json:"api_keys"`
-	MediaRequests           map[int64]MediaRequest                 `json:"media_requests"`
-	Announcements           map[int64]Announcement                 `json:"announcements"`
-	InviteCodes             map[string]InviteCode                  `json:"invite_codes"`
-	InviteRelations         map[int64]InviteRelation               `json:"invite_relations"`
-	RegCodes                map[string]RegCode                     `json:"regcodes"`
-	BindCodes               map[string]BindCode                    `json:"bind_codes"`
-	EmailVerifications      map[string]EmailVerification           `json:"email_verifications"`
-	Signin                  map[int64]Signin                       `json:"signin"`
-	SchedulerRuns           []SchedulerRun                         `json:"scheduler_runs"`
-	SchedulerSchedules      map[string]SchedulerSchedule           `json:"scheduler_schedules"`
-	Devices                 map[string]Device                      `json:"devices"`
-	LoginLogs               []LoginLog                             `json:"login_logs"`
-	RuntimeLogs             []RuntimeLogEntry                      `json:"runtime_logs"`
-	IPBlacklist             map[string]IPBlacklistEntry            `json:"ip_blacklist"`
-	PlaybackRecords         []PlaybackRecord                       `json:"playback_records"`
-	PlaybackSessions        []PlaybackSession                      `json:"playback_sessions,omitempty"`
-	EmbyActivityLogs        []EmbyActivityLog                      `json:"emby_activity_logs,omitempty"`
-	NextEmbyActivityLogID   int64                                  `json:"next_emby_activity_log_id"`
-	RebindRequests          map[int64]RebindRequest                `json:"rebind_requests"`
-	TelegramRoster          map[string]TelegramRosterEntry         `json:"telegram_roster,omitempty"`
-	ViolationLogs           []ViolationLog                         `json:"violation_logs"`
-	AuditLogs               []AuditLog                             `json:"audit_logs"`
-	BangumiSyncLogs         []BangumiSyncLog                       `json:"bangumi_sync_logs"`
-	BangumiCollectionCache  map[string]BangumiCollectionCacheEntry `json:"bangumi_collection_cache,omitempty"`
-	BangumiSubjectCache     map[string]BangumiSubjectCacheEntry    `json:"bangumi_subject_cache,omitempty"`
-	Tickets                 map[int64]Ticket                       `json:"tickets"`
-	TicketTypes             []string                               `json:"ticket_types,omitempty"`
-	DeveloperJSPresets      map[int64]DeveloperJSPreset            `json:"developer_js_presets,omitempty"`
-	BangumiRegcodeClaims    map[string]BangumiRegcodeClaim         `json:"bangumi_regcode_claims,omitempty"`
-	DeveloperModeEnabled    bool                                   `json:"developer_mode_enabled,omitempty"`
+	TwoFactorAccounts       map[int64]TwoFactorAccount     `json:"two_factor_accounts,omitempty"` // Backup-only; runtime records live in a dedicated table.
+	NextUserID              int64                          `json:"next_user_id"`
+	NextAPIKeyID            int64                          `json:"next_api_key_id"`
+	NextRequestID           int64                          `json:"next_request_id"`
+	NextAnnouncementID      int64                          `json:"next_announcement_id"`
+	NextLoginLogID          int64                          `json:"next_login_log_id"`
+	NextRuntimeLogID        int64                          `json:"next_runtime_log_id"`
+	NextSchedulerRunID      int64                          `json:"next_scheduler_run_id"`
+	NextRebindRequestID     int64                          `json:"next_rebind_request_id"`
+	NextViolationLogID      int64                          `json:"next_violation_log_id"`
+	NextAuditLogID          int64                          `json:"next_audit_log_id"`
+	NextTicketID            int64                          `json:"next_ticket_id"`
+	NextDeveloperJSPresetID int64                          `json:"next_developer_js_preset_id"`
+	Users                   map[int64]User                 `json:"users"`
+	APIKeys                 map[int64]APIKey               `json:"api_keys"`
+	MediaRequests           map[int64]MediaRequest         `json:"media_requests"`
+	Announcements           map[int64]Announcement         `json:"announcements"`
+	InviteCodes             map[string]InviteCode          `json:"invite_codes"`
+	InviteRelations         map[int64]InviteRelation       `json:"invite_relations"`
+	RegCodes                map[string]RegCode             `json:"regcodes"`
+	BindCodes               map[string]BindCode            `json:"bind_codes"`
+	EmailVerifications      map[string]EmailVerification   `json:"email_verifications"`
+	Signin                  map[int64]Signin               `json:"signin"`
+	SchedulerRuns           []SchedulerRun                 `json:"scheduler_runs"`
+	SchedulerSchedules      map[string]SchedulerSchedule   `json:"scheduler_schedules"`
+	Devices                 map[string]Device              `json:"devices"`
+	LoginLogs               []LoginLog                     `json:"login_logs"`
+	RuntimeLogs             []RuntimeLogEntry              `json:"runtime_logs"`
+	IPBlacklist             map[string]IPBlacklistEntry    `json:"ip_blacklist"`
+	PlaybackRecords         []PlaybackRecord               `json:"playback_records"`
+	PlaybackSessions        []PlaybackSession              `json:"playback_sessions,omitempty"`
+	EmbyActivityLogs        []EmbyActivityLog              `json:"emby_activity_logs,omitempty"`
+	NextEmbyActivityLogID   int64                          `json:"next_emby_activity_log_id"`
+	RebindRequests          map[int64]RebindRequest        `json:"rebind_requests"`
+	TelegramRoster          map[string]TelegramRosterEntry `json:"telegram_roster,omitempty"`
+	ViolationLogs           []ViolationLog                 `json:"violation_logs"`
+	AuditLogs               []AuditLog                     `json:"audit_logs"`
+	Tickets                 map[int64]Ticket               `json:"tickets"`
+	TicketTypes             []string                       `json:"ticket_types,omitempty"`
+	DeveloperJSPresets      map[int64]DeveloperJSPreset    `json:"developer_js_presets,omitempty"`
+	DeveloperModeEnabled    bool                           `json:"developer_mode_enabled,omitempty"`
 	// TelegramBotOffset 是旧 JSONB 版本的 getUpdates 游标。PostgreSQL 启动时
 	// 仅用它播种独立的 twilight_telegram_runtime 行，运行期不再改写此字段。
 	TelegramBotOffset int64 `json:"telegram_bot_offset,omitempty"`
@@ -192,20 +187,14 @@ type User struct {
 	// EmbyAutoDisabled 表示当前的 Emby 停用是本系统按 Web 状态（停用 / 过期）自动做的，
 	// 而不是管理员单独封禁 Emby。Emby 状态对账任务只会把带这个标记、且 Web 已恢复的
 	// 账号重新启用；EmbyDisabled=false 时恒为 false。
-	EmbyAutoDisabled    bool                          `json:"emby_auto_disabled,omitempty"`
-	Avatar              string                        `json:"avatar,omitempty"`
-	Background          string                        `json:"background,omitempty"`
-	BGMMode             bool                          `json:"bgm_mode"`
-	BGMManageMode       bool                          `json:"bgm_manage_mode"`
-	BGMToken            string                        `json:"bgm_token,omitempty"`
-	BangumiWatch        map[string]BangumiWatchRecord `json:"bangumi_watch,omitempty"`
-	BGMAccountID        string                        `json:"bgm_account_id,omitempty"`
-	BGMAccountTokenHash string                        `json:"bgm_account_token_hash,omitempty"`
-	CreatedAt           int64                         `json:"created_at"`
-	RegisterTime        int64                         `json:"register_time"`
-	EmbyGrantLocked     bool                          `json:"emby_grant_locked"`
-	RegistrationSource  string                        `json:"registration_source,omitempty"`
-	RegistrationCode    string                        `json:"registration_code,omitempty"`
+	EmbyAutoDisabled   bool   `json:"emby_auto_disabled,omitempty"`
+	Avatar             string `json:"avatar,omitempty"`
+	Background         string `json:"background,omitempty"`
+	CreatedAt          int64  `json:"created_at"`
+	RegisterTime       int64  `json:"register_time"`
+	EmbyGrantLocked    bool   `json:"emby_grant_locked"`
+	RegistrationSource string `json:"registration_source,omitempty"`
+	RegistrationCode   string `json:"registration_code,omitempty"`
 	// EmbyUnboundAt 是最近一次解除 Emby 绑定的时间。cleanup_no_emby 以
 	// max(注册时间, EmbyUnboundAt) 计算「多久没有 Emby」，避免把刚解绑的老用户直接删掉。
 	EmbyUnboundAt   int64 `json:"emby_unbound_at,omitempty"`
@@ -352,22 +341,6 @@ type DeveloperJSPreset struct {
 	CreatorUID  int64  `json:"creator_uid,omitempty"`
 	CreatedAt   int64  `json:"created_at"`
 	UpdatedAt   int64  `json:"updated_at"`
-}
-
-// BangumiRegcodeClaim 记录一个 Bangumi 账号（以其数值 id 为唯一键）已经通过自助
-// 发码通道领取过的注册码。它是「一个 Bangumi 账号永远只能领一次」这一全局不变量的
-// 唯一持久化依据：自助发码在生成码之前先查此表，命中即复用旧码而绝不再生成。
-// 键为 Bangumi 数值 id 的字符串形式（由服务端持 Token 调 /me 回填，不信任 JS 传入值）。
-type BangumiRegcodeClaim struct {
-	BangumiID       string `json:"bangumi_id"`
-	BangumiUsername string `json:"bangumi_username,omitempty"`
-	Code            string `json:"code"`
-	UID             int64  `json:"uid,omitempty"`
-	Username        string `json:"username,omitempty"`
-	TelegramID      int64  `json:"telegram_id,omitempty"`
-	Days            int    `json:"days,omitempty"`
-	Source          string `json:"source,omitempty"`
-	ClaimedAt       int64  `json:"claimed_at"`
 }
 
 type InviteCode struct {
@@ -605,39 +578,6 @@ type EmbyActivityLog struct {
 	CreatedAt int64  `json:"created_at"`
 }
 
-type BangumiSyncLog struct {
-	ID           int64  `json:"id"`
-	UID          int64  `json:"uid"`
-	RecordItemID string `json:"record_item_id"`
-	SubjectID    string `json:"subject_id,omitempty"`
-	SubjectName  string `json:"subject_name,omitempty"`
-	Episode      int    `json:"episode,omitempty"`
-	Status       string `json:"status"`
-	Message      string `json:"message,omitempty"`
-	CreatedAt    int64  `json:"created_at"`
-}
-
-type BangumiCollectionCacheEntry struct {
-	UID      int64  `json:"uid"`
-	Username string `json:"username,omitempty"`
-	Type     int    `json:"type"`
-	// Entries stores user-scoped collection data only. Subject details are
-	// de-duplicated in State.BangumiSubjectCache and hydrated on read.
-	Entries     []map[string]any `json:"entries"`
-	Total       int              `json:"total"`
-	UpdatedAt   int64            `json:"updated_at"`
-	ExpiresAt   int64            `json:"expires_at,omitempty"`
-	LastError   string           `json:"last_error,omitempty"`
-	LastErrorAt int64            `json:"last_error_at,omitempty"`
-}
-
-type BangumiSubjectCacheEntry struct {
-	SubjectID int64          `json:"subject_id"`
-	Subject   map[string]any `json:"subject"`
-	UpdatedAt int64          `json:"updated_at"`
-	ExpiresAt int64          `json:"expires_at,omitempty"`
-}
-
 type Ticket struct {
 	Revision       int64              `json:"revision,omitempty"`
 	ID             int64              `json:"id"`
@@ -847,11 +787,6 @@ func (s *State) ensure() {
 			u.EmbyGrantLocked = true
 			changed = true
 		}
-		// Backfill BGMManageMode to true for users who already have BGMToken set, so they keep management features by default
-		if u.BGMToken != "" && !u.BGMManageMode && u.BGMMode {
-			u.BGMManageMode = true
-			changed = true
-		}
 		if changed {
 			s.Users[uid] = u
 		}
@@ -913,15 +848,6 @@ func (s *State) ensure() {
 	if s.AuditLogs == nil {
 		s.AuditLogs = []AuditLog{}
 	}
-	if s.NextBangumiSyncLogID <= 0 {
-		max := int64(0)
-		for _, log := range s.BangumiSyncLogs {
-			if log.ID > max {
-				max = log.ID
-			}
-		}
-		s.NextBangumiSyncLogID = max + 1
-	}
 	if s.NextTicketID <= 0 {
 		max := int64(0)
 		for _, t := range s.Tickets {
@@ -940,16 +866,6 @@ func (s *State) ensure() {
 		}
 		s.NextDeveloperJSPresetID = max + 1
 	}
-	if s.BangumiSyncLogs == nil {
-		s.BangumiSyncLogs = []BangumiSyncLog{}
-	}
-	if s.BangumiCollectionCache == nil {
-		s.BangumiCollectionCache = map[string]BangumiCollectionCacheEntry{}
-	}
-	if s.BangumiSubjectCache == nil {
-		s.BangumiSubjectCache = map[string]BangumiSubjectCacheEntry{}
-	}
-	s.normalizeBangumiCollectionSubjectCache()
 	s.compactHistory()
 	if s.Tickets == nil {
 		s.Tickets = map[int64]Ticket{}
@@ -959,9 +875,6 @@ func (s *State) ensure() {
 	}
 	if s.DeveloperJSPresets == nil {
 		s.DeveloperJSPresets = map[int64]DeveloperJSPreset{}
-	}
-	if s.BangumiRegcodeClaims == nil {
-		s.BangumiRegcodeClaims = map[string]BangumiRegcodeClaim{}
 	}
 
 	// 历史遗留的「AdminNote → 合成一条管理员回复」迁移已移除。它本是 Replies[] 模型
@@ -979,7 +892,6 @@ func (s *State) compactHistory() {
 	s.PlaybackRecords = compactHead(s.PlaybackRecords, maxStoredPlaybackRecords)
 	s.PlaybackSessions = compactTail(s.PlaybackSessions, maxPlaybackSessions)
 	s.EmbyActivityLogs = compactTail(s.EmbyActivityLogs, maxEmbyActivityLogs)
-	s.BangumiSyncLogs = compactTail(s.BangumiSyncLogs, maxStoredBangumiSyncLogs)
 	s.ViolationLogs = compactTail(s.ViolationLogs, maxStoredViolationLogs)
 	// 仅对真正超限的用户回写：compactTail 在未超限时原样返回同一底层切片，
 	// 旧实现仍对每个用户做一次 map 赋值（value 类型 SigninState 是整值拷贝写回）。
@@ -1902,6 +1814,20 @@ func (s *Store) UserCounts() (total int, active int) {
 		}
 	}
 	return total, active
+}
+
+// EmbyBoundUserCount 返回已绑定 Emby（EmbyID 非空）的用户数，不复制整份用户切片。
+// 供公开的注册可用性接口使用，避免每次请求都 ListUsers() 全量克隆。
+func (s *Store) EmbyBoundUserCount() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	count := 0
+	for _, user := range s.state.Users {
+		if strings.TrimSpace(user.EmbyID) != "" {
+			count++
+		}
+	}
+	return count
 }
 
 func (s *Store) CreateUser(u User) (User, error) {
@@ -3166,12 +3092,6 @@ func (s *Store) deleteUserStateLocked(uid int64) error {
 	for id, ticket := range s.state.Tickets {
 		if ticket.UID == uid {
 			delete(s.state.Tickets, id)
-		}
-	}
-
-	for key, entry := range s.state.BangumiCollectionCache {
-		if entry.UID == uid {
-			delete(s.state.BangumiCollectionCache, key)
 		}
 	}
 
@@ -4720,66 +4640,6 @@ func (s *Store) DeleteDeveloperJSPreset(id int64) error {
 	})
 }
 
-// BangumiRegcodeClaimByID 返回某 Bangumi 账号（数值 id 的字符串形式）已领取过的注册码
-// 领取记录。第二个返回值指示是否存在。只读、无副作用。
-func (s *Store) BangumiRegcodeClaimByID(bangumiID string) (BangumiRegcodeClaim, bool) {
-	bangumiID = strings.TrimSpace(bangumiID)
-	if bangumiID == "" {
-		return BangumiRegcodeClaim{}, false
-	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	claim, ok := s.state.BangumiRegcodeClaims[bangumiID]
-	return claim, ok
-}
-
-// ClaimBangumiRegcode 原子化地为一个 Bangumi 账号登记注册码领取记录，是「一个 Bangumi
-// 账号永远只能领一次」这一全局不变量的落点。语义为「首次写入生效」：
-//   - 若该 Bangumi id 尚无记录，写入 claim（补齐 BangumiID / ClaimedAt）并返回
-//     (写入后的记录, claimed=true)；
-//   - 若已存在记录（可能是本进程稍早、也可能是他进程/并发抢先写入的），不覆盖，
-//     返回 (既有记录, claimed=false)。
-//
-// 检查与写入在同一个 mutateAndSaveLocked 闭包内完成，PG 版本守卫撞冲突时整个闭包
-// 会基于最新 state 重放，因此并发下也不会两个请求都判定为「首次」而各自发一张码。
-// 调用方约定：claimed=false 时说明该账号此前已领码，应复用返回记录里的 Code、
-// 并回收自己刚生成的候选码，绝不再下发新码。
-func (s *Store) ClaimBangumiRegcode(claim BangumiRegcodeClaim) (BangumiRegcodeClaim, bool, error) {
-	claim.BangumiID = strings.TrimSpace(claim.BangumiID)
-	claim.Code = strings.TrimSpace(claim.Code)
-	if claim.BangumiID == "" || claim.Code == "" {
-		return BangumiRegcodeClaim{}, false, ErrInvalid
-	}
-	var (
-		stored  BangumiRegcodeClaim
-		claimed bool
-	)
-	err := func() error {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		return s.mutateAndSaveLocked(func() error {
-			// 闭包可能在版本冲突时被重放，务必每次都重置局部结果，避免沿用上一轮的判定。
-			claimed = false
-			if existing, ok := s.state.BangumiRegcodeClaims[claim.BangumiID]; ok {
-				stored = existing
-				return nil
-			}
-			record := claim
-			if record.ClaimedAt == 0 {
-				record.ClaimedAt = time.Now().Unix()
-			}
-			s.state.BangumiRegcodeClaims[record.BangumiID] = record
-			stored = record
-			claimed = true
-			return nil
-		})
-	}()
-	if err != nil {
-		return BangumiRegcodeClaim{}, false, err
-	}
-	return stored, claimed, nil
-}
-
 func (s *Store) DeveloperModeEnabled() bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -5341,7 +5201,7 @@ func (s *Store) ConsumeRegCodeAndUpdateUser(code string, uid, telegramID int64, 
 // 则把 elapsed 冻结在暂停时刻，使暂停期间不消耗有效期。ValidityTime<=0 视为永久有效。
 //
 // 三处过期判定必须共用本函数：store 消费校验（consumableRegCodeLocked）、
-// API 展示态（regcodeStatus）、系统容量核算（remainingRegCodeUserSlots / remainingRegCodeEmbySlots）。
+// API 展示态（regcodeStatus）、系统容量核算（RegCodeUserSlotTotal / remainingRegCodeSlots）。
 // 容量核算旧实现漏算 PausedSeconds/PauseStart，会把「暂停但仍有效」的码误判为过期 →
 // 名额少算 → 允许越过 emby_user_limit 超发；统一到本函数即可消除该口径分叉。
 func RegCodeExpired(r RegCode, now int64) bool {
@@ -5435,6 +5295,29 @@ func (s *Store) RegCodeCounts() (total int, active int) {
 		}
 	}
 	return total, active
+}
+
+// RegCodeUserSlotTotal 统计当前有效注册码/白名单码（type 1/3）还预留多少新用户名额，
+// 用于系统用户上限核算。过期/暂停判定复用 RegCodeExpired，与剩余次数口径
+// （remainingRegCodeSlots）保持一致。excludeRegCode 用于注册路径扣除本次将消费的码。
+func (s *Store) RegCodeUserSlotTotal(now int64, excludeRegCode string) int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	total := 0
+	for _, code := range s.state.RegCodes {
+		if !code.Active || code.IsDecoy || RegCodeExpired(code, now) {
+			continue
+		}
+		if code.Type != 1 && code.Type != 3 {
+			continue
+		}
+		slots := remainingRegCodeSlots(code.UseCount, code.UseCountLimit)
+		if excludeRegCode != "" && strings.EqualFold(code.Code, excludeRegCode) && slots > 0 {
+			slots--
+		}
+		total += slots
+	}
+	return total
 }
 
 func (s *Store) DeleteRegCode(code string) error {

@@ -368,9 +368,9 @@ func jsDocParamDefault(name, typ, description, fallback string) developerJSDocPa
 
 func developerJSBindingNames() []string {
 	return []string{
-		"ctx", "command", "input", "args", "user", "me", "constants", "roles", "db", "users", "admin", "regcodes", "invites", "announcements", "bangumi", "system", "text", "arrays", "time", "format", "interactions",
+		"ctx", "command", "input", "args", "user", "me", "constants", "roles", "db", "users", "admin", "regcodes", "invites", "announcements", "system", "text", "arrays", "time", "format", "interactions",
 		"getUser(uid)", "reply(text)", "exit(text)", "assert(condition, text)", "log(text)", "auth(role)", "authAdmin()", "fetch(url)", "config(key)", "env(key)",
-		"bangumi.enabled()", "bangumi.me()", "bangumi.collections(type, limit, offset)", "bangumi.summary()", "regcodes.grantSelf(options)",
+		"regcodes.generate(options)", "regcodes.quick(days, count, type)",
 	}
 }
 
@@ -618,7 +618,7 @@ func developerJSDocs() map[string]any {
 			{Name: "command", Category: "context", Type: "object", Description: "Auto-initialized command trigger object.", Fields: []string{"name", "args", "text", "private_chat", "preview", "from_id"}},
 			{Name: "input", Category: "context", Type: "object", Description: "Convenience command input object with parsed argument helpers.", Fields: []string{"command", "args", "text", "count", "first", "rest", "private_chat", "preview", "arg(index, fallback)", "has(index)", "flag(name)", "named(name, fallback)"}},
 			{Name: "args", Category: "context", Type: "string[]", Description: "Command arguments excluding the command name.", Example: "const action = (args[0] || 'help').toLowerCase();"},
-			{Name: "user", Category: "user", Type: "object", Description: "Snapshot of the Telegram-bound Twilight user. Includes account metadata such as email and Telegram username/ID, but never password hashes, tokens, API keys, BGM token values, or Emby internal IDs.", Fields: []string{"uid", "username", "email", "email_masked", "has_email", "role", "role_name", "active", "expired_at", "expire_status", "created_at", "register_time", "has_emby", "emby_username", "emby_disabled", "avatar", "background", "bgm_mode", "bgm_token_set", "emby_grant_locked", "registration_source", "pending_emby", "pending_emby_days", "email_verified", "email_verified_at", "telegram_bound", "telegram_id", "telegram_username", "notify_on_login_telegram", "notify_on_ticket_telegram", "notify_on_login_email", "legacy_api_key_enabled", "rebinding_in_progress", "rebinding_since"}},
+			{Name: "user", Category: "user", Type: "object", Description: "Snapshot of the Telegram-bound Twilight user. Includes account metadata such as email and Telegram username/ID, but never password hashes, tokens, API keys, or Emby internal IDs.", Fields: []string{"uid", "username", "email", "email_masked", "has_email", "role", "role_name", "active", "expired_at", "expire_status", "created_at", "register_time", "has_emby", "emby_username", "emby_disabled", "avatar", "background", "emby_grant_locked", "registration_source", "pending_emby", "pending_emby_days", "email_verified", "email_verified_at", "telegram_bound", "telegram_id", "telegram_username", "notify_on_login_telegram", "notify_on_ticket_telegram", "notify_on_login_email", "legacy_api_key_enabled", "rebinding_in_progress", "rebinding_since"}},
 			{Name: "me", Category: "user", Type: "object", Description: "Alias of user for shorter scripts.", Example: "reply(me.username)"},
 			{Name: "constants.roles", Category: "constants", Type: "object", Description: "Role constants: admin=0, user=1, whitelist=2."},
 			{Name: "roles", Category: "constants", Type: "object", Description: "Shortcut alias for constants.roles.", Fields: []string{"admin", "user", "whitelist"}},

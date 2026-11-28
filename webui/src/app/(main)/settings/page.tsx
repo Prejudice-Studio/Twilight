@@ -73,11 +73,6 @@ export default function SettingsPage() {
   const { info: systemInfo, fetchInfo: fetchSystemInfo } = useSystemStore();
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [telegramStatus, setTelegramStatus] = useState<TelegramStatus | null>(null);
-  const [bgmTokenSet, setBgmTokenSet] = useState(false);
-  const [bgmMode, setBgmMode] = useState(false);
-  const [bgmManageMode, setBgmManageMode] = useState(false);
-  const [bgmToken, setBgmToken] = useState("");
-  const [isBgmLoading, setIsBgmLoading] = useState(false);
   const [embyStatus, setEmbyStatus] = useState<EmbyStatus | null>(null);
   const [passwordChangeEmailRequired, setPasswordChangeEmailRequired] = useState(false);
   const [embyPasswordEmailRequired, setEmbyPasswordEmailRequired] = useState(false);
@@ -181,9 +176,6 @@ export default function SettingsPage() {
     () => validatePasswordStrength(newEmbyPassword),
     [newEmbyPassword]
   );
-  const bangumiSyncEnabled = Boolean(settings?.system_config?.bangumi_sync_enabled);
-  const bangumiManageEnabled = Boolean(settings?.system_config?.bangumi_manage_enabled);
-  const bangumiAnyEnabled = bangumiSyncEnabled || bangumiManageEnabled;
 
   // Emby URLs
   const [embyLines, setEmbyLines] = useState<Array<{ name: string; url: string }>>([]);
@@ -334,9 +326,6 @@ export default function SettingsPage() {
     }
     if (settingsRes.data) {
       setSettings(settingsRes.data);
-      setBgmMode(settingsRes.data.bgm_mode);
-      setBgmManageMode(Boolean(settingsRes.data.bgm_manage_mode));
-      setBgmTokenSet(settingsRes.data.bgm_token_set ?? false);
       setEmbyStatus(settingsRes.data.emby_status ?? null);
       setTelegramStatus(settingsRes.data.telegram as TelegramStatus);
       setPasswordChangeEmailRequired(Boolean(settingsRes.data.password_change_email_required));
@@ -390,70 +379,6 @@ export default function SettingsPage() {
       setTelegramLink(null);
     },
   });
-
-  const handleSaveBgmSettings = async () => {
-    const nextBgmToken = bgmToken.trim();
-    if (!bangumiAnyEnabled) {
-      toast({ title: t("settings.bangumiDisabledTitle"), description: t("settings.bangumiDisabledDescription"), variant: "destructive" });
-      return;
-    }
-    if ((bgmMode || bgmManageMode) && !nextBgmToken && !bgmTokenSet) {
-      toast({ title: t("settings.bangumiTokenRequiredTitle"), description: t("settings.bangumiTokenRequiredDescription"), variant: "destructive" });
-      return;
-    }
-
-    setIsBgmLoading(true);
-    try {
-      const payload: Parameters<typeof api.updateMySettings>[0] = {
-        bgm_token: nextBgmToken || undefined,
-      };
-      if (bangumiSyncEnabled) payload.bgm_mode = bgmMode;
-      if (bangumiManageEnabled) payload.bgm_manage_mode = bgmManageMode;
-      const res = await api.updateMySettings(payload);
-
-      if (res.success) {
-        const nextTokenSet = bgmTokenSet || Boolean(nextBgmToken);
-        setBgmToken("");
-        setBgmTokenSet(nextTokenSet);
-        setSettings((prev) => prev ? { ...prev, bgm_mode: bgmMode, bgm_manage_mode: bgmManageMode, bgm_token_set: nextTokenSet } : prev);
-        toast({ title: t("adminConfig.saveSuccessTitle"), description: t("settings.bangumiSavedDescription"), variant: "success" });
-      } else {
-        toast({ title: t("adminConfig.saveFailureTitle"), description: res.message, variant: "destructive" });
-      }
-    } catch (error: any) {
-      toast({ title: t("adminConfig.saveFailureTitle"), description: error.message, variant: "destructive" });
-    } finally {
-      setIsBgmLoading(false);
-    }
-  };
-
-  const handleClearBgmToken = async () => {
-    if (!bgmTokenSet) return;
-
-    setIsBgmLoading(true);
-    try {
-      const res = await api.updateMySettings({
-        bgm_mode: false,
-        bgm_manage_mode: false,
-        bgm_token: "",
-      });
-
-      if (res.success) {
-        setBgmMode(false);
-        setBgmManageMode(false);
-        setBgmToken("");
-        setBgmTokenSet(false);
-        setSettings((prev) => prev ? { ...prev, bgm_mode: false, bgm_manage_mode: false, bgm_token_set: false } : prev);
-        toast({ title: t("settings.bangumiClearedTitle"), description: t("settings.bangumiClearedDescription"), variant: "success" });
-      } else {
-        toast({ title: t("settings.clearFailed"), description: res.message, variant: "destructive" });
-      }
-    } catch (error: any) {
-      toast({ title: t("settings.clearFailed"), description: error.message, variant: "destructive" });
-    } finally {
-      setIsBgmLoading(false);
-    }
-  };
 
   const handleGetBindCode = async () => {
     const requestId = ++bindCodeRequestId.current;
@@ -867,7 +792,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 page-enter">
+    <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-3xl font-bold">{t("settings.title")}</h1>
         <p className="text-muted-foreground">{t("settings.description")}</p>
@@ -1468,86 +1393,6 @@ export default function SettingsPage() {
                 </div>
               </>
             )}
-          </CardContent>
-        </Card>
-      </div>
-      )}
-
-      {/* Bangumi */}
-      {bangumiAnyEnabled && (
-      <div className="order-[60]">
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Key className="h-5 w-5" />
-              {t("settings.bangumiTitle")}
-            </CardTitle>
-            <CardDescription>
-              {t("settings.bangumiDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-3">
-              {bangumiSyncEnabled && (
-                <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 space-y-0.5">
-                    <Label>{t("settings.bangumiSync")}</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {t("settings.bangumiSyncDescription")}
-                    </p>
-                  </div>
-                  <Switch checked={bgmMode} onCheckedChange={setBgmMode} />
-                </div>
-              )}
-              {bangumiManageEnabled && (
-                <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 space-y-0.5">
-                    <Label>{t("settings.bangumiManage")}</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {t("settings.bangumiManageDescription")}
-                    </p>
-                  </div>
-                  <Switch checked={bgmManageMode} onCheckedChange={setBgmManageMode} />
-                </div>
-              )}
-              <div className="space-y-2">
-                <div className="space-y-2">
-                  <Label>Bangumi Token</Label>
-                  <Input
-                    type="password"
-                    placeholder={bgmTokenSet ? t("settings.bangumiTokenConfiguredPlaceholder") : t("settings.bangumiTokenPlaceholder")}
-                    value={bgmToken}
-                    onChange={(e) => setBgmToken(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button
-                      onClick={handleSaveBgmSettings}
-                      disabled={isBgmLoading}
-                    >
-                      {isBgmLoading ? t("common.saving") : t("settings.saveBangumiSettings")}
-                    </Button>
-                    {bgmTokenSet && (
-                      <Button
-                        variant="outline"
-                        onClick={handleClearBgmToken}
-                        disabled={isBgmLoading}
-                      >
-                        {t("settings.clearToken")}
-                      </Button>
-                    )}
-                  </div>
-                  {bgmTokenSet && (
-                    <p className="text-sm text-muted-foreground">
-                      {t("settings.bangumiTokenConfigured")}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <Separator />
           </CardContent>
         </Card>
       </div>

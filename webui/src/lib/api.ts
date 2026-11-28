@@ -7,12 +7,6 @@ import type {
   ApiResponse,
   AuditLog,
   AuditActionCount,
-  BangumiSyncLog,
-  BangumiSummary,
-  BangumiWatchItem,
-  BangumiSyncResult,
-  BangumiSyncStatus,
-  BangumiUserInfo,
   BatchUserSelection,
   BatchUserResult,
   CodeUsePreview,
@@ -66,7 +60,6 @@ import type {
   MediaRequestData,
   AdminMediaRequestListResponse,
   MediaRequestBatchUpdateResponse,
-  PlaybackRecordWithSync,
   Regcode,
   RegisterAvailability,
   RegisterData,
@@ -113,8 +106,6 @@ import type {
   V2RefreshSessionResponse,
   V2RegisterRequest,
   V2RegisterResponse,
-  V2RegistrationAvailabilityRequest,
-  V2RegistrationAvailabilityResponse,
   V2ForgotPasswordByEmbyRequest,
   V2ForgotPasswordResponse,
   V2EmailPasswordResetRequest,
@@ -489,11 +480,7 @@ class ApiClient {
 
   // System
   async getSystemInfo(signal?: AbortSignal) {
-    const res = await this.request<SystemInfo>("/system/info", { signal, credentials: "omit" });
-    if (res.success && res.data?.icon) {
-      res.data.icon = this.toAbsoluteAssetUrl(res.data.icon) || "";
-    }
-    return res;
+    return this.request<SystemInfo>("/system/info", { signal, credentials: "omit" });
   }
 
   async getSetupStatus() {
@@ -534,7 +521,7 @@ class ApiClient {
     return this.getCurrentUserV2(signal);
   }
 
-  async updateMe(data: { email?: string; username?: string; bgm_mode?: boolean; bgm_token?: string }) {
+  async updateMe(data: { email?: string; username?: string }) {
     return this.request<UserInfo>("/settings/preferences", {
       method: "PUT",
       body: JSON.stringify(data),
@@ -545,143 +532,11 @@ class ApiClient {
     return this.request<UserSettings>("/settings", { cache: "no-store", signal }, { cacheRead: false, dedupe: false });
   }
 
-  async updateMySettings(data: { bgm_mode?: boolean; bgm_manage_mode?: boolean; bgm_token?: string; email?: string; notify_on_login_telegram?: boolean; notify_on_login_email?: boolean; notify_on_ticket_telegram?: boolean; notify_on_ticket_email?: boolean; notify_on_expiry_email?: boolean; notify_on_expiry_telegram?: boolean; signin_auto_renewal?: boolean; password_change_email_required?: boolean; emby_password_email_required?: boolean; emby_password_old_password_required?: boolean; old_password?: string; verification_id?: string; email_code?: string; code?: string }) {
+  async updateMySettings(data: { email?: string; notify_on_login_telegram?: boolean; notify_on_login_email?: boolean; notify_on_ticket_telegram?: boolean; notify_on_ticket_email?: boolean; notify_on_expiry_email?: boolean; notify_on_expiry_telegram?: boolean; signin_auto_renewal?: boolean; password_change_email_required?: boolean; emby_password_email_required?: boolean; emby_password_old_password_required?: boolean; old_password?: string; verification_id?: string; email_code?: string; code?: string }) {
     return this.request<UserInfo>("/settings/preferences", {
       method: "PUT",
       body: JSON.stringify(data),
     }, { apiVersion: "v2" });
-  }
-
-  async getBangumiSummary(signal?: AbortSignal) {
-    return this.request<BangumiSummary>("/bangumi/summary", { signal, cache: "no-store" }, {
-      apiVersion: "v2", cacheRead: false, dedupe: false,
-    });
-  }
-  async getBangumiWatchRecords(page = 1, status = "", signal?: AbortSignal) {
-    const params = new URLSearchParams({ page: String(page), status, per_page: "20" });
-    return this.request<{
-      items: BangumiWatchItem[]; total: number; page: number; per_page: number;
-      counts: Record<string, number>; account_verified: boolean;
-    }>(`/bangumi/records?${params}`, { signal, cache: "no-store" }, {
-      apiVersion: "v2", cacheRead: false, dedupe: false,
-    });
-  }
-  async updateBangumiWatch(key: string, data: {
-    action: "confirm" | "ignore" | "retry"; subject_id?: string; episode?: number;
-  }) {
-    return this.request(`/bangumi/records/${encodeURIComponent(key)}`, {
-      method: "PUT", body: JSON.stringify(data),
-    }, { apiVersion: "v2" });
-  }
-  async getBangumiSyncStatus(signal?: AbortSignal) {
-    const res = await this.request<BangumiSyncStatus & {
-      status?: BangumiSyncStatus & { token_set?: boolean };
-      account?: unknown;
-      collections?: unknown[];
-      recent_activity?: unknown[];
-    }>("/bangumi/summary", { signal });
-    // V2 响应结构转换为 V1 格式：同步状态收在 status 里，token_set 对应页面的 bgm_token_set。
-    if (res.success && res.data?.status) {
-      const status = res.data.status;
-      return {
-        success: true,
-        message: res.message,
-        data: { ...status, bgm_token_set: status.bgm_token_set ?? status.token_set ?? false } as BangumiSyncStatus,
-      } as ApiResponse<BangumiSyncStatus>;
-    }
-    return res as ApiResponse<BangumiSyncStatus>;
-  }
-
-  async getBangumiMe(signal?: AbortSignal) {
-    return this.request<{
-      bgm_token_set: boolean;
-      expired: boolean;
-      me?: {
-        id: number;
-        username: string;
-        nickname: string;
-        avatar?: {
-          large?: string;
-          medium?: string;
-          small?: string;
-        };
-        sign?: string;
-        user_group?: number;
-      };
-      watching?: any[];
-      wishlist?: any[];
-    }>("/bangumi/me", { signal });
-  }
-
-  async getBangumiCollections(type: number, limit = 20, offset = 0, refresh = false, signal?: AbortSignal) {
-    const params = new URLSearchParams({
-      type: String(type),
-      limit: String(limit),
-      offset: String(offset),
-    });
-    if (refresh) params.set("refresh", "1");
-    return this.request<{
-      entries: any[];
-      total: number;
-      limit: number;
-      offset: number;
-      cached?: boolean;
-      cache_updated_at?: number | null;
-    }>(`/bangumi/collections?${params.toString()}`, { signal, cache: "no-store" }, { cacheRead: false, dedupe: false });
-  }
-
-  async updateBangumiCollection(subjectId: string, data: {
-    type: number; ep_status?: number; rate?: number; comment?: string; tags?: string[]; private?: boolean;
-  }) {
-    return this.request(`/bangumi/collections/${subjectId}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    });
-  }
-
-  async triggerBangumiSync() {
-    return this.request<BangumiSyncResult>("/bangumi/sync", { method: "POST" });
-  }
-
-  async getBangumiSyncHistory(limit = 50) {
-    return this.request<{ logs: BangumiSyncLog[]; total: number }>(`/bangumi/sync/history?limit=${limit}`);
-  }
-
-  async clearBangumiSyncHistory() {
-    return this.request("/bangumi/sync/history", { method: "DELETE" });
-  }
-
-  async adminBangumiUsers(page = 1, perPage = 20, search = "", signal?: AbortSignal) {
-    const encodedSearch = encodeURIComponent(search);
-    return this.request<{ users: BangumiUserInfo[]; total: number; page: number; per_page: number; pages: number }>(
-      `/admin/bangumi/users?page=${page}&per_page=${perPage}&search=${encodedSearch}`,
-      { signal, cache: "no-store" },
-      { cacheRead: false, dedupe: false },
-    );
-  }
-
-  async adminBangumiRecords(uid: number, limit = 100, signal?: AbortSignal) {
-    return this.request<{ records: PlaybackRecordWithSync[]; total: number }>(
-      `/admin/bangumi/users/${uid}/records?limit=${limit}`,
-      { signal, cache: "no-store" },
-      { cacheRead: false, dedupe: false },
-    );
-  }
-
-  async adminBangumiSyncUser(uid: number) {
-    return this.request<BangumiSyncResult>(`/admin/bangumi/users/${uid}/sync`, { method: "POST" });
-  }
-
-  async adminBangumiSyncLogs(uid: number, limit = 100, signal?: AbortSignal) {
-    return this.request<{ logs: BangumiSyncLog[]; total: number }>(
-      `/admin/bangumi/users/${uid}/logs?limit=${limit}`,
-      { signal, cache: "no-store" },
-      { cacheRead: false, dedupe: false },
-    );
-  }
-
-  async adminBangumiClearLogs(uid: number) {
-    return this.request(`/admin/bangumi/users/${uid}/logs`, { method: "DELETE" });
   }
 
   async getTelegramStatus(signal?: AbortSignal) {
@@ -2639,32 +2494,6 @@ class ApiClient {
     return res;
   }
 
-  async uploadServerIcon(file: File, signal?: AbortSignal) {
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await this.requestForm<{ url: string; server_icon: string; filename: string; reload?: unknown }>(
-      '/admin/system/server-icon/upload',
-      formData,
-      'POST',
-      { signal },
-    );
-    if (res.success) this.invalidateConfigSchemaCache();
-    return res;
-  }
-
-  async uploadAuthBackground(file: File, signal?: AbortSignal) {
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await this.requestForm<{ url: string; filename: string; reload?: unknown }>(
-      '/admin/config/upload-auth-background',
-      formData,
-      'POST',
-      { signal },
-    );
-    if (res.success) this.invalidateConfigSchemaCache();
-    return res;
-  }
-
   async terminateSchedulerJob(jobId: string) {
     return this.request<{ job_id: string; terminated: boolean }>(
       `/admin/scheduler/jobs/${encodeURIComponent(jobId)}/terminate`,
@@ -2915,19 +2744,6 @@ class ApiClient {
     return res as ApiResponse<{ message: string }>;
   }
 
-  async checkRegistrationAvailability(data: { regcode: string }) {
-    return this.checkRegistrationAvailabilityV2(data);
-  }
-
-  async checkRegistrationAvailabilityV2(request: V2RegistrationAvailabilityRequest, signal?: AbortSignal) {
-    const res = await this.request<V2RegistrationAvailabilityResponse>("/registration/availability", {
-      method: "POST",
-      cache: "no-store",
-      signal,
-      body: JSON.stringify(request),
-    }, { apiVersion: "v2" });
-    return res;
-  }
 
   // Violations audit
   async getViolations(page = 1, params: { type?: string; search?: string; signal?: AbortSignal } = {}) {

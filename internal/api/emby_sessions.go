@@ -53,6 +53,7 @@ func (a *App) invalidateEmbySessionsSnapshot() {
 // device audit data, or administrator decisions from the previous server.
 func (a *App) invalidateEmbyConfigurationCaches() {
 	a.invalidateEmbySessionsSnapshot()
+	a.invalidateEmbyHealthCache()
 
 	a.embyDeviceAuditMu.Lock()
 	a.embyDeviceAuditUntil = time.Time{}

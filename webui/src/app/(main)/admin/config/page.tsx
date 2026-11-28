@@ -25,15 +25,12 @@ import {
   Shield,
   Clock,
   Bell,
-  BookOpen,
   Info,
   CircleDot,
   GitPullRequest,
   Database,
   Archive,
   Trash2,
-  Upload,
-  Image as ImageIcon,
 } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { GithubProjectLink } from "@/components/github-project-link";
@@ -259,7 +256,6 @@ const SECTION_ICONS: Record<string, React.ElementType> = {
   Security: Shield,
   Scheduler: Clock,
   Notification: Bell,
-  BangumiSync: BookOpen,
 };
 
 // ==================== 字段渲染组件 ====================
@@ -747,7 +743,6 @@ const COLLAPSED_LINKS: Record<string, { href: string; labelKey: MessageKey }> = 
   SAR: { href: "/admin/invite", labelKey: "adminConfig.manageInInvite" },
   Scheduler: { href: "/admin/scheduler", labelKey: "adminConfig.manageInScheduler" },
   Database: { href: "/admin/database", labelKey: "adminConfig.manageInDatabase" },
-  BangumiSync: { href: "/admin/bangumi", labelKey: "adminConfig.manageInBangumi" },
 };
 
 function SectionCard({
@@ -1111,10 +1106,6 @@ export default function AdminConfigPage() {
   const [showConfigBackupView, setShowConfigBackupView] = useState(false);
   const [showConfigRestoreDialog, setShowConfigRestoreDialog] = useState(false);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const serverIconInputRef = useRef<HTMLInputElement | null>(null);
-  const [isUploadingServerIcon, setIsUploadingServerIcon] = useState(false);
-  const authBgInputRef = useRef<HTMLInputElement | null>(null);
-  const [isUploadingAuthBg, setIsUploadingAuthBg] = useState(false);
 
   // 初始化时默认折叠所有 sections；搜索与侧边栏定位会按需展开。
   useEffect(() => {
@@ -1173,11 +1164,6 @@ export default function AdminConfigPage() {
     return changes;
   }, [schema, editedValues, originalValues]);
 
-  const currentServerIcon = String(editedValues.Global?.server_icon ?? "").trim();
-  const serverIconPreviewUrl =
-    currentServerIcon && /^https:\/\/[^\s"'<>]+$/i.test(currentServerIcon)
-      ? currentServerIcon
-      : `/api/v2/system/server-icon?ts=${encodeURIComponent(currentServerIcon || "default")}`;
 
   // 搜索匹配
   const matchedFieldsBySection = useMemo(() => {
@@ -1519,86 +1505,6 @@ export default function AdminConfigPage() {
     }
   };
 
-  const handleServerIconFile = async (file?: File | null) => {
-    if (!file) return;
-    if (hasSchemaChanges || hasChanges) {
-      toast({
-        title: t("adminConfig.unsavedConfigTitle"),
-        description: t("adminConfig.serverIconImmediateSaveWarning"),
-        variant: "destructive",
-      });
-      return;
-    }
-    setIsUploadingServerIcon(true);
-    try {
-      const res = await api.uploadServerIcon(file);
-      if (!res.success || !res.data) {
-        throw new Error(res.message || t("adminConfig.serverIconUploadFailed"));
-      }
-      await loadSchema();
-      if (configContent) {
-        await loadConfig();
-      }
-      await fetchSystemInfo(true);
-      toast({
-        title: t("adminConfig.serverIconUploadSuccessTitle"),
-        description: t("adminConfig.serverIconUploadSuccessDescription"),
-        variant: "success",
-      });
-    } catch (error: any) {
-      toast({
-        title: t("adminConfig.serverIconUploadFailureTitle"),
-        description: error.message || t("adminConfig.serverIconUploadFailureDescription"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploadingServerIcon(false);
-      if (serverIconInputRef.current) {
-        serverIconInputRef.current.value = "";
-      }
-    }
-  };
-
-  const handleAuthBackgroundFile = async (file?: File | null) => {
-    if (!file) return;
-    if (hasSchemaChanges || hasChanges) {
-      toast({
-        title: t("adminConfig.unsavedConfigTitle"),
-        description: t("adminConfig.unsavedChangesWarning"),
-        variant: "destructive",
-      });
-      return;
-    }
-    setIsUploadingAuthBg(true);
-    try {
-      const res = await api.uploadAuthBackground(file);
-      if (!res.success || !res.data) {
-        throw new Error(res.message || t("adminConfig.uploadFailed"));
-      }
-      await loadSchema();
-      if (configContent) {
-        await loadConfig();
-      }
-      await fetchSystemInfo(true);
-      toast({
-        title: t("adminConfig.authBgUploadSuccess"),
-        description: res.data.url,
-        variant: "success",
-      });
-    } catch (error: any) {
-      toast({
-        title: t("adminConfig.uploadFailed"),
-        description: error.message || t("adminConfig.uploadFailedHint"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploadingAuthBg(false);
-      if (authBgInputRef.current) {
-        authBgInputRef.current.value = "";
-      }
-    }
-  };
-
   const loadConfigBackups = useCallback(async () => {
     setIsLoadingConfigBackups(true);
     try {
@@ -1839,88 +1745,6 @@ export default function AdminConfigPage() {
 
           {/* ==================== 可视化编辑 ==================== */}
           <TabsContent value="visual" className="mt-4">
-            <Card className="mb-4">
-              <CardHeader className="pb-3">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <ImageIcon className="h-5 w-5" />
-                      {t("adminConfig.serverIconTitle")}
-                    </CardTitle>
-                    <CardDescription>
-                      {t("adminConfig.serverIconDescription")}
-                    </CardDescription>
-                  </div>
-                  <div className="flex w-full items-center gap-3 lg:w-auto">
-                    <span
-                      aria-hidden="true"
-                      className="h-12 w-12 rounded-md border bg-muted bg-contain bg-center bg-no-repeat"
-                      style={{ backgroundImage: `url("${serverIconPreviewUrl}")` }}
-                    />
-                    <input
-                      ref={serverIconInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/gif,image/webp,image/bmp"
-                      className="hidden"
-                      onChange={(event) => void handleServerIconFile(event.target.files?.[0])}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => serverIconInputRef.current?.click()}
-                      disabled={isUploadingServerIcon || hasSchemaChanges || hasChanges}
-                    >
-                      {isUploadingServerIcon ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Upload className="mr-2 h-4 w-4" />
-                      )}
-                      {t("adminConfig.uploadIcon")}
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-            </Card>
-
-            <Card className="mb-4">
-              <CardHeader className="pb-3">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <ImageIcon className="h-5 w-5" />
-                      {t("adminConfig.authBgTitle")}
-                    </CardTitle>
-                    <CardDescription>
-                      {t("adminConfig.authBgDescription")}
-                    </CardDescription>
-                  </div>
-                  <div className="flex w-full items-center gap-3 lg:w-auto">
-                    <input
-                      ref={authBgInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/gif,image/webp,image/bmp"
-                      className="hidden"
-                      onChange={(event) => void handleAuthBackgroundFile(event.target.files?.[0])}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => authBgInputRef.current?.click()}
-                      disabled={isUploadingAuthBg || hasSchemaChanges || hasChanges}
-                    >
-                      {isUploadingAuthBg ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Upload className="mr-2 h-4 w-4" />
-                      )}
-                      {t("adminConfig.uploadBg")}
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-            </Card>
 
             {configChanges.length > 0 && (
               <Card className="mb-4 border-amber-300/70 bg-amber-50/60 dark:border-amber-800/70 dark:bg-amber-950/20">

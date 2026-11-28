@@ -36,10 +36,6 @@ func (s *userService) updateProfile(ctx context.Context, user store.User, payloa
 	if notificationErr != nil {
 		return updateProfileResult{}, notificationErr
 	}
-	bgmModeSet := false
-	bgmModeNext := false
-	bgmManageModeSet := false
-	bgmManageModeNext := false
 	notifyLoginTelegramSet := false
 	notifyLoginTelegramNext := false
 	notifyLoginEmailSet := false
@@ -54,16 +50,7 @@ func (s *userService) updateProfile(ctx context.Context, user store.User, payloa
 	embyPasswordEmailRequiredNext := false
 	embyPasswordOldPasswordRequiredSet := false
 	embyPasswordOldPasswordRequiredNext := false
-	bgmTokenChanged := false
 
-	if _, ok := payload["bgm_mode"]; ok {
-		bgmModeNext = boolValue(payload, "bgm_mode", false)
-		bgmModeSet = true
-	}
-	if _, ok := payload["bgm_manage_mode"]; ok {
-		bgmManageModeNext = boolValue(payload, "bgm_manage_mode", false)
-		bgmManageModeSet = true
-	}
 	if _, ok := payload["notify_on_login_telegram"]; ok {
 		notifyLoginTelegramNext = boolValue(payload, "notify_on_login_telegram", false)
 		notifyLoginTelegramSet = true
@@ -124,23 +111,6 @@ func (s *userService) updateProfile(ctx context.Context, user store.User, payloa
 			}
 			u.Username = username
 		}
-		if bgmModeSet {
-			u.BGMMode = bgmModeNext
-		}
-		if bgmManageModeSet {
-			u.BGMManageMode = bgmManageModeNext
-		}
-		if _, ok := payload["bgm_token"]; ok {
-			token := stringValue(payload, "bgm_token")
-			if token != u.BGMToken {
-				bgmTokenChanged = true
-			}
-			u.BGMToken = token
-			if token == "" {
-				u.BGMMode = false
-				u.BGMManageMode = false
-			}
-		}
 		notificationPrefs.apply(u)
 		if notifyLoginTelegramSet {
 			u.NotifyOnLoginTelegram = notifyLoginTelegramNext
@@ -193,10 +163,6 @@ func (s *userService) updateProfile(ctx context.Context, user store.User, payloa
 
 	if err != nil {
 		return updateProfileResult{}, err
-	}
-
-	if bgmTokenChanged {
-		_ = s.app.store().DeleteBangumiCollectionCache(u.UID, 0)
 	}
 
 	return updateProfileResult{User: u}, nil

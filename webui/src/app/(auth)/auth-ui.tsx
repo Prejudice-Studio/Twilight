@@ -2,10 +2,8 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { useSystemStore } from "@/store/system";
 import { SITE_NAME } from "@/lib/site-config";
 import { sanitizeImageUrl } from "@/lib/safe-url";
-import { API_BASE } from "@/lib/api-request";
 
 // 认证页主操作按钮统一风格：中性深/浅底（非品牌紫），与重写后的右侧面板
 // 视觉一致。次要操作仍用 <Button variant="outline" /> 等既有变体。
@@ -15,22 +13,18 @@ export const AUTH_PRIMARY_BTN =
 export const AUTH_GHOST_LINK =
   "font-medium text-foreground/80 underline underline-offset-4 hover:text-foreground";
 
-// 通过 NEXT_PUBLIC_AUTH_ICON_URL 可覆盖默认的站点图标（优先于后端返回的 server_icon）。
+// 站点图标完全由构建期环境变量 NEXT_PUBLIC_AUTH_ICON_URL 决定，不再依赖后端
+// server_icon。空值时退化为字母品牌。
 const envIcon = process.env.NEXT_PUBLIC_AUTH_ICON_URL;
 
-function serverIconUrl(icon?: string | null): string | undefined {
-  if (!icon) return undefined;
-  if (icon.startsWith("http")) return sanitizeImageUrl(icon);
-  if (icon.startsWith("/")) return sanitizeImageUrl(`${API_BASE}/api/v2${icon}`);
+function authIconUrl(icon?: string | null): string | undefined {
   return sanitizeImageUrl(icon);
 }
 
 // AuthBrand 渲染站点图标 + 名称，作为右侧面板顶部的统一品牌头。
 export function AuthBrand({ subtitle }: { subtitle?: string }) {
-  const { info } = useSystemStore();
-  const name = info?.name || SITE_NAME;
-  // envIcon 优先级高于后端 server_icon
-  const icon = serverIconUrl(envIcon) || serverIconUrl(info?.server_icon);
+  const name = SITE_NAME;
+  const icon = authIconUrl(envIcon);
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">

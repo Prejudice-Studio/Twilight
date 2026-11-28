@@ -42,11 +42,12 @@
 | [求片系统](./features/media-requests.md) | 状态流转、活跃队列、管理员审核与外部回调语义 |
 | [工单系统](./features/tickets.md) | 双方回复、状态流转、并发限额与类型管理 |
 | [公告系统](./features/announcements.md) | 公告渲染模式（plain / markdown / bbcode）与前端安全清洗 |
-| [Bangumi 同步](./features/bangumi.md) | Emby Webhook、Bangumi Token、用户个人同步规则 |
 | [背景与头像](./features/background.md) | 受控上传资源读取、背景 CSS 安全约束 |
 | [Telegram Bot 命令](./features/telegram-bot.md) | Bot 命令、权限边界、群聊安全约束与文案配置 |
 | [Emby 管理](./features/emby-admin.md) | 账号/设备/IP 审查、活动日志、线路下发与探测、播放数据可见性边界 |
 | [播放排行榜](./features/playback-rank.md) | 日榜/周榜的数据源、窗口、缓存、开关与脱敏口径 |
+| [通知设置](./features/notifications.md) | 按事件配置 Telegram / 邮件通知、用户级偏好与投递门禁 |
+| [双重验证（2FA）](./features/two-factor.md) | TOTP 绑定、备用码、登录二次校验与恢复流程 |
 
 ## 其他
 

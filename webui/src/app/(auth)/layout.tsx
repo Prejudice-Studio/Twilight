@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { useSystemStore } from "@/store/system";
-import { resolveAuthBackgroundUrl } from "@/lib/auth-background";
-import { API_BASE } from "@/lib/api-request";
 
 // Validate env color against a strict CSS color pattern to prevent injection
 // if this value ever migrates from build-time env to runtime config.
@@ -29,15 +28,36 @@ const panelOpacity = (() => {
   return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.82;
 })();
 
+// 登录页背景图完全由构建期环境变量决定（NEXT_PUBLIC_AUTH_BACKGROUND_URL），
+// 不再在运行时请求 /system/info 拉取后端配置，登录页因此少一次阻塞网络往返。
+const rawAuthBackgroundUrl = process.env.NEXT_PUBLIC_AUTH_BACKGROUND_URL;
+
+// 轻量校验：只接受 https/http 绝对地址或站内 / 开头的相对路径；拒绝协议相对
+// //host、凭据、换行与控制字符，避免 CSS 注入。
+function resolveBuildTimeAuthBackground(raw?: string): string | undefined {
+  const value = raw?.trim();
+  if (!value || /[\u0000-\u001f\u007f]/.test(value)) return undefined;
+  if (value.startsWith("/")) return value.startsWith("//") ? undefined : value;
+  try {
+    const url = new URL(value);
+    if (!/^https?:$/.test(url.protocol) || !url.hostname || url.username || url.password) return undefined;
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { info: systemInfo, fetchInfo } = useSystemStore();
-  const bgUrl = systemInfo?.auth_background_url;
-  const safeBg = useMemo(() => resolveAuthBackgroundUrl(bgUrl, API_BASE), [bgUrl]);
+  const fetchInfo = useSystemStore((s) => s.fetchInfo);
+  const pathname = usePathname();
+  const safeBg = useMemo(() => resolveBuildTimeAuthBackground(rawAuthBackgroundUrl), []);
 
+  // 背景/图标已由构建期变量决定，但登录/注册页的功能开关仍需要 features，
+  // 所以保留这次 systemInfo 读取。
   useEffect(() => {
     void fetchInfo();
   }, [fetchInfo]);
@@ -90,7 +110,8 @@ export default function AuthLayout({
           />
         )}
         <main className={`auth-panel auth-card-text ${authTextColor ? "auth-custom-color" : ""}`}>
-          <div className="auth-panel-inner space-y-7">
+          {/* 登录/注册/忘记密码之间切换时按 pathname 重放一次淡入。 */}
+          <div key={pathname} className="auth-panel-inner route-enter space-y-7">
             {children}
           </div>
         </main>

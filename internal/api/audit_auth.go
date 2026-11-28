@@ -19,7 +19,7 @@ func auditFromTo(from, to any) map[string]any {
 }
 
 // selfProfileChanges 对比用户自助修改资料前后的差异，只列出发生变化的字段。
-// 邮箱只记遮蔽后的值；BGM token 只记是否已设置。
+// 邮箱只记遮蔽后的值。
 func selfProfileChanges(before, after store.User) map[string]any {
 	changes := map[string]any{}
 	if before.Username != after.Username {
@@ -36,9 +36,6 @@ func selfProfileChanges(before, after store.User) map[string]any {
 		before bool
 		after  bool
 	}{
-		{"bgm_mode", before.BGMMode, after.BGMMode},
-		{"bgm_manage_mode", before.BGMManageMode, after.BGMManageMode},
-		{"bgm_bound", before.BGMToken != "", after.BGMToken != ""},
 		{"notify_ticket_email", before.NotifyOnTicketEmail, after.NotifyOnTicketEmail},
 		{"notify_expiry_email", before.NotifyOnExpiryEmail, after.NotifyOnExpiryEmail},
 		{"notify_expiry_telegram", before.ExpiryTelegramNotificationsEnabled(), after.ExpiryTelegramNotificationsEnabled()},

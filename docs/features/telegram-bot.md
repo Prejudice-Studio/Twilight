@@ -146,7 +146,6 @@ Telegram 绑定码只是短期运行时票据，真正的账号绑定以用户�
 | `{emby_remote_status}` / `{emby_remote_username}` | 远端查询状态 / 远端用户名。 |
 | `{emby_remote_enabled}` / `{emby_remote_role}` / `{emby_remote_hidden}` | 远端启用状态 / 远端权限 / 是否隐藏。 |
 | `{emby_last_activity}` | 远端最近活动时间。 |
-| `{bgm_mode}` / `{bgm_token_status}` / `{bgm_sync_status}` | BGM 同步开关 / Token 是否配置 / 同步可用状态。 |
 | `{api_key_status}` | 旧 API Key 开关。 |
 | `{panel_ttl}` / `{panel_ttl_seconds}` | 面板有效期文本 / 秒数。 |
 
@@ -249,7 +248,7 @@ bot_custom_commands = [
 | ---- | ---- |
 | `ctx` | 当前 Telegram 上下文摘要：`private_chat`、`command_time`、`preview`。不向脚本暴露 Telegram ID 或群组 ID。 |
 | `args` | 命令参数数组。 |
-| `user` | 绑定的 Twilight 用户脱敏摘要：`uid`、`username`、`email`、`email_masked`、`role`、`active`、`has_emby`、`email_verified`、`telegram_bound`、`telegram_id`、`telegram_username`、登录通知开关等。不会注入密码哈希、Token、API Key、BGM Token 明文、Emby 内部 ID 或数据库连接信息。 |
+| `user` | 绑定的 Twilight 用户脱敏摘要：`uid`、`username`、`email`、`email_masked`、`role`、`active`、`has_emby`、`email_verified`、`telegram_bound`、`telegram_id`、`telegram_username`、登录通知开关等。不会注入密码哈希、Token、API Key、Emby 内部 ID 或数据库连接信息。 |
 | `constants` | 受控常量：`roles.admin/user/whitelist`、`limits.max_replies/max_logs`。 |
 | `users` | 当前 Telegram 绑定用户的受控接口：`current()` / `describe()` 脱敏读取，`hasRole(role)` / `requireActive()` 判断，`setLoginNotify({ telegram?, email? })` 仅修改当前用户登录通知偏好。 |
 | `text` | 文本辅助函数：`truncate(value, max)`、`joinLines(values)`、`escape(value)`、`numberLines(values)`。 |
@@ -269,7 +268,7 @@ bot_custom_commands = [
 - `fetch` 是受限同步能力，仅支持公开 `http/https` 的 `GET` / `POST` / `HEAD`；会阻断 localhost、内网、链路本地目标、跳转和凭据。仍不提供 `require`、文件系统或进程能力；配置与环境变量只能通过白名单函数读取非敏感值。
 - Token、Secret、密码、API Key、数据库 URL、服务器线路等敏感信息不会注入沙箱，也不会通过 `config` / `env` 返回。
 - 后端会静态拒绝危险 token，并用 8 秒墙钟超时中断长循环或卡死脚本。
-- `getUser(uid)` / `users.get(uid)` / `users.byUID(uid)` 只支持按精确 UID 读取脱敏快照：普通用户只能读取自己，读取其他用户必须当前 Telegram 绑定用户为管理员；不会返回密码、Token、API Key、BGM Token 明文、Emby 内部 ID 或数据库连接信息。
+- `getUser(uid)` / `users.get(uid)` / `users.byUID(uid)` 只支持按精确 UID 读取脱敏快照：普通用户只能读取自己，读取其他用户必须当前 Telegram 绑定用户为管理员；不会返回密码、Token、API Key、Emby 内部 ID 或数据库连接信息。
 - `users.search(query, limit)` / `users.list(options)` / `admin.*` 支持管理员受控搜索、列表和单用户写操作；普通用户只能读取自己。开发者模式预览中 `ctx.preview=true`，写操作只返回 `dry_run=true`，不会写入用户数据。
 - `regcodes.generate` / `invites.generate` / `announcements.create`（及对应的 `admin.generateRegcode` / `admin.generateInviteCode` / `admin.createAnnouncement`）只允许管理员调用，预览模式只返回 `dry_run=true` 不写入；成功写入会分别记录 `telegram_js_regcode_generate`、`telegram_js_invite_generate`、`telegram_js_announcement_create` 审计日志，来源标记 `telegram_js`。邀请码生成受 `invite_enabled` 功能开关约束。
 - 每次执行都会写入 `telegram_js_command_execute` 审计日志；开发者页面的沙箱预检写入 `developer_js_sandbox_preview`。
@@ -366,7 +365,7 @@ bot_custom_commands = [
 | `interactions.inline(text, actions)` | `text`, `actions[]` | `{ ok, dry_run?, message_id?, actions?, error? }` | 发送静态 inline keyboard。 |
 | `interactions.waitText(options)` | `seconds?`, `prompt?`, `reply_prefix?`, `timeout_reply?`, `max_chars?`, `numbered?` | `{ ok, dry_run?, seconds?, error? }` | 等待同一用户下一条普通文本。 |
 
-`UserSnapshot` 主要字段：`uid`、`username`、`email`、`email_masked`、`has_email`、`role`、`role_name`、`active`、`expired_at`、`expire_status`、`created_at`、`register_time`、`has_emby`、`emby_username`、`emby_disabled`、`avatar`、`background`、`bgm_mode`、`bgm_token_set`、`email_verified`、`email_verified_at`、`telegram_bound`、`telegram_id`、`telegram_username`、`notify_on_login_telegram`、`notify_on_login_email`、`legacy_api_key_enabled`、`rebinding_in_progress`、`rebinding_since`。不会包含密码、Token、API Key、BGM Token 明文、Emby 内部 ID、原始数据库状态或数据库连接信息。
+`UserSnapshot` 主要字段：`uid`、`username`、`email`、`email_masked`、`has_email`、`role`、`role_name`、`active`、`expired_at`、`expire_status`、`created_at`、`register_time`、`has_emby`、`emby_username`、`emby_disabled`、`avatar`、`background`、`email_verified`、`email_verified_at`、`telegram_bound`、`telegram_id`、`telegram_username`、`notify_on_login_telegram`、`notify_on_login_email`、`legacy_api_key_enabled`、`rebinding_in_progress`、`rebinding_since`。不会包含密码、Token、API Key、Emby 内部 ID、原始数据库状态或数据库连接信息。
 
 常用示例：
 
@@ -632,7 +631,7 @@ Go Bot 使用纯文本发送消息，不依赖 Markdown 转义。
 - 开发者模式由仪表盘输入 `DEBUGMODE` 后二次验证管理员密码开启；再次输入 `DEBUGMODE` 并验证会关闭。关闭后服务端会阻断所有 `js:` / `js:preset:<id>` 指令、inline callback 和 waitText 等 JS 交互，但不会删除 JS 预设或 Telegram 指令配置。纯文本自定义命令继续可用。
 - 推荐在 Telegram 管理的 Bot 指令中保存 `js:preset:<id>`。该格式动态引用开发者模式中保存的预设，预设更新后已绑定指令会读取最新代码；旧格式 `js:<code>` 仍兼容，但属于静态代码快照。
 - JS 运行时会自动注入 `ctx`、`command`、`args`、`user`、`constants`、`users`、`db`、`text`、`arrays`、`time`、`interactions`、`reply()`、`exit()`、`assert()`、`log()`、`auth()`、`authAdmin()`、`getUser()`、`config()`、`env()`、`fetch()`、`setTimeout()`、`setInterval()`。
-- `db.*` 是受控数据库接口，提供 `schema()`、`collections()`、`count(name)`、`currentUser()`、`getUser(uid)`、`findUsers(query, limit)`、`listUsers(options)`、`updateCurrentUser(patch)`、`updateUser(uid, patch)`。用户快照可包含邮箱、Telegram 用户名/ID 等联系信息；但不暴露原始 state、SQL、密码、Token、API Key、BGM Token 明文、Emby 内部 ID 或数据库连接信息。跨用户搜索和写入仅限管理员，写操作会写入审计日志；预览模式为 dry-run。
+- `db.*` 是受控数据库接口，提供 `schema()`、`collections()`、`count(name)`、`currentUser()`、`getUser(uid)`、`findUsers(query, limit)`、`listUsers(options)`、`updateCurrentUser(patch)`、`updateUser(uid, patch)`。用户快照可包含邮箱、Telegram 用户名/ID 等联系信息；但不暴露原始 state、SQL、密码、Token、API Key、Emby 内部 ID 或数据库连接信息。跨用户搜索和写入仅限管理员，写操作会写入审计日志；预览模式为 dry-run。
 - `fetch()` 为受限同步能力，仅支持 `http/https` 的 `GET` / `POST` / `HEAD`，阻断 localhost、内网、链路本地目标，禁用跳转和凭据，响应体限长并脱敏。`eval`、`Function`、`globalThis`、`fetch`、`setTimeout`、`setInterval` 会被标记为高风险但不再静态拒绝；`require`、`process`、浏览器对象、本地存储、cookie、`constructor.constructor` 等仍会被阻断。
 
 ## Developer JS expanded user APIs
@@ -640,7 +639,7 @@ Go Bot 使用纯文本发送消息，不依赖 Markdown 转义。
 JS runtime now exposes a richer but still controlled user and system API surface:
 
 - `user` / `users.current()` / `getUser(uid)` include user profile and contact metadata: `email`, `email_masked`, `has_email`, `telegram_id`, `telegram_username`, `emby_username`, `role_name`, `expire_status`, `avatar`, `background`, `bgm_mode`, `bgm_token_set`, `pending_emby`, `pending_emby_days`, `legacy_api_key_enabled`, login notification flags, and rebinding state.
-- Sensitive implementation fields are still never injected: password hashes, raw tokens, API key hashes or full keys, BGM token values, Emby internal IDs, database URLs, and config secrets.
+- Sensitive implementation fields are still never injected: password hashes, raw tokens, API key hashes or full keys, Emby internal IDs, database URLs, and config secrets.
 - Admin-only read helpers:
   - `users.search(query, limit)` / `db.findUsers(query, limit)` search by UID, username, email, Telegram username/ID, or Emby username. Results are capped at 50.
   - `users.list(options)` / `db.listUsers(options)` list sanitized users. Non-admin users only receive themselves; admins may pass `limit`, `offset`, `role`, and `active`.

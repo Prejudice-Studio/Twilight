@@ -58,8 +58,6 @@ func v2CapabilitiesPayload(cfg config.Config) v2Capabilities {
 			"telegram":             cfg.TelegramMode,
 			"force_bind_telegram":  cfg.ForceBindTelegram,
 			"emby_direct_register": cfg.EmbyDirectRegisterEnabled,
-			"bangumi":              cfg.BangumiEnabled,
-			"bangumi_manage":       cfg.BangumiManageEnabled,
 			"media_request":        cfg.MediaRequestEnabled,
 			"signin":               cfg.SigninEnabled,
 			"invite":               cfg.InviteEnabled,

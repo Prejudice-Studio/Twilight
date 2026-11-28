@@ -117,7 +117,6 @@ sudo bash deploy/setup-systemd.sh
 - [Emby](https://emby.media/) / [Jellyfin](https://jellyfin.org/)
 - [Next.js](https://nextjs.org/)
 - [Sakura_embyboss](https://github.com/berry8838/Sakura_embyboss)
-- [Bangumi-syncer](https://github.com/SanaeMio/Bangumi-syncer)
 
 ## Star History
 

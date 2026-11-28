@@ -167,6 +167,21 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* 路由级一次性淡入：由 (main)/(auth) 布局按 pathname 重新挂载触发，
+     统一所有页面切换的过渡，避免只有个别页面（手动挂了 page-enter）
+     有动效、其余页面瞬切。
+     刻意只用 opacity，不加 transform：transform 会让元素成为 fixed
+     子元素的包含块，导致配置页底部 fixed 保存栏在过渡期间错位。
+     prefers-reduced-motion 的全局兜底会把时长压到 0.01ms，自动禁用。 */
+  .route-enter {
+    animation: route-enter 200ms ease-out both;
+  }
+
+  @keyframes route-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
   html {
     scrollbar-gutter: stable;
   }

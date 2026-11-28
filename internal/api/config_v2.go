@@ -189,9 +189,3 @@ func (a *App) handleV2ConfigRestore(w http.ResponseWriter, r *http.Request, p Pa
 func (a *App) handleV2ConfigSweep(w http.ResponseWriter, r *http.Request, p Params) {
 	a.delegateV2ConfigHandler(w, r, p, a.handleConfigSweep)
 }
-
-func (a *App) handleV2ConfigBackgroundUpload(w http.ResponseWriter, r *http.Request, p Params) {
-	// The upload handler already returns a logical asset URL and no filesystem
-	// path. Keeping it behind the same adapter still gives V2 its own resource.
-	a.handleUploadAuthBackground(w, r, p)
-}

@@ -10,15 +10,13 @@ import (
 
 func TestCollectMigrationConfigOmitsSecretsFromPlaintextArchive(t *testing.T) {
 	cfg := config.Config{
-		AppName:              "Twilight Test",
-		DatabaseURL:          "postgres://user:password@example.invalid/db",
-		EmbyToken:            "emby-secret-token",
-		TelegramBotToken:     "telegram-secret-token",
-		SMTPPassword:         "smtp-secret-password",
-		TMDBAPIKey:           "tmdb-secret-key",
-		BangumiToken:         "bangumi-secret-token",
-		BotInternalSecret:    "bot-secret",
-		BangumiWebhookSecret: "webhook-secret",
+		AppName:           "Twilight Test",
+		DatabaseURL:       "postgres://user:password@example.invalid/db",
+		EmbyToken:         "emby-secret-token",
+		TelegramBotToken:  "telegram-secret-token",
+		SMTPPassword:      "smtp-secret-password",
+		TMDBAPIKey:        "tmdb-secret-key",
+		BotInternalSecret: "bot-secret",
 	}
 	files, err := collectMigrationConfig(cfg, false)
 	if err != nil {
@@ -39,7 +37,7 @@ func TestCollectMigrationConfigOmitsSecretsFromPlaintextArchive(t *testing.T) {
 			}
 		}
 	}
-	for _, secret := range []string{"password@example.invalid", "emby-secret-token", "telegram-secret-token", "smtp-secret-password", "tmdb-secret-key", "bangumi-secret-token", "bot-secret", "webhook-secret"} {
+	for _, secret := range []string{"password@example.invalid", "emby-secret-token", "telegram-secret-token", "smtp-secret-password", "tmdb-secret-key", "bot-secret"} {
 		if strings.Contains(toml, secret) {
 			t.Fatalf("plaintext migration config contains secret %q", secret)
 		}

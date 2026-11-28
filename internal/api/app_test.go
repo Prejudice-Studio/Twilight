@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -37,9 +38,6 @@ func newTestApp(t *testing.T) *App {
 		ExpiryNotifyTelegramEnabled:    true,
 		TicketNotifyTelegramEnabled:    true,
 		SchedulerNotifyTelegramEnabled: true,
-		BangumiAutoAddCollection:       true,
-		BangumiPrivateCollection:       true,
-		BangumiMinProgressPercent:      85,
 
 		AppName:                      "Twilight Test",
 		Version:                      "test",
@@ -850,6 +848,171 @@ func TestEmbyStatusSkipsLibraryCountsWhenStatsDisabled(t *testing.T) {
 	}
 }
 
+func TestRegistrationEmailDispatchIsAsynchronous(t *testing.T) {
+	// 注册邮箱必须是后台发送：SMTP 可能耗数百毫秒到十秒，不该让
+	// 刚创建的账号等待发信才返回。用一个拦住的 dispatch 证明
+	// dispatchRegistrationEmailVerification 把工作交给 dispatch，并且请求处理器不会同步等它完成。
+	app := &App{}
+	app.runtime.Store(&runtimeState{cfg: config.Config{EmailEnabled: true, SMTPHost: "smtp.example.test", SMTPFromAddress: "noreply@example.test"}})
+
+	dispatched := make(chan func(), 1)
+	previous := registrationEmailDispatch
+	registrationEmailDispatch = func(task func()) { dispatched <- task }
+	t.Cleanup(func() { registrationEmailDispatch = previous })
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v2/registration", nil)
+	start := time.Now()
+	dispatchRegistrationEmailVerification(app, req, store.User{UID: 7}, "user@example.test")
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("registration email dispatch blocked for %s", elapsed)
+	}
+	select {
+	case task := <-dispatched:
+		if task == nil {
+			t.Fatal("dispatched task is nil")
+		}
+	default:
+		t.Fatal("registration email was not dispatched asynchronously")
+	}
+
+	// 未配置 SMTP 或无邮箱时不应排任务。
+	drain := make(chan func(), 1)
+	registrationEmailDispatch = func(task func()) { drain <- task }
+	dispatchRegistrationEmailVerification(&App{}, req, store.User{UID: 7}, "user@example.test")
+	dispatchRegistrationEmailVerification(app, req, store.User{UID: 7}, "")
+	select {
+	case <-drain:
+		t.Fatal("email dispatch ran without SMTP config or email address")
+	default:
+	}
+}
+
+func TestEmbyLibraryCountsCacheCoalescesAndInvalidates(t *testing.T) {
+	// 仅测试缓存合并/失效逻辑，不需要 PostgreSQL；手工构造只带 cfg 的 App，
+	// 让这个用例在无 TWILIGHT_TEST_DSN 的本地也能真正跑起来。
+	app := &App{}
+	app.runtime.Store(&runtimeState{cfg: config.Config{EmbyStatsEnabled: true}})
+	var countCalls atomic.Int64
+	release := make(chan struct{})
+	emby := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/Items/Counts" {
+			t.Fatalf("unexpected Emby request: %s", r.URL.Path)
+		}
+		countCalls.Add(1)
+		<-release // 拦住首次请求，以验证后续请求合并到同一次上游调用
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"MovieCount":4,"SeriesCount":5,"EpisodeCount":6}`))
+	}))
+	defer emby.Close()
+	app.cfg().EmbyURL = emby.URL
+	app.cfg().EmbyToken = "configured-test-token"
+
+	// 两个并发读取应只发一次上游请求。
+	var wg sync.WaitGroup
+	results := make([][3]int, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			counts, err := app.embyLibraryCountsCached(context.Background())
+			if err != nil {
+				t.Errorf("counts err: %v", err)
+				return
+			}
+			results[i] = [3]int{counts["movies"], counts["series"], counts["episodes"]}
+		}(i)
+	}
+	// 等到首次上游请求进入 handler 再放行，保证第二个读取真的合并到在飞请求。
+	for countCalls.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	close(release)
+	wg.Wait()
+	if calls := countCalls.Load(); calls != 1 {
+		t.Fatalf("concurrent reads triggered %d upstream calls, want 1", calls)
+	}
+	if results[0] != results[1] || results[0] != [3]int{4, 5, 6} {
+		t.Fatalf("unexpected counts: %v", results)
+	}
+
+	// 缓存命中时不应再打上游。
+	if _, err := app.embyLibraryCountsCached(context.Background()); err != nil {
+		t.Fatalf("cached read err: %v", err)
+	}
+	if calls := countCalls.Load(); calls != 1 {
+		t.Fatalf("cached read triggered extra upstream call: %d", calls)
+	}
+
+	// 配置切换 Token 后 key 变化，应重新拉取；release 已关闭，handler 立即返回。
+	app.cfg().EmbyToken = "rotated-token"
+	if _, err := app.embyLibraryCountsCached(context.Background()); err != nil {
+		t.Fatalf("rotated read err: %v", err)
+	}
+	if calls := countCalls.Load(); calls != 2 {
+		t.Fatalf("token rotation triggered %d calls, want 2", calls)
+	}
+}
+
+func TestEmbyHealthCacheCoalescesAndInvalidates(t *testing.T) {
+	// 无需 PostgreSQL：只验证 /System/Info 探活缓存的合并与失效。
+	app := &App{}
+	app.runtime.Store(&runtimeState{cfg: config.Config{}})
+	var healthCalls atomic.Int64
+	release := make(chan struct{})
+	emby := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/System/Info/Public" {
+			t.Fatalf("unexpected Emby request: %s", r.URL.Path)
+		}
+		healthCalls.Add(1)
+		<-release
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ServerName":"Twilight Emby","Version":"4.8.0"}`))
+	}))
+	defer emby.Close()
+	app.cfg().EmbyURL = emby.URL
+	app.cfg().EmbyToken = "configured-test-token"
+
+	var wg sync.WaitGroup
+	results := make([]string, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			info, err := app.embyHealthCached(context.Background())
+			if err != nil {
+				t.Errorf("health err: %v", err)
+				return
+			}
+			results[i] = asString(info["ServerName"])
+		}(i)
+	}
+	for healthCalls.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	close(release)
+	wg.Wait()
+	if calls := healthCalls.Load(); calls != 1 {
+		t.Fatalf("concurrent health reads triggered %d upstream calls, want 1", calls)
+	}
+	if results[0] != "Twilight Emby" || results[1] != "Twilight Emby" {
+		t.Fatalf("unexpected health results: %v", results)
+	}
+	if _, err := app.embyHealthCached(context.Background()); err != nil {
+		t.Fatalf("cached health err: %v", err)
+	}
+	if calls := healthCalls.Load(); calls != 1 {
+		t.Fatalf("cached health read triggered extra call: %d", calls)
+	}
+
+	app.cfg().EmbyToken = "rotated-token"
+	if _, err := app.embyHealthCached(context.Background()); err != nil {
+		t.Fatalf("rotated health err: %v", err)
+	}
+	if calls := healthCalls.Load(); calls != 2 {
+		t.Fatalf("token rotation triggered %d calls, want 2", calls)
+	}
+}
+
 func TestEmbyConnectionChangeInvalidatesServerScopedCaches(t *testing.T) {
 	app := newTestApp(t)
 	app.embySessionsCache = []map[string]any{{"Id": "old-session"}}
@@ -857,6 +1020,9 @@ func TestEmbyConnectionChangeInvalidatesServerScopedCaches(t *testing.T) {
 	app.embyDeviceAuditCache = map[string]any{"server": "old"}
 	app.embyDeviceAuditUntil = time.Now().Add(time.Minute)
 	app.embyAdminCache["old-user"] = embyAdminCacheEntry{admin: true, checked: time.Now()}
+	app.embyHealthState.hasData = true
+	app.embyHealthState.until = time.Now().Add(time.Minute)
+	app.embyHealthState.info = map[string]any{"ServerName": "old"}
 
 	app.invalidateEmbyConfigurationCaches()
 	if app.embySessionsCache != nil || !app.embySessionsUntil.IsZero() {
@@ -867,6 +1033,9 @@ func TestEmbyConnectionChangeInvalidatesServerScopedCaches(t *testing.T) {
 	}
 	if len(app.embyAdminCache) != 0 {
 		t.Fatalf("Emby admin cache was not invalidated: %v", app.embyAdminCache)
+	}
+	if app.embyHealthState.hasData || app.embyHealthState.info != nil {
+		t.Fatalf("Emby health cache was not invalidated: hasData=%v info=%v", app.embyHealthState.hasData, app.embyHealthState.info)
 	}
 	previous := config.Config{EmbyURL: "https://old.example", EmbyToken: "old"}
 	if !embyConnectionChanged(previous, config.Config{EmbyURL: "https://new.example", EmbyToken: "old"}) ||
@@ -929,52 +1098,6 @@ func TestUploadRejectsNonImage(t *testing.T) {
 	app.ServeHTTP(rr, req)
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("upload status = %d body=%s", rr.Code, rr.Body.String())
-	}
-}
-
-func TestAdminServerIconUploadUpdatesConfig(t *testing.T) {
-	app := newTestApp(t)
-	app.cfg().ConfigFile = filepath.Join(app.cfg().DatabaseDir, "config.toml")
-	if err := os.WriteFile(app.cfg().ConfigFile, []byte("[Admin]\nusernames = [\"admin\"]\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	_ = doJSON(app, http.MethodPost, "/api/v1/users/register", `{"username":"admin","password":"Admin123456"}`, nil)
-	login := doJSON(app, http.MethodPost, "/api/v1/auth/login", `{"username":"admin","password":"Admin123456"}`, nil)
-	cookie := findCookie(login.Result().Cookies(), "twilight_session")
-
-	body := &bytes.Buffer{}
-	writer := multipart.NewWriter(body)
-	part, err := writer.CreateFormFile("file", "icon.png")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _ = part.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 0})
-	_ = writer.Close()
-
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/system/admin/server-icon/upload", body)
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	req.Header.Set("X-Twilight-Client", "webui")
-	req.AddCookie(cookie)
-	rr := httptest.NewRecorder()
-	app.ServeHTTP(rr, req)
-	if rr.Code != http.StatusOK {
-		t.Fatalf("server icon upload status = %d body=%s", rr.Code, rr.Body.String())
-	}
-	if !strings.HasPrefix(app.cfg().ServerIcon, "server-icon/") || !strings.HasSuffix(app.cfg().ServerIcon, ".png") {
-		t.Fatalf("server_icon was not updated to uploaded asset: %q", app.cfg().ServerIcon)
-	}
-	if _, _, ok := app.configuredServerIconPath(); !ok {
-		t.Fatalf("uploaded server icon is not readable from configured path: %q", app.cfg().ServerIcon)
-	}
-	icon := doJSON(app, http.MethodGet, "/api/v1/system/server-icon", ``, nil)
-	if icon.Code != http.StatusOK {
-		t.Fatalf("server icon read status = %d body=%s", icon.Code, icon.Body.String())
-	}
-	if icon.Header().Get("Content-Type") != "image/png" || icon.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
-		t.Fatalf("server icon headers mismatch: content-type=%q cache=%q", icon.Header().Get("Content-Type"), icon.Header().Get("Cache-Control"))
-	}
-	if !bytes.HasPrefix(icon.Body.Bytes(), []byte{0x89, 'P', 'N', 'G'}) {
-		t.Fatalf("server icon body does not start with PNG signature: %x", icon.Body.Bytes())
 	}
 }
 
@@ -1992,103 +2115,6 @@ func TestBangumiSearchErrorIsVisibleForBangumiSource(t *testing.T) {
 	// 上游错误细节只写日志，回给前端的是固定文案（避免泄露上游 URL / 密钥）。
 	if resp.Code != http.StatusBadGateway || !strings.Contains(resp.Body.String(), "Bangumi 搜索暂时不可用") || strings.Contains(resp.Body.String(), "bad bangumi request") {
 		t.Fatalf("bangumi failure status=%d body=%s", resp.Code, resp.Body.String())
-	}
-}
-
-func TestUpdateBangumiCollectionUsesV0RatingAndEpisodeAPIs(t *testing.T) {
-	app := newTestApp(t)
-	app.cfg().BangumiManageEnabled = true
-
-	var collectionBody map[string]any
-	var markBody map[string]any
-	var clearBody map[string]any
-	bgm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		switch {
-		case r.Method == http.MethodPatch && r.URL.Path == "/v0/users/-/collections/123":
-			if err := json.NewDecoder(r.Body).Decode(&collectionBody); err != nil {
-				t.Fatalf("decode collection body: %v", err)
-			}
-			w.WriteHeader(http.StatusNoContent)
-		case r.Method == http.MethodGet && r.URL.Path == "/v0/episodes":
-			if got := r.URL.Query().Get("subject_id"); got != "123" {
-				t.Fatalf("episodes subject_id=%q", got)
-			}
-			_, _ = w.Write([]byte(`{"data":[{"id":1001,"type":0,"ep":1,"sort":1},{"id":1002,"type":0,"ep":2,"sort":2},{"id":1003,"type":0,"ep":3,"sort":3}]}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/v0/users/-/collections/123/episodes":
-			_, _ = w.Write([]byte(`{"data":[{"episode":{"id":1003},"type":2}]}`))
-		case r.Method == http.MethodPatch && r.URL.Path == "/v0/users/-/collections/123/episodes":
-			var body map[string]any
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-				t.Fatalf("decode episode body: %v", err)
-			}
-			if int(numeric(body["type"])) == 2 {
-				markBody = body
-			} else {
-				clearBody = body
-			}
-			w.WriteHeader(http.StatusNoContent)
-		default:
-			t.Fatalf("unexpected Bangumi request %s %s", r.Method, r.URL.String())
-		}
-	}))
-	defer bgm.Close()
-	app.cfg().BangumiAPIURL = bgm.URL
-
-	cookies := registerAndLogin(t, app, "bgm-user", "User123456")
-	user, ok := app.store().FindUserByUsername("bgm-user")
-	if !ok {
-		t.Fatal("missing bgm user")
-	}
-	if _, err := app.store().UpdateUser(user.UID, func(u *store.User) error {
-		u.BGMToken = "user-token"
-		u.BGMManageMode = true
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	resp := doJSON(app, http.MethodPatch, "/api/v1/bangumi/collections/123", `{"type":3,"ep_status":2,"rate":0}`, cookies)
-	if resp.Code != http.StatusOK {
-		t.Fatalf("update collection status=%d body=%s", resp.Code, resp.Body.String())
-	}
-	if collectionBody["type"] != float64(3) {
-		t.Fatalf("collection type body=%#v", collectionBody)
-	}
-	if rate, ok := collectionBody["rate"]; !ok || rate != float64(0) {
-		t.Fatalf("rate=0 must be sent explicitly, body=%#v", collectionBody)
-	}
-	if _, ok := collectionBody["ep_status"]; ok {
-		t.Fatalf("anime ep_status must not be sent on subject collection PATCH, body=%#v", collectionBody)
-	}
-	if got := fmt.Sprint(markBody["episode_id"]); got != "[1001 1002]" || int(numeric(markBody["type"])) != 2 {
-		t.Fatalf("mark episodes body=%#v", markBody)
-	}
-	if got := fmt.Sprint(clearBody["episode_id"]); got != "[1003]" || int(numeric(clearBody["type"])) != 0 {
-		t.Fatalf("clear episodes body=%#v", clearBody)
-	}
-}
-
-func TestAdminBangumiLogsUsesPathUID(t *testing.T) {
-	app := newTestApp(t)
-	adminCookies := registerAndLogin(t, app, "admin", "Admin123456")
-	user, err := app.store().CreateUser(store.User{Username: "bgm-log-user", Role: store.RoleNormal, Active: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := app.store().AddBangumiSyncLog(store.BangumiSyncLog{
-		UID:         user.UID,
-		SubjectID:   "123",
-		SubjectName: "Path UID Subject",
-		Status:      "success",
-		CreatedAt:   time.Now().Unix(),
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	resp := doJSON(app, http.MethodGet, "/api/v1/admin/bangumi/logs/"+strconv.FormatInt(user.UID, 10), ``, adminCookies)
-	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), "Path UID Subject") {
-		t.Fatalf("admin bangumi logs status=%d body=%s", resp.Code, resp.Body.String())
 	}
 }
 
@@ -3444,8 +3470,6 @@ func TestUpdateMeRejectsNonBooleanPreferencePayload(t *testing.T) {
 	}
 
 	cases := []string{
-		`{"bgm_mode":"true"}`,
-		`{"bgm_manage_mode":1}`,
 		`{"notify_on_login_telegram":"yes"}`,
 		`{"notify_on_login_email":"false"}`,
 		`{"notify_on_ticket_telegram":1}`,
@@ -3456,7 +3480,7 @@ func TestUpdateMeRejectsNonBooleanPreferencePayload(t *testing.T) {
 			t.Fatalf("non-boolean profile preference body=%s status=%d response=%s, want invalid payload", body, resp.Code, resp.Body.String())
 		}
 		updated, _ := app.store().User(user.UID)
-		if updated.BGMMode || updated.BGMManageMode || updated.NotifyOnLoginTelegram || updated.NotifyOnLoginEmail || updated.NotifyOnTicketTelegram {
+		if updated.NotifyOnLoginTelegram || updated.NotifyOnLoginEmail || updated.NotifyOnTicketTelegram {
 			t.Fatalf("non-boolean profile preference should not be persisted after body=%s: %#v", body, updated)
 		}
 	}
@@ -4998,129 +5022,6 @@ func TestSchedulerRuntimeParamsPersistInStoreAndDriveRunner(t *testing.T) {
 	}
 	if boolish(summary["enabled"]) || int(numeric(summary["cleared"])) != 0 {
 		t.Fatalf("DB runtime params should disable automatic cleanup: %#v", summary)
-	}
-}
-
-func TestBangumiWebhookRequiresSecretWhenEnabled(t *testing.T) {
-	app := newTestApp(t)
-	app.cfg().BangumiEnabled = true
-	blocked := doJSON(app, http.MethodPost, "/api/v1/emby/bangumi/webhook", `{"Event":"PlaybackStopped"}`, nil)
-	if blocked.Code != http.StatusForbidden {
-		t.Fatalf("webhook without configured secret = %d body=%s", blocked.Code, blocked.Body.String())
-	}
-	app.cfg().BangumiWebhookSecret = "webhook-secret"
-	app.cfg().BangumiWebhookAllowLegacyToken = true // 兼容期的旧 token 模式
-	allowed := doJSON(app, http.MethodPost, "/api/v1/emby/bangumi/webhook?token=webhook-secret", `{"Event":"PlaybackStopped"}`, nil)
-	if allowed.Code != http.StatusOK {
-		t.Fatalf("webhook with secret = %d body=%s", allowed.Code, allowed.Body.String())
-	}
-}
-
-// TestBangumiWebhookRejectsStaleTimestamp 锁定 R58-1 replay window:带
-// X-Twilight-Bangumi-Timestamp 但落在 ±300s 之外的请求必须 410 拒绝,即使
-// secret 正确。窗口内 / 不带 header 仍应放行(向后兼容路径)。
-func TestBangumiWebhookRejectsStaleTimestamp(t *testing.T) {
-	app := newTestApp(t)
-	app.cfg().BangumiEnabled = true
-	app.cfg().BangumiWebhookSecret = "webhook-secret"
-	app.cfg().BangumiWebhookAllowLegacyToken = true // 兼容期的旧 token 模式
-
-	// 落在 1 小时之前——窗口 5 分钟,必拒。
-	stale := strconv.FormatInt(time.Now().Unix()-3600, 10)
-	rec := doJSONWithHeaders(app, http.MethodPost, "/api/v1/emby/bangumi/webhook", `{"Event":"PlaybackStopped"}`, nil, map[string]string{
-		"X-Twilight-Bangumi-Token":     "webhook-secret",
-		"X-Twilight-Bangumi-Timestamp": stale,
-	})
-	if rec.Code != http.StatusGone {
-		t.Fatalf("stale timestamp should be rejected with 410, got %d body=%s", rec.Code, rec.Body.String())
-	}
-
-	// 当下时间戳——必放行。
-	fresh := strconv.FormatInt(time.Now().Unix(), 10)
-	freshRec := doJSONWithHeaders(app, http.MethodPost, "/api/v1/emby/bangumi/webhook", `{"Event":"PlaybackStopped"}`, nil, map[string]string{
-		"X-Twilight-Bangumi-Token":     "webhook-secret",
-		"X-Twilight-Bangumi-Timestamp": fresh,
-	})
-	if freshRec.Code != http.StatusOK {
-		t.Fatalf("fresh timestamp should be accepted, got %d body=%s", freshRec.Code, freshRec.Body.String())
-	}
-
-	// 非数字时间戳——必拒。
-	badRec := doJSONWithHeaders(app, http.MethodPost, "/api/v1/emby/bangumi/webhook", `{"Event":"PlaybackStopped"}`, nil, map[string]string{
-		"X-Twilight-Bangumi-Token":     "webhook-secret",
-		"X-Twilight-Bangumi-Timestamp": "not-a-number",
-	})
-	if badRec.Code != http.StatusBadRequest {
-		t.Fatalf("non-numeric timestamp should be 400, got %d body=%s", badRec.Code, badRec.Body.String())
-	}
-}
-
-// TestBangumiWebhookIdempotentReplay 锁定 R58-1 idempotency:同一份合法
-// 请求被重放也只产生一条 PlaybackRecord,而不是无限堆积。即使时间戳
-// header 通过校验,store 层的 (uid, item_id, played_at) 三元组兜底。
-func TestBangumiWebhookIdempotentReplay(t *testing.T) {
-	app := newTestApp(t)
-	app.cfg().BangumiEnabled = true
-	app.cfg().BangumiWebhookSecret = "webhook-secret"
-	app.cfg().BangumiWebhookAllowLegacyToken = true // 兼容期的旧 token 模式
-	created, err := app.store().CreateUser(store.User{Username: "viewer", PasswordHash: "x"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.store().UpdateUser(created.UID, func(u *store.User) error {
-		u.EmbyID = "emby-replay"
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	body := `{"Event":"PlaybackStopped","UserId":"emby-replay","Item":{"Id":"item-replay","Name":"Replay Title","Type":"Episode","RunTimeTicks":600000000}}`
-	// 同一份字节重放必须用同一份 timestamp header,否则 PlayedAt 在跨秒边
-	// 界会被 time.Now() 拉开,(uid,item_id,played_at) 唯一键失效。这本来
-	// 就是合法重放攻击的前提:攻击者抓的是字节,header 当然也一样。
-	ts := strconv.FormatInt(time.Now().Unix(), 10)
-	for i := 0; i < 5; i++ {
-		rec := doJSONWithHeaders(app, http.MethodPost, "/api/v1/emby/bangumi/webhook", body, nil, map[string]string{
-			"X-Twilight-Bangumi-Token":     "webhook-secret",
-			"X-Twilight-Bangumi-Timestamp": ts,
-		})
-		if rec.Code != http.StatusOK {
-			t.Fatalf("replay #%d webhook = %d body=%s", i, rec.Code, rec.Body.String())
-		}
-	}
-
-	records := app.store().PlaybackRecords(created.UID, 0, 100)
-	itemMatches := 0
-	for _, rec := range records {
-		if rec.ItemID == "item-replay" {
-			itemMatches++
-		}
-	}
-	if itemMatches != 1 {
-		t.Fatalf("expected exactly 1 PlaybackRecord for replayed webhook, got %d (records=%#v)", itemMatches, records)
-	}
-}
-
-// TestBangumiWebhookConstantTimeStringEqual 锁定 R58-1 timing oracle 收紧:
-// length-mismatch 不能再通过 ConstantTimeCompare 提前 return 触发。直接调
-// 用 helper 验证逻辑等价性(timing 行为靠 zero-pad 实现,Go 测试框架不便
-// 直接测,这里至少锁住语义)。
-func TestBangumiWebhookConstantTimeStringEqual(t *testing.T) {
-	cases := []struct {
-		got, want string
-		expect    bool
-	}{
-		{"abc", "abc", true},
-		{"abc", "xyz", false},
-		{"abc", "abcd", false}, // 长度不同
-		{"", "", true},
-		{"", "abc", false},
-		{strings.Repeat("a", 1025), strings.Repeat("a", 1025), false}, // 超过 1024 直接 false
-	}
-	for _, c := range cases {
-		if got := constantTimeStringEqual(c.got, c.want); got != c.expect {
-			t.Errorf("constantTimeStringEqual(%q,%q) = %v, want %v", c.got, c.want, got, c.expect)
-		}
 	}
 }
 
@@ -8694,5 +8595,114 @@ func TestV2DeleteMediaRequestByIDRoute(t *testing.T) {
 	again := doJSONWithHeaders(app, http.MethodDelete, fmt.Sprintf("/api/v2/media/requests/%d", created.ID), ``, cookies, headers)
 	if again.Code != http.StatusNotFound {
 		t.Fatalf("second delete should be 404, status=%d body=%s", again.Code, again.Body.String())
+	}
+}
+
+// useCookieConfig 通过 runtime 替换 cookie 相关配置：直接改 app.cfg() 返回的
+// 指针字段可能被后续 reload 覆盖，既有 cookie 测试统一走 runtime.Store。
+func useCookieConfig(app *App, domain, sameSite string, secure bool) {
+	rt := app.runtime.Load()
+	next := *rt
+	next.cfg.CookieDomain = domain
+	next.cfg.CookieSameSite = sameSite
+	next.cfg.CookieSecure = secure
+	app.runtime.Store(&next)
+}
+
+// TestSessionCookieClearMatchesSetForNonDottedDomain 锁定登出必须清除与登录
+// 同一份 cookie：setSessionCookie 走 cookieDomain()（单标签主机名退化为
+// host-only），clearSessionCookie 若直接用原始 cfg.CookieDomain 就会写一条
+// 对不上的清除指令，浏览器把登录 cookie 留在本地——"登出后仍是登录态"。
+func TestSessionCookieClearMatchesSetForNonDottedDomain(t *testing.T) {
+	app := newTestApp(t)
+	// "twilight" 是无点的单标签主机名（docker 网络名 / localhost 同形）。
+	useCookieConfig(app, "twilight", "lax", false)
+
+	set := httptest.NewRecorder()
+	app.setSessionCookie(set, "tok", time.Now().Add(time.Hour))
+	cleared := httptest.NewRecorder()
+	app.clearSessionCookie(cleared)
+
+	setCookie := findCookie(set.Result().Cookies(), app.cfg().SessionCookie)
+	clearCookie := findCookie(cleared.Result().Cookies(), app.cfg().SessionCookie)
+	if setCookie == nil || clearCookie == nil {
+		t.Fatalf("missing session cookie: set=%v clear=%v", setCookie, clearCookie)
+	}
+	if setCookie.Domain != clearCookie.Domain {
+		t.Fatalf("set Domain=%q != clear Domain=%q (logout leaves a ghost cookie)", setCookie.Domain, clearCookie.Domain)
+	}
+	if setCookie.Domain != "" {
+		t.Fatalf("single-label domain should degrade to host-only, got %q", setCookie.Domain)
+	}
+}
+
+// TestSessionCookieClearMatchesSetForDottedDomain 确认多标签域名下 set/clear 下发
+// 同一个 Domain（Go 会剥掉前缀点，解析后是 example.com）。
+func TestSessionCookieClearMatchesSetForDottedDomain(t *testing.T) {
+	app := newTestApp(t)
+	useCookieConfig(app, ".example.com", "lax", false)
+
+	set := httptest.NewRecorder()
+	app.setSessionCookie(set, "tok", time.Now().Add(time.Hour))
+	cleared := httptest.NewRecorder()
+	app.clearSessionCookie(cleared)
+
+	setCookie := findCookie(set.Result().Cookies(), app.cfg().SessionCookie)
+	clearCookie := findCookie(cleared.Result().Cookies(), app.cfg().SessionCookie)
+	if setCookie == nil || clearCookie == nil {
+		t.Fatal("missing session cookie")
+	}
+	if setCookie.Domain != clearCookie.Domain || setCookie.Domain != "example.com" {
+		t.Fatalf("set Domain=%q clear Domain=%q, want example.com on both", setCookie.Domain, clearCookie.Domain)
+	}
+}
+
+// TestSessionCookieSameSiteNoneWithoutSecureDegradesToLax 锁定 SameSite=None 必须
+// 有 Secure：浏览器会拒收 None+非 Secure 的 cookie，表现为"登录成功但仍是未登录态"。
+// 缺 Secure 时降级为 Lax（更严格，不会放宽跨站能力）。
+func TestSessionCookieSameSiteNoneWithoutSecureDegradesToLax(t *testing.T) {
+	app := newTestApp(t)
+	useCookieConfig(app, "", "none", false)
+
+	rr := httptest.NewRecorder()
+	app.setSessionCookie(rr, "tok", time.Now().Add(time.Hour))
+	cookie := findCookie(rr.Result().Cookies(), app.cfg().SessionCookie)
+	if cookie == nil {
+		t.Fatal("missing session cookie")
+	}
+	if cookie.SameSite != http.SameSiteLaxMode {
+		t.Fatalf("SameSite=None without Secure should degrade to Lax, got %v", cookie.SameSite)
+	}
+
+	useCookieConfig(app, "", "none", true)
+	rr2 := httptest.NewRecorder()
+	app.setSessionCookie(rr2, "tok", time.Now().Add(time.Hour))
+	cookie2 := findCookie(rr2.Result().Cookies(), app.cfg().SessionCookie)
+	if cookie2 == nil || cookie2.SameSite != http.SameSiteNoneMode {
+		t.Fatalf("SameSite=None with Secure should stay None, got %v", cookie2)
+	}
+}
+
+// TestDisabledSessionGetsForbiddenNotUnauthorized 锁定 authenticate 的到期/禁用
+// 分支可达：持有效 session 但账号已被禁用的用户访问受保护接口，必须拿到 403
+// AUTH_ACCOUNT_DISABLED（前端据此给"申诉"引导），而不是通用 401。
+func TestDisabledSessionGetsForbiddenNotUnauthorized(t *testing.T) {
+	app := newTestApp(t)
+	cookies := registerAndLogin(t, app, "blocked-user", "Password123456")
+	user, ok := app.store().FindUserByUsername("blocked-user")
+	if !ok {
+		t.Fatal("user missing")
+	}
+	// 直接写 Active=false（模拟管理员手动禁用且尚未吊销会话）。
+	if _, err := app.store().UpdateUser(user.UID, func(u *store.User) error { u.Active = false; return nil }); err != nil {
+		t.Fatal(err)
+	}
+
+	rr := doJSONWithHeaders(app, http.MethodGet, "/api/v2/users/me", ``, cookies, map[string]string{"X-Twilight-Client": "webui"})
+	if rr.Code != http.StatusForbidden {
+		t.Fatalf("disabled session status=%d body=%s, want 403", rr.Code, rr.Body.String())
+	}
+	if !strings.Contains(rr.Body.String(), string(ErrAccountDisabled)) {
+		t.Fatalf("expected %s, got %s", ErrAccountDisabled, rr.Body.String())
 	}
 }

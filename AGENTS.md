@@ -73,7 +73,6 @@ Update docs in the same change when behavior changes.
 | Tickets | `ticket_handlers.go` | `Ticket`, replies, attachments | `/tickets/*`, `/admin/tickets/*` | `tickets`, `admin/tickets` | `tickets.md`, `backend-api.md` |
 | Sign-in/score | `signin_handlers.go` | `signin.go` | `/signin/*` | `score` | `backend-api.md` |
 | Announcements | `announcement_handlers.go` | `Announcement` | `/announcements`, `/admin/announcements/*` | announcement board | `announcements.md` |
-| Bangumi | `bangumi*.go` | Bangumi caches/logs | `/bangumi/*`, `/admin/bangumi/*` | `bangumi/*` | `bangumi.md` |
 | API keys | `apikey_handlers.go` | `APIKey` | `/apikey/*`, `/users/me/apikeys` | `settings/apikey` | `api-key.md` |
 | Scheduler | `scheduler*.go` | `SchedulerRun` | `/admin/scheduler/*` | `admin/scheduler` | `backend.md` |
 | Config/runtime/database | `config_admin.go`, `runtime_logs.go`, `database_admin.go`, `system_v2.go` | runtime logs/state | `/system/admin/*`, `/api/v2/admin/health/*`, `/api/v2/admin/stats` | admin config/logs/database/status | `backend.md`, `backend-api.md` |
@@ -98,7 +97,7 @@ Update docs in the same change when behavior changes.
 - Config-file signature checks are hot-reload polling, not request state. Keep the short process-wide throttle in `reloadConfigIfChanged`; do not restore per-request `stat` calls for both config files.
 - JSON request decoders must accept exactly one JSON value, followed only by whitespace/EOF, while preserving the shared size and nesting-depth limits.
 - Migration archives must use `internal/migration` validation before any extraction or persistence. Import code must enforce the manifest format/version, file namespace (`data/`, `config/`, `resources/`), SHA-256 and size limits, regular-file-only ZIP entries, and password-mode Argon2id + AES-256-GCM authentication. Never write archive paths directly to the filesystem. Admin import/export routes are feature-gated by `Database.migration_panel_enabled`, use preview before confirmation, and must not put archive passwords in URLs, logs, or response JSON.
-- Migration resource export may read only `UploadDir/avatar`, `background`, `tickets`, `server-icon`, `auth-background`, and `bangumi`. The collector must emit logical `resources/` paths, ignore unrelated UploadDir entries, reject symlinks/non-regular files, and enforce bounded file/byte budgets before archive creation.
+- Migration resource export may read only `UploadDir/avatar`, `background`, and `tickets`. The collector must emit logical `resources/` paths, ignore unrelated UploadDir entries, reject symlinks/non-regular files, and enforce bounded file/byte budgets before archive creation.
 - HTTP route registration must go through `App.add`, which maintains immutable method/segment/domain indexes used by `App.match`. Do not append directly to `App.routes`, mutate routes after registration, or bypass the indexed 404/405 matching path.
 - `splitPath` must preserve `path.Clean` normalization for duplicate slashes and dot segments while avoiding unconditional string prefix allocation for normal slash-prefixed request paths.
 
@@ -143,10 +142,6 @@ Use this index before broad search. Line numbers drift, so search by function na
 | `email_handlers.go` | send/verify code, password reset by email, admin email tests and cleanup |
 | `announcement_handlers.go` | public and admin announcement CRUD |
 | `audit_handlers.go` | `audit`, `auditEntryIP`, list/delete/clear/prune audit logs |
-| `bangumi_sync_handlers.go` | status, trigger, history, collections, admin records/logs, collection cache refresh |
-| `bangumi_sync_service.go` | `syncBangumiForUser`, matching, ensure collection, mark episode |
-| `bangumi_cover.go` | public cover handler, local download, safe image URL checks |
-| `bangumi_cover_v2.go` | `handleV2BangumiCover` public V2 cover resource adapter |
 | `batch_user_handlers.go` | batch enable/disable, renew, delete, Emby grant/lock helpers, `filteredBatchUserUIDs` |
 | `emby_activity.go` | Emby ActivityLog collection and playback-record pairing |
 | `emby_client.go` | Emby HTTP helpers and server stats/viewer endpoints |
@@ -165,15 +160,13 @@ Use this index before broad search. Line numbers drift, so search by function na
 
 | Entity | Notes |
 | ---- | ---- |
-| `User` | UID, username, email, role, active state, Emby ID, Telegram ID, expiry, Bangumi token/modes, notification flags |
+| `User` | UID, username, email, role, active state, Emby ID, Telegram ID, expiry, notification flags |
 | `RegCode` | code type, days, validity, use count, source, creator, pause bookkeeping |
 | `InviteCode` / `InviteRelation` | invite tree edges, parent/child relationship, renewal flows |
 | `Announcement` | title, content, render mode, level, pinned, visible |
 | `AuditLog` / `ViolationLog` | audit rows live in `twilight_audit_logs`; violation evidence remains in the state document |
 | `Device` / `LoginLog` | device trust/block state and login history |
 | `SchedulerRun` | job run status, logs, summaries |
-| `BangumiCollectionCache` | per-user/per-type collection state only |
-| `BangumiSubjectCache` | global Bangumi subject payload by subject ID |
 | `EmbyActivityLog` | ActivityLog entries synced from Emby and stored for audit/history |
 | `TelegramRosterEntry` | Runtime rows live in `twilight_telegram_roster`; `State.TelegramRoster` is import/export compatibility only |
 | `Migration snapshot` | `ExportMigrationFiles` reads the state document and dedicated business tables in one repeatable-read transaction; active sessions are intentionally excluded |
@@ -184,7 +177,7 @@ Use this index before broad search. Line numbers drift, so search by function na
 - Polling should check document visibility when useful and must clear intervals on unmount.
 - Dashboard Emby lines remain collapsed to an entry/count summary on the home page. Users may open the detail dialog to view the lines and trigger probing; loading or refreshing the line list must not automatically fan out one probe per line or issue an extra Emby status precheck.
 - Shared authenticated layout components must not import `framer-motion` for simple active-state or one-shot entrance effects. Use existing CSS/Tailwind transitions there so routes without page animation do not pay for Framer in the common layout bundle.
-- Ordinary route-level one-shot entrance effects should use the shared `page-enter` CSS class or CSS transitions. Reserve `framer-motion` for pages with real interactive or coordinated animation requirements; do not add it for a single opacity/translate wrapper.
+- Route changes are unified by a pathname-keyed `route-enter` opacity fade applied in `(main)/layout.tsx` (on `section-surface`) and `(auth)/layout.tsx` (on `auth-panel-inner`); do not re-add per-page `page-enter` wrappers or a second fade — double animation visibly slows the transition. The fade is opacity-only on purpose so it never creates a transform containing block that would misplace `position: fixed` children (e.g. the config page floating save bar); the global `prefers-reduced-motion` rule disables it. Reserve `framer-motion` for pages with real interactive or coordinated animation requirements; do not add it for a single opacity/translate wrapper.
 - The admin landing page and system-statistics page are dense operational surfaces and must remain static; do not import `framer-motion` or add decorative gradient/orb layers to their metric cards. Stable CSS transitions are sufficient for hover feedback.
 - Keep controls dimensionally stable across languages.
 - The WebUI (`webui/`, Next.js) is the only frontend and targets `/api/v2/*`; page reads go through `useAsyncResource` with `AbortSignal` so superseded reads are cancelled. Verify coverage with `scripts/check-frontend-v2-coverage.py`, which cross-checks every call site in `webui/src/lib/api.ts` against `internal/api/routes_v2.go`. V1 stays reachable only via `NEXT_PUBLIC_USE_V1_COMPAT` and external API keys.
@@ -198,7 +191,6 @@ Use this index before broad search. Line numbers drift, so search by function na
 - The admin email page must call `/api/v2/admin/email/verifications` with an explicit `view` and bounded pagination. Pending-code and account searches are backend-filtered, caller-abortable reads; switching to the configuration tab must not fetch either list. Keep the parameterless V1 response for compatibility only, and use mobile/tablet cards instead of rendering the wide desktop tables there.
 - The admin announcement page must use the backend-filtered `/admin/announcements` pagination contract (`page`, `per_page`, `include_invisible`, and `include_expired`) instead of loading the full announcement history. Pass the `AbortSignal` from `useAsyncResource`, opt out of the short read cache, and update a single announcement in local state after successful toggle/edit/delete actions where the response is sufficient. Icon-only announcement actions need accessible labels and must be disabled while another mutation is pending; action groups must wrap on narrow Firefox viewports, and long previews own their bounded scroll region.
 - The `/admin/announcements` page must use `/api/v2/admin/announcements` for its bounded pagination/filter contract; create/edit/toggle/delete go through the same `api.ts` client and let Go enforce the final field whitelist, audit, and safe render mode. The historical response may expose `expired_at` while write payloads use `expires_at`, so DTOs must accept both. Announcement content must remain escaped text in the preview unless a reviewed safe renderer is explicitly introduced.
-- The admin Bangumi page must pass `AbortSignal` through user, playback-record, and sync-log reads. Opening another detail view or closing a dialog must abort the previous request, and an aborted response must never replace the newly selected user's data. Keep record/log dialogs bounded to `dvh` with Firefox-compatible scrolling, and wrap per-user actions on narrow viewports.
 - The admin invite forest may contain thousands of rows. Keep the O(n) map/descendant calculation, avoid per-node array copies while traversing, and mount the table in bounded 300-row batches with an explicit load-more control. The table itself must own a bounded Firefox scroll region. Batch and cascade mutations must be mutually exclusive and disable duplicate controls until the request and refresh finish.
 - The admin database page must pass an `AbortSignal` to status and backup-list reads, cancel superseded reloads and ignore abort errors after unmount. Long backup lists and database preview dialogs must use bounded `dvh` Firefox scroll regions; do not let backup history expand the whole page. The separate admin migration page must never retain the complete archive or migration password in browser state: the export password travels only in a POST body, the download response is `no-store`, and import always re-uploads the archive rather than keeping it client-side.
 - The admin scheduler list has one shared abortable read path for manual refresh and visible running-job polling; a new read cancels the previous one. Running-job polling is visibility-aware and uses a 3-second interval; this is the only status-refresh mechanism — do not add SSE. Scheduler last-run/history dialogs must cancel stale job reads, ignore abort toasts, and use bounded `dvh` Firefox scroll regions for log text. Manual run parameters must be bounded before submission, schedule edits must preserve the backend's manual-only job boundary, and run history stays bounded and no-store.
@@ -230,7 +222,7 @@ Use this index before broad search. Line numbers drift, so search by function na
 - Admin device/IP tables, media-request queues, ticket conversations and attachment strips, registration-code usage dialogs, email tables, announcement previews, and runtime-log streams must use bounded Firefox scroll regions with contained overscroll. Flex conversation panes need `min-h-0` so internal scrolling works at narrow viewport ratios; long tables keep sticky headers and horizontal overflow inside their own region.
 - The V2 user ticket page must use `/api/v2/tickets` as a bounded `items`/`pagination` summary resource and load `/api/v2/tickets/:ticket_id` only for the selected conversation. Do not restore full reply bodies, ticket content, or attachment URLs to the user list response, and keep the selected conversation in a bounded `dvh` dialog with abortable detail reads. V2 user attachment URLs must stay under the protected `/api/v2/tickets/:ticket_id/attachments/:filename` resource.
 - Admin user-list filter changes must reset to page 1 without issuing a stale-page request; page-size changes must clear the cross-page selection scope. In the virtual `emby` selection scope, current-page select-all counts only rows with an Emby binding.
-- Feature switches must gate the page, not just the navigation entry. `filterNavItems` hides sidebar items whose `features` flag is off (`media_request`, `signin`, `invite`, `play_rank`/`play_rank_user`, `bangumi_sync`+`bangumi_manage`, `ticket_system`, `developer_mode`), but a hidden link is not access control: users still arrive through bookmarks, history, or a typed URL. Every user-facing page behind a switch must also render `FeatureDisabledNotice` (via `useFeatureEnabled`) before its first data read, so a disabled feature shows one clear conclusion instead of a page of 403s and empty lists. Keep the page's flag semantics identical to the sidebar's — Bangumi hides only when both `bangumi_sync` and `bangumi_manage` are off.
+- Feature switches must gate the page, not just the navigation entry. `filterNavItems` hides sidebar items whose `features` flag is off (`media_request`, `signin`, `invite`, `play_rank`/`play_rank_user`, `ticket_system`, `developer_mode`), but a hidden link is not access control: users still arrive through bookmarks, history, or a typed URL. Every user-facing page behind a switch must also render `FeatureDisabledNotice` (via `useFeatureEnabled`) before its first data read, so a disabled feature shows one clear conclusion instead of a page of 403s and empty lists.
 - The gate wrapper must be the exported component and the body its inner component (`export default function X() { if (!enabled) return <FeatureDisabledNotice/>; return <XContent/>; }`). Do not put the early return after the page's own hooks — that still fires the disabled feature's requests on every visit.
 - On the admin ticket detail page, status / priority / type save **immediately** through a single-field patch (`patchTicket`), with no local draft. Only the internal `admin_note` keeps a draft plus an explicit save button: it is long text, and autosaving every keystroke is worse than one deliberate click. Never reintroduce a shared "save metadata" button over status drafts — replying auto-transitions `open → in_progress`, and a stale draft then silently reverted it back to `open`.
 - The admin ticket detail page must keep the two text surfaces visually unmistakable: the left reply box is labelled "visible to the user", the right internal note is labelled "admins only" with its own muted background and a save button. Confusing them sends internal notes to users, or replies nowhere.
@@ -243,7 +235,7 @@ Use this index before broad search. Line numbers drift, so search by function na
 - Reuse `ResolveWithinRoot`, upload filename allowlists, `validateOutboundBaseURL`, and shared HTTP clients.
 - Session tokens are bearer credentials. Creating a session must never remap an existing token to another UID; token collisions are retried, and frontend current-user responses must be treated as session-scoped, no-store data.
 - User password-security preferences are backend-enforced. System password changes always verify the current Web password; optional email-code gates for system/Emby password changes and the optional current-Web-password gate for Emby password changes must be enforced in handlers. Emby self-service password changes use one personal proof method at a time: enabling the current Web-password proof disables the personal Emby email-code proof, and legacy records with both enabled give precedence to the Web password. A global mandatory email-verification policy remains authoritative and may still require the email proof. Disabling personal email-code protection is allowed without an email code only for the currently authenticated administrator; ordinary users must provide the matching email proof. Disabling the Web-password protection still requires the current Web password. Security preference updates must accept only JSON boolean values; frontend validation is UX only and must not be the security boundary.
-- `/users/me` user preference toggles must accept only JSON boolean values for boolean fields such as Bangumi modes, login/ticket notifications, and password-security preferences. Do not rely on frontend switches or string coercion for these fields.
+- `/users/me` user preference toggles must accept only JSON boolean values for boolean fields such as login/ticket notifications and password-security preferences. Do not rely on frontend switches or string coercion for these fields.
 - Public OpenAPI output must expose only public routes. Full route inventory belongs behind admin auth at `/system/admin/apis`.
 - API Key `permissions` are enforced per `/apikey/*` route. Account reads require `account:read`, account mutations (including renewal and card use) require `account:write`, Emby status requires `emby:read`, and session kicks require `emby:write`. Missing scopes return `API_KEY_PERMISSION_DENIED`; do not reduce permissions to display-only metadata again.
 - CORS behavior: an empty `cors_origins` list reflects any valid `http`/`https` Origin to reduce self-hosting misconfiguration pain; a non-empty list restricts cross-origin requests to those entries; `*` is accepted as the same relaxed mode. `corsOriginMatchesHost` must continue to allow an Origin that matches the current request host as `scheme://host[:port]`. There is no hidden `cors_allow_any_origin` bypass.
@@ -256,8 +248,6 @@ Use this index before broad search. Line numbers drift, so search by function na
 | `SigninEnabled` | `handleSignin` and `handleSigninRenew` reject disabled use. |
 | `MediaRequestEnabled` | Media request creation and user request listing reject disabled use. |
 | `emailConfigured()` | Email send, verify, admin email test, and email password reset reject disabled use. |
-| `BangumiEnabled` | Webhook, sync status/trigger/history/clear, profile sync mode/token updates, and admin sync-user reject disabled use. |
-| `BangumiManageEnabled` | Profile manage mode updates, collection reads, and collection writes reject disabled use. |
 | `RegisterEnabled` | Registration rejects disabled use. |
 | `telegramAvailable()` | Telegram bind-code handlers reject missing Bot configuration with a clear code. |
 
@@ -361,16 +351,9 @@ Use this index before broad search. Line numbers drift, so search by function na
 - Invite-forest reads must use the Store's UID-scoped forest snapshot. Do not call
   `ListUsers()` or `ListAllInviteCodes()` just to build the admin tree; the snapshot
   copies relation endpoints and, when enabled, invite-code owners under one read lock.
-- Admin Bangumi user listing must collect matching UIDs first and hydrate only the
-  requested page. Keep its UID-ascending order and per-page sync statistics, but do
-  not materialize the full user slice for a paginated response.
 - Admin invite maintenance supports both single-user and batch detach. `POST /admin/invite/users/detach-batch` accepts explicit UID lists and may delete remote Emby accounts with `delete_emby=true`; `only_emby_disabled=true` is valid only with deletion enabled and must be enforced against the latest backend `EmbyDisabled` state so enabled Emby accounts are skipped. Keep maintenance available when the invite system is disabled because it is historical maintenance, not new invite flow.
 - Admin invite quick maintenance lives at `POST /admin/invite/quick-maintenance`. It requires `INVITE_QUICK_MAINTENANCE`, supports `scope=selected|subtree|all`, may detach relations, accepts `renew_days=-1` for permanent expiry, and must protect admin accounts from renewal changes. Web-disabled targets may still be detached but must never be renewed or reactivated; report them through `renew_skipped_disabled`. Keep the endpoint available when the invite system is disabled.
-- Bangumi subject cache is global by subject ID; collection cache is per user and type. `UpsertBangumiCollectionCache` owns splitting full API entries.
-- Bangumi covers are cached under `uploads/bangumi/{BGMID}.{ext}` with positive numeric IDs and path/host/MIME/size validation.
-- Bangumi watched type `2` marks the full series watched and ignores frontend `ep_status`; partial progress belongs to type `3`.
-- Emby ActivityLog sync is independent from Bangumi webhook playback records. Pair `playback.start` / `playback.stop` by user and item when possible; do not fabricate duration for unmatched events.
-- When syncing Emby ActivityLog playback events, persist paired playback results into `store.PlaybackRecords` with the existing idempotent `(uid, item_id, played_at)` behavior. Playback stats UI/API/export routes have been removed; keep ActivityLog storage because Bangumi sync and audit/history still use the records.
+- When syncing Emby ActivityLog playback events, persist paired playback results into `store.PlaybackRecords` with the existing idempotent `(uid, item_id, played_at)` behavior. Playback stats UI/API/export routes have been removed; keep ActivityLog storage because playback ranking and audit/history still use the records.
 - Pending Emby entitlement is completed by either `POST /users/me/emby/register` (create remote Emby user) or `POST /users/me/emby/bind` (bind an existing remote Emby user). Both paths must clear `PendingEmby`, clear `PendingEmbyDays`, preserve/write `emby_grant_locked` provenance, and apply the entitlement days to `ExpiredAt`.
 - Self-service renewal benefits require an existing local Emby binding. Signin-point renewal and every `type=2` RegCode path must reject users with an empty `EmbyID` or pending-only entitlement, and the Store mutation must recheck this under the same lock before points or codes are consumed. Registration, whitelist, and invite codes remain allowed to grant pending Emby entitlement. Explicit admin renew/batch-maintenance operations are administrator overrides and do not inherit this restriction.
 - Invite renewal-code creation must require the target child to have an existing Emby binding; never mint a `type=2` code for a pending-only or Web-only child.
@@ -414,14 +397,12 @@ Admin user listing `/admin/users` and `filteredBatchUserUIDs` must interpret fil
 - Bulk generation should keep using `UpsertRegCodes`; do not reintroduce slow one-by-one insert loops. `UpsertRegCodes` is create-only: duplicate codes inside the same batch or codes already present in the latest persisted state must reject the whole batch with `ErrConflict`, never overwrite an existing RegCode.
 - RegCode admin list/detail/user-history/check and state-changing prechecks must refresh the persisted single-state document before reading, so PostgreSQL-backed state and multi-process maintenance do not serve stale deleted or edited codes. WebUI RegCode reads must bypass the short read cache and in-flight GET dedupe.
 
-## Auth Background Rules
+## Auth Background & Icon Rules
 
-- Upload route: `POST /admin/config/upload-auth-background`.
-- Public route: `GET /system/auth-background`.
-- Config key: `Global.auth_background_url`.
-- Env override: `TWILIGHT_AUTH_BACKGROUND_URL`.
-- The uploaded filename is fixed as `background.<ext>`.
-- V2 system info must include the public `auth_background_url`: normalize the built-in and legacy V1 background paths to `/api/v2/system/auth-background`; do not expose filesystem paths or URL credentials. `AuthLayout` adds the configured API origin once, without duplicating the version prefix. External image origins still require the explicit CSP image allowlist.
+- The login/register page background and site icon are **build-time frontend environment variables only**; there is no backend config key, upload route, or public resource route for them.
+- Background: `NEXT_PUBLIC_AUTH_BACKGROUND_URL` (https absolute URL or same-site `/`-relative path; empty = default gradient).
+- Auth page icon: `NEXT_PUBLIC_AUTH_ICON_URL`; browser tab icon: `NEXT_PUBLIC_SITE_ICON`.
+- `AuthLayout` must not fetch `/system/info` for background or icon; it may still fetch it for feature flags. External image origins still require the explicit CSP image allowlist.
 
 ## Ticket Rules
 
@@ -466,42 +447,11 @@ Admin user listing `/admin/users` and `filteredBatchUserUIDs` must interpret fil
 - Keep `maxSigninRecords = 730` unless there is a deliberate retention-policy change.
 - `handleSigninHistory` should keep a bounded return size.
 
-## Bangumi Rules
+## Bangumi Media Search (Kept)
 
-- `bangumi_watch_handlers.go` owns the authenticated current-user record list and confirm/ignore/retry operations; never accept another user's UID from the client.
-- `User.BangumiWatch` stores completion evidence under the media key and checkpoints under `accountID:mediaKey`. Replace the map on mutation; published maps are immutable. Preserve historical checkpoints on token changes and log clearing.
-- Verify the personal token's account identity before outbound sync. `sync_bangumi_watching` runs every 900 seconds, bounds each user to 25 attempts / 60 seconds, and shares a PostgreSQL advisory lock with manual sync and collection edits.
-- Automatic sync requires completion evidence or explicit user confirmation, unique exact normalized matching, and a season mapping for later seasons. Mark only the observed episode, preserving existing collection metadata and completed status. Full-series progress rules below apply to explicit collection edits.
-- Honor `BangumiSync.auto_add_collection`, `private_collection`, `block_keywords`, and `min_progress_percent`. Missing position is not full runtime; old activity duration alone is not completion evidence.
-- User Bangumi pages must use abortable no-store reads, preserve drafts on failed writes, check partial sync failures, and translate labels in all catalogs. Collection edits support bounded comment/tags/private fields.
-
-- `BangumiSubjectCache` is global and keyed by Bangumi `subject_id` / BGMID.
-- `BangumiCollectionCache` is per `uid:type` and stores only user-state fields; subjects are hydrated on read.
-- `UpsertBangumiCollectionCache` owns the split between subject payload and user collection state.
-- Old state with embedded subjects is migrated by store ensure logic; do not add a second split path in handlers.
-- Collection cache TTL is controlled by `bangumiCollectionCacheTTLSeconds`.
-- `refresh_bangumi_collections` refreshes want/watched/watching caches for users with manage mode and tokens.
-- Do not delete global subject cache when one user token changes or one user collection invalidates.
-- `GET /bangumi/collections?refresh=1` bypasses user collection cache. If Bangumi fails, old cache fallback is allowed only when it covers the requested range.
-
-## Bangumi Cover Rules
-
-- Covers are cached under `uploads/bangumi/{BGMID}.{ext}`.
-- BGMID must pass positive numeric validation before it is used in a filename.
-- Public cover URL for V2 pages: `GET /api/v2/bangumi/covers/:subject_id`; V1 remains as a compatibility URL.
-- Handler serves the local file first and may redirect to a safe Bangumi CDN URL as fallback.
-- Safe image URLs must use HTTPS and a Bangumi/BGM host suffix.
-- Downloads must validate response size, content type, detected MIME, extension, path root, and symlink safety.
-- Use atomic writes for downloaded images.
-- `downloadBangumiCover` must short-circuit on `bangumiCoverCachedOnDisk` before issuing the outbound request, so a cached cover never triggers a network fetch that is discarded at the write step.
-- Batch backfill (`downloadBangumiCoversForEntries`) must dedupe by subject ID and bound concurrency with `bangumiCoverDownloadConcurrency`. Do not reintroduce a per-entry `for ... { go downloadBangumiCover }` that bursts one goroutine and one outbound request per collection item.
-
-## Bangumi Watched-State Rules
-
-- Collection type `2` means watched/completed.
-- For type `2`, backend must query total main-episode count and mark the full range watched.
-- Frontend should not send `ep_status` when the edit type is watched.
-- Partial progress belongs to type `3` (watching).
+- All Bangumi sync, manage, collections, watch records, webhooks, cover cache, and per-user BGM token features have been removed from backend and frontend. Do not reintroduce them.
+- Only the Bangumi **media search / detail** path used by the media-request (求片) feature remains: `bangumi_client.go` (`searchBangumi`, `getBangumi`, `bangumiToMedia`, `bangumiInfobox`, `firstBangumiInfo`, `bangumiTypeName`, `bangumiEndpoint`, `bangumiSearchHeaders`, `isBangumiImageHost`, the search/subject `ttlCache`), the `Global.bangumi_api_url` config key, the `/media/search/bangumi` and `/media/bangumi/:bgm_id` routes, and the Bangumi poster-host validation in `media_request_info.go`.
+- Do not add per-user Bangumi tokens, sync jobs, collection caches, cover download, or webhook handling back. Bangumi is a read-only search source for media requests.
 
 ## Emby Activity Log Rules
 
@@ -509,7 +459,7 @@ Admin user listing `/admin/users` and `filteredBatchUserUIDs` must interpret fil
 - `GET /api/v1/admin/emby/activity-logs` is admin-only, returns local logs by default, supports manual Emby sync with `refresh=1`, and accepts `since_hours`.
 - The playback stats page, playback stats API routes, feature gate, and config key have been removed. Do not reintroduce `/stats/playback`, `/emby/playback-stats`, `/admin/emby/playback-stats*`, or `[Emby].emby_playback_stats_enabled`.
 - `total_duration` for persisted records is computed from paired start/stop events, capped at 12 hours per playback; unmatched events must not fabricate duration.
-- Emby ActivityLog sync must write paired playback records to `PlaybackRecords`; Bangumi sync and retention checks should consume those persisted records.
+- Emby ActivityLog sync must write paired playback records to `PlaybackRecords`; playback ranking and retention checks should consume those persisted records.
 - Emby ActivityLog playback pairing must resolve only users whose Emby ID, Emby
   username, or Web username appears in the current event batch. Do not rebuild a
   full user map for a small activity batch; keep the existing UID-order collision
@@ -681,7 +631,6 @@ The product frontend is `webui/` and it calls `/api/v2/*` by default. `/api/v1/*
 - The admin Emby page is manual-refresh only and uses `/api/v2/admin/emby/*`: account reads use bounded server pagination/filtering, and device/IP audit and ActivityLog reads are separate tab loads. ActivityLog synchronization uses `POST /api/v2/admin/emby/activity-logs/sync`; do not use a state-changing GET. Keep Twilight self-devices excluded, offline device aggregation stable, Emby connectivity probes backend-originated, and diagnostics generic in response envelopes. Broadcast, standalone-account creation, forced password reset, and binding maintenance remain admin-only and audited; generated passwords may appear only in the current response, never in URLs or persistent browser state.
 - The user announcement view uses the private no-store `/api/v2/announcements` resource for visible and force-read announcements; acknowledgements use `/api/v2/announcements/ack` and must be deduplicated. Both must reuse the shared announcement handlers so visibility, ownership and persistence cannot diverge from V1 compatibility; announcement content remains escaped text unless a reviewed safe renderer is explicitly introduced.
 - The score page uses one private no-store `/api/v2/signin/summary` read for signin rules, balance, renewal state, and bounded history. Signin, manual renewal, and the auto-renewal preference use `/api/v2/signin`, `/api/v2/signin/renew`, and `/api/v2/signin/preferences`; the handlers must remain thin adapters over the shared Go rules. Manual renewal and automatic-renewal eligibility are separate concepts; both are finally enforced by the existing Go handler and Store transaction.
-- The Bangumi pages use private no-store `/api/v2/bangumi/*`. The summary read returns local sync state, public Bangumi account fields, five bounded collection previews, and recent activity; the handler may read the five upstream collection types concurrently but must return independent partial results and never serialize a user Token. Collection pages use server pagination. State updates, collection edits, sync, history clearing, token replacement, and mode toggles keep the existing Go feature gates. Do not move Bangumi tokens into browser state or let one failed collection request discard successful categories.
 - Authenticated client reads must send the session cookie as a same-origin credential and use `no-store` for identity data; they must return summaries rather than full histories or attachments. `/api/v1/*` must stay reachable only through the explicit compatibility switch (`NEXT_PUBLIC_USE_V1_COMPAT=true`) or the API-key surface.
 - The Next.js rewrite proxy (`webui/next.config.mjs`) may forward only `/api/*` and must preserve the upstream status; it must never become a second authorization layer. It must reject raw or percent-encoded `.` / `..` path segments, backslashes, malformed path encoding, and fragments before constructing the backend URL, and normalization must never move a forwarded request outside `/api/`.
 
@@ -711,7 +660,7 @@ Because every package shares one test database and resets it per test, run the D
 
 DB-backed tests that open a `Store` must register `t.Cleanup(func() { _ = st.Close() })` (or close it explicitly). The PostgreSQL pool keeps idle connections alive; a long package run that leaks one pool per test eventually fails with `SQLSTATE 53300` even when the product code is healthy.
 
-If the local PostgreSQL does **not** have a `twilight` role / `twilight` database, also set `TWILIGHT_DATABASE_URL` to a reachable DSN. Without it, the ~11 api tests that save `config.toml` and hot-reload it (`TestAdminServerIconUploadUpdatesConfig`, `TestConfigTOMLGetMasksSecretsAndPUTPreserves`, `TestTicketTypeAddPersistsToConfigFile`, setup flow tests, …) fail with `CONFIG_SAVE_FAILED` / `PostgreSQL login rejected for user "twilight"` — the reloaded config falls back to the built-in `twilight@127.0.0.1/twilight` defaults and tries to open a real pool. That is an environment gap, not a regression: those same tests pass once the URL points at a live database.
+If the local PostgreSQL does **not** have a `twilight` role / `twilight` database, also set `TWILIGHT_DATABASE_URL` to a reachable DSN. Without it, the ~11 api tests that save `config.toml` and hot-reload it (`TestConfigTOMLGetMasksSecretsAndPUTPreserves`, `TestTicketTypeAddPersistsToConfigFile`, setup flow tests, …) fail with `CONFIG_SAVE_FAILED` / `PostgreSQL login rejected for user "twilight"` — the reloaded config falls back to the built-in `twilight@127.0.0.1/twilight` defaults and tries to open a real pool. That is an environment gap, not a regression: those same tests pass once the URL points at a live database.
 
 Example (PowerShell):
 

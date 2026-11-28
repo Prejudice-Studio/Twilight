@@ -22,9 +22,6 @@ var migrationResourceRoots = []struct {
 	{source: "avatar", target: "avatars"},
 	{source: "background", target: "backgrounds"},
 	{source: "tickets", target: "tickets"},
-	{source: "server-icon", target: "server-icon"},
-	{source: "auth-background", target: "auth-background"},
-	{source: "bangumi", target: "bangumi"},
 }
 
 // collectMigrationResources reads only the approved UploadDir namespaces and

@@ -77,11 +77,6 @@ export type ErrCode =
   | "EMBY_CAPACITY_REACHED"
   | "EMBY_MISSING_CREDENTIALS"
   | "EMBY_INPUT_TOO_LONG"
-  // === Bangumi ===
-  | "BANGUMI_SYNC_DISABLED"
-  | "BANGUMI_MANAGE_DISABLED"
-  | "BANGUMI_TOKEN_TOO_LONG"
-  | "BANGUMI_TOKEN_MISSING"
   // === 调度器 ===
   | "SCHEDULER_JOB_NOT_FOUND"
   | "SCHEDULER_JOB_RUNNING"
@@ -376,11 +371,6 @@ export const ErrCodes = {
   EmbyCapacityReached: "EMBY_CAPACITY_REACHED",
   EmbyMissingCreds: "EMBY_MISSING_CREDENTIALS",
   EmbyInputTooLong: "EMBY_INPUT_TOO_LONG",
-  // Bangumi
-  BangumiSyncDisabled: "BANGUMI_SYNC_DISABLED",
-  BangumiManageDisabled: "BANGUMI_MANAGE_DISABLED",
-  BangumiTokenTooLong: "BANGUMI_TOKEN_TOO_LONG",
-  BangumiTokenMissing: "BANGUMI_TOKEN_MISSING",
   // 调度器
   SchedulerJobNotFound: "SCHEDULER_JOB_NOT_FOUND",
   SchedulerJobRunning: "SCHEDULER_JOB_RUNNING",

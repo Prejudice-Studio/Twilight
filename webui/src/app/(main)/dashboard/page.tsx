@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -87,6 +87,9 @@ export default function DashboardPage() {
   const [embyInfo, setEmbyInfo] = useState<EmbyInfo | null>(null);
   const [embyStats, setEmbyStats] = useState<any>(null);
   const [embyViewers, setEmbyViewers] = useState(0);
+  // 主加载已从 /emby/status 的 active_sessions 填充过在线人数时记下时间，
+  // 避免首屏再发一次内容相同的 /system/emby-viewers。
+  const viewersSeededAtRef = useRef(0);
   const [embyStatsRefreshing, setEmbyStatsRefreshing] = useState(false);
   const [myRequests, setMyRequests] = useState<MediaRequest[]>([]);
   const [lineSlots, setLineSlots] = useState<LineSlot[]>([]);
@@ -199,6 +202,7 @@ export default function DashboardPage() {
     if (embySettled.status === "fulfilled" && embySettled.value.success && embySettled.value.data) {
       setEmbyInfo(embySettled.value.data);
       setEmbyViewers(embySettled.value.data.active_sessions ?? 0);
+      viewersSeededAtRef.current = Date.now();
       const ed = embySettled.value.data;
       if (ed.movie_count !== undefined || ed.series_count !== undefined || ed.episode_count !== undefined) {
         setEmbyStats({ enabled: true, configured: true, movie_count: ed.movie_count ?? 0, series_count: ed.series_count ?? 0, episode_count: ed.episode_count ?? 0 });
@@ -273,6 +277,9 @@ export default function DashboardPage() {
       return;
     }
     if (isLoading) return;
+    // 主加载刚从 /emby/status 填过在线人数时，不再额外发一次冗余请求；
+    // 后续仍由 useVisiblePolling 按 60s 刷新。
+    if (Date.now() - viewersSeededAtRef.current < 15000) return;
     const controller = new AbortController();
     void loadEmbyViewers(controller.signal);
     return () => controller.abort();
@@ -1314,13 +1321,13 @@ export default function DashboardPage() {
           </DialogHeader>
 
           <div className="rounded-lg border-2 border-red-500/50 bg-red-500/5 p-4 text-xs font-semibold leading-relaxed text-red-500 space-y-2">
-            <p className="text-sm font-black uppercase tracking-wider text-red-600 dark:text-red-400">
-              ⚠️ 免责声明与最高安全警告 / DISCLAIMER & WARNING
+            <p className="text-sm font-semibold text-red-600 dark:text-red-400">
+              开发者模式说明
             </p>
-            <p className="font-extrabold text-xs">
+            <p className="text-xs font-medium">
               {systemInfo?.features?.developer_mode
-                ? "警告：关闭开发者模式后，全站所有「js:」前缀的自定义指令脚本、辅助 sandbox 运行、inline callback 等 JS 交互都会立即被服务端全面阻断。由此带来的线上交互故障需要管理员自行检查，关闭操作产生的最终后果由系统管理员承担。"
-                : "重要声明：启用开发者模式（自定义 JS 沙箱）允许管理员部署和预览动态脚本。在此期间的所有代码编写、脚本执行以及与 Telegram 交互所产生的一切权限穿透、配置使用、异常流、运行行为与数据变动等，以及导致的一切安全防线穿透或数据风险，均由系统管理员自愿承担全部技术和法律风险与最终后果！"}
+                ? "关闭开发者模式后，「js:」前缀的自定义指令脚本、sandbox 运行与 inline callback 等 JS 交互会被服务端停止。相关线上交互需由管理员自行检查。"
+                : "启用开发者模式后，管理员可部署和预览自定义 JS 脚本；脚本执行结果与由此产生的风险由管理员自行承担。"}
             </p>
           </div>
 
@@ -1351,7 +1358,7 @@ export default function DashboardPage() {
               disabled={activatingDeveloper}
             >
               {activatingDeveloper && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {systemInfo?.features?.developer_mode ? "立即关闭 (Deactivate)" : "立即启用 (Activate)"}
+              {systemInfo?.features?.developer_mode ? "关闭 (Deactivate)" : "启用 (Activate)"}
             </Button>
           </DialogFooter>
         </DialogContent>

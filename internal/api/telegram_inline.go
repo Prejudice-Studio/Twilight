@@ -885,12 +885,6 @@ func (a *App) telegramGroupUserPanelPlaceholders(ctx context.Context, chatID int
 	if embyUsername == "" {
 		embyUsername = "-"
 	}
-	bgmSyncStatus := "未启用"
-	if u.BGMMode && u.BGMToken == "" {
-		bgmSyncStatus = "缺少个人 Token"
-	} else if u.BGMMode {
-		bgmSyncStatus = "可同步"
-	}
 	// 修复：面板发在群里，所有群成员可见；{email} 只给遮罩后的邮箱，
 	// {registration_code} 只给卡码前缀（多次使用码可能仍有效，不能完整外泄）。
 	email := maskEmail(strings.TrimSpace(u.Email))
@@ -936,9 +930,6 @@ func (a *App) telegramGroupUserPanelPlaceholders(ctx context.Context, chatID int
 		"emby_remote_role":     remote.Role,
 		"emby_remote_hidden":   remote.Hidden,
 		"emby_last_activity":   remote.LastActivity,
-		"bgm_mode":             telegramEnabledLabel(u.BGMMode),
-		"bgm_token_status":     telegramConfiguredLabel(u.BGMToken != ""),
-		"bgm_sync_status":      bgmSyncStatus,
 		"api_key_status":       telegramEnabledLabel(u.LegacyAPIKeyStatus),
 		"panel_ttl":            "1 分钟",
 		"panel_ttl_seconds":    strconv.Itoa(int(telegramPanelTTL.Seconds())),

@@ -96,9 +96,6 @@ func (a *App) handleMigrationStatus(w http.ResponseWriter, r *http.Request, _ Pa
 			"resources/avatars/",
 			"resources/backgrounds/",
 			"resources/tickets/",
-			"resources/server-icon/",
-			"resources/auth-background/",
-			"resources/bangumi/",
 		},
 	})
 }
@@ -401,8 +398,6 @@ func migrationResourcePathParts(logical string) (string, string, error) {
 		{"resources/avatars/", "avatar"},
 		{"resources/backgrounds/", "background"},
 		{"resources/tickets/", "tickets"},
-		{"resources/server-icon/", "server-icon"},
-		{"resources/auth-background/", "auth-background"},
 		{"resources/bangumi/", "bangumi"},
 	} {
 		if strings.HasPrefix(logical, prefix.prefix) {
@@ -417,22 +412,18 @@ func migrationResourcePathParts(logical string) (string, string, error) {
 }
 
 var (
-	migrationAuthBackgroundNamePattern = regexp.MustCompile(`^background\.(jpg|png|gif|webp|bmp)$`)
-	migrationBangumiCoverNamePattern   = regexp.MustCompile(`^[0-9]+\.(jpg|png|gif|webp|bmp)$`)
-	migrationTicketImageNamePattern    = regexp.MustCompile(`^[0-9]+/[a-f0-9]{16}\.(jpg|png|gif|webp|bmp)$`)
+	migrationBangumiCoverNamePattern = regexp.MustCompile(`^[0-9]+\.(jpg|png|gif|webp|bmp)$`)
+	migrationTicketImageNamePattern  = regexp.MustCompile(`^[0-9]+/[a-f0-9]{16}\.(jpg|png|gif|webp|bmp)$`)
 )
 
 // migrationResourceNameAllowed 按命名空间校验导入资源的相对路径：
-//   - avatar / background / server-icon：随机 16 hex + 图片扩展名（uploadFilenamePattern）；
-//   - auth-background：background.<图片扩展名>，或旧版随机 hex 文件名；
+//   - avatar / background：随机 16 hex + 图片扩展名（uploadFilenamePattern）；
 //   - tickets：<工单 ID>/<随机 16 hex>.<图片扩展名>；
 //   - bangumi：<条目 ID>.<图片扩展名>。
 func migrationResourceNameAllowed(source, relative string) bool {
 	switch source {
-	case "avatar", "background", "server-icon":
+	case "avatar", "background":
 		return uploadFilenamePattern.MatchString(relative)
-	case "auth-background":
-		return migrationAuthBackgroundNamePattern.MatchString(relative) || uploadFilenamePattern.MatchString(relative)
 	case "tickets":
 		return migrationTicketImageNamePattern.MatchString(relative)
 	case "bangumi":
@@ -457,7 +448,7 @@ func (a *App) planMigrationResources(archive migration.Archive) (migrationResour
 			return plan, err
 		}
 		// 资源文件名必须符合本系统各命名空间真实会产生的格式，否则不写盘：
-		// 例如 auth-background 目录下的 zzz.html 会被公开背景端点当成背景回传。
+		// 例如不合规的扩展名/目录穿越文件名一律不写盘。
 		if !migrationResourceNameAllowed(sourceDir, relative) {
 			plan.Skipped = append(plan.Skipped, manifestFile.Path)
 			continue

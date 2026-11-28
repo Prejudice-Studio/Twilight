@@ -499,7 +499,7 @@ export default function AdminTelegramCommandsPage() {
                 </div>
                 <p className="font-medium text-muted-foreground mt-3">{t("adminTelegramCommands.placeholderCategoryUser")}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {["{web_status}", "{expire_status}", "{emby_status}", "{emby_enabled_status}", "{role}", "{register_time}", "{registration_source}", "{bgm_sync_status}"].map((item) => (
+                  {["{web_status}", "{expire_status}", "{emby_status}", "{emby_enabled_status}", "{role}", "{register_time}", "{registration_source}"].map((item) => (
                     <button
                       key={item}
                       type="button"

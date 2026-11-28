@@ -129,7 +129,11 @@ type App struct {
 	embySessionsMu             sync.Mutex
 	embySessionsUntil          time.Time
 	embySessionsCache          []map[string]any
-	migrationMu                sync.Mutex
+	// embyLibraryCountsState 缓存 Emby /Items/Counts 的短 TTL 结果，合并仪表盘/设置页对同一次库统计的多次读取。
+	embyLibraryCountsState embyLibraryCountsCache
+	// embyHealthState 缓存 Emby /System/Info 探活的短 TTL 结果，合并仪表盘 /emby/status 与健康探活的重复读取。
+	embyHealthState embyHealthCache
+	migrationMu     sync.Mutex
 	// schedulerLocks: jobID -> *schedulerProcessRun。BATCH_07 之前在 package 级
 	// 声明 (`var schedulerProcessLocks sync.Map`)，单进程 prod 不显问题，但
 	// 测试 setup 反复 New() 出多个 App 时这张表共享 → 一个 case cancel 的 job
@@ -1106,13 +1110,12 @@ func (a *App) authenticateUser(r *http.Request) (*principal, bool) {
 	if !ok {
 		return nil, false
 	}
-	// Active 兜底：用户被 ban / scheduler 自动失活 / 用户主动注销后，stale token
-	// 必须立即被拒。redis 缓存的 sessionRecord 不含 active 字段，所以不能依赖
-	// 缓存层做这件事；store.User 才是 active 的唯一真相源。
-	// 与 authenticateAPIKey:495 的 `!u.Active` 检查口径一致。
-	if !u.Active {
-		return nil, false
-	}
+	// 这里刻意不因 !u.Active 直接返回 false：把 principal 交回 authenticate，
+	// 由它区分「到期」(ACCOUNT_EXPIRED) 与「被禁用」(ACCOUNT_DISABLED)。
+	// 若在此处吞掉，authenticate 的 !p.User.Active 分支永远不可达，管理员手动
+	// 禁用但未吊销会话的用户只会拿到通用 401，前端无法给出「申诉」引导。
+	// 到期/封禁的最终拒绝仍在 authenticate 内完成；runtimeLogStreamStillAuthorized
+	// 也自行校验 p.User.Active，故此改动不影响 SSE 复验。
 	return &principal{User: u, Token: token, FromCookie: fromCookie, Session: record}, true
 }
 
@@ -1461,7 +1464,9 @@ func normalizeCORSOrigin(raw string) string {
 // 会话 cookie 与其它需要跟随部署拓扑的 cookie 共用同一口径。
 func (a *App) cookieDomain() string {
 	domain := strings.TrimSpace(a.cfg().CookieDomain)
-	if domain != "" && (strings.Count(domain, ".") < 1 || !strings.Contains(domain, ".")) {
+	// 单标签主机名（localhost / docker 网络名）上的 Domain 属性无效，
+	// 退化为 host-only cookie；写入与清除必须使用同一个规范化结果。
+	if domain != "" && !strings.Contains(domain, ".") {
 		return ""
 	}
 	return domain
@@ -1477,7 +1482,7 @@ func (a *App) setSessionCookie(w http.ResponseWriter, token string, expires time
 		MaxAge:   int(time.Until(expires).Seconds()),
 		HttpOnly: true,
 		Secure:   a.cfg().CookieSecure,
-		SameSite: sameSite(a.cfg().CookieSameSite),
+		SameSite: a.cookieSameSite(),
 	}
 	http.SetCookie(w, cookie)
 }
@@ -1488,7 +1493,7 @@ func (a *App) clearSessionCookie(w http.ResponseWriter) {
 	// 留下幽灵 cookie 的概率极高——这正是双子域部署里常见的"登出后再访
 	// 问还是登录态"现象。
 	cfg := a.cfg()
-	http.SetCookie(w, &http.Cookie{Name: cfg.SessionCookie, Path: "/", Domain: cfg.CookieDomain, MaxAge: -1, Expires: time.Unix(0, 0), HttpOnly: true, Secure: cfg.CookieSecure, SameSite: sameSite(cfg.CookieSameSite)})
+	http.SetCookie(w, &http.Cookie{Name: cfg.SessionCookie, Path: "/", Domain: a.cookieDomain(), MaxAge: -1, Expires: time.Unix(0, 0), HttpOnly: true, Secure: cfg.CookieSecure, SameSite: a.cookieSameSite()})
 	// V1 兼容性：CSRF 保护已禁用
 	// 同时清除 CSRF token cookie
 	// http.SetCookie(w, &http.Cookie{Name: "twilight_csrf", Path: "/", Domain: cfg.CookieDomain, MaxAge: -1, Expires: time.Unix(0, 0), HttpOnly: false, Secure: cfg.CookieSecure, SameSite: http.SameSiteLaxMode})
@@ -1506,6 +1511,17 @@ func (a *App) issueSessionCookies(w http.ResponseWriter, sessionToken string, ex
 	// 	return
 	// }
 	// a.issueCSRFCookie(w, csrfToken, expires)
+}
+
+// cookieSameSite 返回实际下发的 SameSite。SameSite=None 必须搭配 Secure，
+// 否则现代浏览器会直接拒收该 cookie（表现为登录成功却仍处于未登录态）。
+// 缺少 Secure 时降级为 Lax：只会更严格，不会放宽跨站能力。
+func (a *App) cookieSameSite() http.SameSite {
+	cfg := a.cfg()
+	if strings.EqualFold(strings.TrimSpace(cfg.CookieSameSite), "none") && !cfg.CookieSecure {
+		return http.SameSiteLaxMode
+	}
+	return sameSite(cfg.CookieSameSite)
 }
 
 func sameSite(value string) http.SameSite {
@@ -1858,10 +1874,6 @@ func publicUserAt(u store.User, now int64) map[string]any {
 		"emby_disabled":            u.EmbyDisabled,
 		"avatar":                   u.Avatar,
 		"background":               u.Background,
-		"bgm_mode":                 u.BGMMode,
-		"bgm_manage_mode":          u.BGMManageMode,
-		"bgm_token_set":            u.BGMToken != "",
-		"bgm_sync_ready":           u.BGMMode && u.BGMToken != "",
 		"created_at":               u.CreatedAt,
 		"register_time":            u.RegisterTime,
 		"emby_grant_locked":        u.EmbyGrantLocked,

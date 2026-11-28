@@ -4,7 +4,7 @@
 
 > 前端默认 API 版本是 **v2**（`webui/src/lib/api-request.ts` 的 `DEFAULT_API_VERSION`，仅在 `NEXT_PUBLIC_USE_V1_COMPAT=true` 时回退 v1）。新增接口请优先注册 v2 并在本文登记——`scripts/check_docs_drift.go` 会同时校验两套路由表，未在 `docs/*.md` 出现过的端点会让 CI 失败。
 
-> Emby ActivityLog 同步会配对播放开始/停止事件并幂等写入 `PlaybackRecords`，供 Bangumi 同步等内部流程复用。播放统计页面、统计 API 与导出入口已移除；仪表盘在线人数只显示总数，只统计 Emby `/Sessions` 中带 `NowPlayingItem` 的正在播放会话。
+> Emby ActivityLog 同步会配对播放开始/停止事件并幂等写入 `PlaybackRecords`，供播放排行等内部流程复用。播放统计页面、统计 API 与导出入口已移除；仪表盘在线人数只显示总数，只统计 Emby `/Sessions` 中带 `NowPlayingItem` 的正在播放会话。
 
 ## 鉴权标记
 
@@ -44,8 +44,6 @@ V2 基础协议入口使用 `/api/v2`，当前只提供不带秘密的能力协�
 | GET | `/api/v2/openapi.json` | Public | V2 公开 OpenAPI 规范，仅包含公开路由 |
 | GET | `/api/v2/admin/docs/routes` | Admin | 完整路由元数据清单，供管理端 API 文档页使用 |
 | GET | `/api/v2/system/info` | Public | 返回应用外壳和初始化页所需的安全系统摘要；不返回上游地址、Token 或配置秘密 |
-| GET | `/api/v2/system/server-icon` | Public | 读取站点 Server Icon（免登录）；WebUI 使用的图标地址由后端统一下发为 V2 路径 |
-| GET | `/api/v2/system/auth-background` | Public | 读取认证页背景图；系统信息的 `auth_background_url` 返回规范化资源地址，前端仅拼接 API 源 |
 | GET | `/api/v2/admin/health/api` | Admin | 独立检测 API 进程；私有 `no-store`，不检测数据库或 Emby |
 | GET | `/api/v2/admin/health/database` | Admin | 独立检测当前数据库连接和状态快照；私有 `no-store` |
 | GET | `/api/v2/admin/health/emby` | Admin | 独立从后端连接 Emby 并读取有限服务状态；私有 `no-store`，失败不泄露上游诊断 |
@@ -99,20 +97,6 @@ V2 基础协议入口使用 `/api/v2`，当前只提供不带秘密的能力协�
 | DELETE | `/api/v2/invite/codes/{code}` | User | V2 删除本人邀请码；删除邀请码不解除已建立的邀请关系 |
 | POST | `/api/v2/invite/children/{uid}/detach-expired` | User | V2 删除符合条件的直属下级 Emby 并断开关系；邀请关闭时仍可维护历史关系 |
 | POST | `/api/v2/invite/me/detach-expired` | User | V2 当前用户主动清理符合条件的上级关系及 Emby |
-| GET | `/api/v2/bangumi/summary` | User | 聚合 Bangumi 同步状态、公开账号资料、五类收藏数量与最近条目；私有 `no-store` 响应，Token 不出现在响应 |
-| POST | `/api/v2/bangumi/sync` | User | V2 手动触发 Bangumi 同步；复用功能开关、Token、外部同步和审计规则 |
-| GET | `/api/v2/bangumi/records` | User | 本人观看记录，按状态筛选和分页；同步检查点按 Bangumi 账号隔离 |
-| PUT | `/api/v2/bangumi/records/{key}` | User | 确认条目/集数、忽略或重试本人观看记录，记录操作审计 |
-| DELETE | `/api/v2/bangumi/sync/history` | User | V2 清除当前用户的 Bangumi 同步日志 |
-| PUT | `/api/v2/bangumi/preferences` | User | V2 更新 Bangumi Token/同步与管理模式；后端重新校验功能开关和 Token |
-| GET | `/api/v2/bangumi/collections` | User | V2 服务端分页读取单类收藏；外部读取和本地缓存由后端控制 |
-| PATCH | `/api/v2/bangumi/collections/{subject_id}` | User | V2 更新单条收藏状态、评分、进度、短评、标签及私密设置 |
-| GET | `/api/v2/bangumi/covers/{subject_id}` | Public | V2 获取 Bangumi 封面；本地优先、CDN 回退，按日公开缓存 |
-| GET | `/api/v2/admin/bangumi/users` | Admin | V2 管理员 Bangumi 用户分页资源；仅返回当前页状态与有限计数 |
-| GET | `/api/v2/admin/bangumi/users/{uid}/records` | Admin | V2 按 UID 按需读取有界播放记录详情 |
-| POST | `/api/v2/admin/bangumi/users/{uid}/sync` | Admin | V2 为指定用户手动触发 Bangumi 同步 |
-| GET | `/api/v2/admin/bangumi/users/{uid}/logs` | Admin | V2 按 UID 按需读取有界同步日志 |
-| DELETE | `/api/v2/admin/bangumi/users/{uid}/logs` | Admin | V2 清除指定用户同步日志 |
 | GET | `/api/v2/admin/announcements` | Admin | V2 公告分页资源；服务端筛选隐藏/过期状态，不缓存 |
 | POST | `/api/v2/admin/announcements` | Admin | V2 创建公告；复用字段白名单、渲染模式归一化和审计 |
 | PUT | `/api/v2/admin/announcements/{announcement_id}` | Admin | V2 更新公告 |
@@ -132,7 +116,6 @@ V2 基础协议入口使用 `/api/v2`，当前只提供不带秘密的能力协�
 | DELETE | `/api/v2/admin/config/backups/{name}` | Admin | V2 删除配置备份 |
 | POST | `/api/v2/admin/config/restore` | Admin | V2 生成恢复预览或确认恢复；执行恢复需要 `RESTORE_CONFIG_BACKUP` |
 | POST | `/api/v2/admin/config/sweep` | Admin | V2 整理配置并热重载 |
-| POST | `/api/v2/admin/config/upload-auth-background` | Admin | V2 上传认证页背景图；复用 MIME、大小、路径和限流校验 |
 | GET | `/api/v2/admin/database/status` | Admin | V2 数据库状态安全摘要；不返回状态文件、备份目录或数据库拓扑 |
 | GET | `/api/v2/admin/database/backups` | Admin | V2 数据库备份元数据；不返回服务器路径 |
 | GET | `/api/v2/admin/database/backups/{name}` | Admin | V2 读取数据库备份摘要；文件名由后端路径安全校验 |
@@ -194,7 +177,7 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | GET | `/api/v1/users/regcode/check` | Public | 预检注册码/续期码/卡码 |
 | POST | `/api/v1/users/telegram/register/link` | Public | 签发注册用 Telegram 绑定链接（需 `X-Twilight-Intent: create-telegram-link`） |
 | GET | `/api/v1/users/telegram/register/link/{id}/status` | Public | 查询注册用绑定链接状态；需 `X-Telegram-Link-Secret` 头 |
-| GET | `/api/v1/users/register/emby/status` | Public | 查询 Emby 注册队列状态 |
+| GET | `/api/v1/users/register/emby/status` | Public | 兼容端点：后端无异步注册队列，返回 `status:"not_applicable"`、`pending:false`、`terminal:true`；改用账号当前状态判断开通结果 |
 | GET | `/api/v1/users/me` | User | 当前用户资料 |
 | PUT | `/api/v1/users/me` | User | 更新当前用户资料 |
 | PUT | `/api/v1/users/me/username` | User | 修改用户名 |
@@ -209,7 +192,7 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | POST | `/api/v1/users/me/emby/unbind` | User | 先禁用远端 Emby；成功后清理本地绑定，禁用失败则保留本地绑定 |
 | POST | `/api/v1/users/me/renew` | User | 使用续期码续期（需已绑定 Emby） |
 | POST | `/api/v1/users/me/use-code` | User | 统一预检/使用注册码、续期码、白名单码、邀请码 |
-| GET | `/api/v1/users/me/use-code/status` | User | 查询 use-code 异步队列状态 |
+| GET | `/api/v1/users/me/use-code/status` | User | 兼容端点：后端无异步 use-code 队列，返回 `status:"not_applicable"`、`pending:false`、`terminal:true` |
 | GET | `/api/v1/users/me/devices` | User | 当前用户设备列表 |
 | DELETE | `/api/v1/users/me/devices/{device_id}` | User | 删除指定设备 |
 | GET | `/api/v1/users/me/sessions` | User | 当前用户播放会话 |
@@ -250,7 +233,6 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | 方法 | 路径 | 鉴权 | 说明 |
 | ---- | ---- | ---- | ---- |
 | GET | `/api/v1/system/info` | Public | 系统公开信息 |
-| GET | `/api/v1/system/server-icon` | Public | 服务器图标 |
 | GET | `/api/v1/system/health` | Public | 轻量 API 存活摘要（不探测数据库或 Emby） |
 | GET | `/api/v1/system/health/api` | Admin | API 服务健康检查（状态页单项检测） |
 | GET | `/api/v1/system/health/database` | Admin | 数据库健康检查（状态页单项检测） |
@@ -267,7 +249,6 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | GET | `/api/v1/system/admin/runtime/logs` | Admin | 读取后端内存日志快照 |
 | GET | `/api/v1/system/admin/runtime/logs/stream` | Admin | SSE 实时后端日志流 |
 | POST | `/api/v1/system/admin/update` | Admin | Git 自动更新与可选 systemd 重启调度 |
-| POST | `/api/v1/system/admin/server-icon/upload` | Admin | 上传服务器图标 |
 | GET | `/api/v1/system/admin/database/status` | Admin | 当前数据库状态 |
 | GET | `/api/v1/system/admin/database/backups` | Admin | 数据库备份列表 |
 | GET | `/api/v1/system/admin/database/backups/{name}` | Admin | 查看指定数据库备份详情 |
@@ -291,8 +272,6 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | DELETE | `/api/v1/system/admin/config/backups/{name}` | Admin | 删除指定配置备份 |
 | POST | `/api/v1/system/admin/config/restore` | Admin | 从备份恢复配置 |
 | POST | `/api/v1/system/admin/config/sweep` | Admin | 手动整理配置文件（迁移历史段、删孤立键、补默认值） |
-| POST | `/api/v1/system/admin/config/upload-auth-background` | Admin | 上传认证背景图 |
-| GET | `/api/v1/system/auth-background` | Public | 获取认证背景图 |
 | GET | `/api/v1/system/admin/apis` | Admin | 当前路由列表 |
 | POST | `/api/v1/system/admin/bot/test` | Admin | Telegram Bot 连通性测试 |
 
@@ -309,20 +288,6 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | GET | `/api/v1/emby/search` | User | Emby 媒体搜索 |
 | GET | `/api/v1/emby/latest` | User | 最新媒体 |
 | GET | `/api/v1/emby/sessions/count` | User | 当前会话数量 |
-| POST | `/api/v1/emby/bangumi/webhook` | Public | Bangumi Webhook 回调入口（按时间戳/签名校验，见 `internal/api/bangumi_webhook.go`） |
-
-## Bangumi Sync
-
-| 方法 | 路径 | 鉴权 | 说明 |
-| ---- | ---- | ---- | ---- |
-| GET | `/api/v1/bangumi/cover/{subject_id}` | Public | Bangumi 条目封面图代理 |
-| GET | `/api/v1/bangumi/sync/status` | User | 获取当前用户的 Bangumi 同步状态与最近日志 |
-| POST | `/api/v1/bangumi/sync/trigger` | User | 手动触发一次 Bangumi 同步 |
-| GET | `/api/v1/bangumi/sync/history` | User | 获取同步历史日志（`?limit=`） |
-| DELETE | `/api/v1/bangumi/sync/history` | User | 清除当前用户的同步历史 |
-| GET | `/api/v1/bangumi/me` | User | 获取 Bangumi 用户资料与收藏精选（管理开关控制） |
-| GET | `/api/v1/bangumi/collections` | User | 分页获取收藏列表（`?type=&limit=&offset=&refresh=1`，可返回缓存） |
-| PATCH | `/api/v1/bangumi/collections/{subject_id}` | User | 修改收藏状态、进度与评分，并失效当前用户收藏缓存 |
 
 ## Media
 
@@ -576,11 +541,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | GET | `/api/v1/admin/audit-logs/actions` | Admin | 审计表中出现过的 action 列表 |
 | DELETE | `/api/v1/admin/audit-logs/{log_id}` | Admin | 删除单条操作审计日志（需确认短语 `DELETE_AUDIT_LOG`） |
 | POST | `/api/v1/admin/audit-logs/clear` | Admin | 清空全部审计日志（需确认短语 `CLEAR_AUDIT_LOGS`） |
-| GET | `/api/v1/admin/bangumi/users` | Admin | 列出所有用户的 Bangumi 同步状态 |
-| GET | `/api/v1/admin/bangumi/records/{uid}` | Admin | 查看某用户的播放记录 |
-| POST | `/api/v1/admin/bangumi/sync/{uid}` | Admin | 为某用户触发 Bangumi 同步 |
-| GET | `/api/v1/admin/bangumi/logs/{uid}` | Admin | 查看某用户的 Bangumi 同步日志 |
-| DELETE | `/api/v1/admin/bangumi/logs/{uid}` | Admin | 清除某用户的 Bangumi 同步日志 |
 | GET | `/api/v1/admin/telegram/rebind-requests` | Admin | Telegram 换绑申请列表 |
 | POST | `/api/v1/admin/telegram/rebind-requests/{request_id}/approve` | Admin | 通过换绑申请 |
 | POST | `/api/v1/admin/telegram/rebind-requests/{request_id}/reject` | Admin | 拒绝换绑申请 |
@@ -729,7 +689,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/apikey/use-code` | API Key | 使用卡码 / 注册码 |
 | GET | `/api/v2/me/announcements` | User | 个人公告态（含强制已读标记） |
 | GET | `/api/v2/invite/codes`、`/api/v2/invite/me` | User | 我的邀请码与邀请概览 |
-| GET | `/api/v2/bangumi/me`、`/bangumi/sync/status`、`/bangumi/sync/history` | User | Bangumi 个人视图与同步历史 |
 | GET | `/api/v2/media/tmdb/:tmdb_id`、`/media/bangumi/:bgm_id` | User | 媒体详情别名 |
 | PUT | `/api/v2/admin/me/update` | Admin | 管理员自助更新 |
 | DELETE | `/api/v2/admin/users/:uid/emby` | Admin | 解绑用户 Emby |
@@ -756,7 +715,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | GET | `/api/v2/emby/sessions/count` | User | 返回 `{active, total}`：正在播放数与全部会话数。只给数字，不含明细；读取失败返回 502 |
 | GET | `/api/v2/emby/urls` | User | 返回 `{lines:[{name,url}]}`（`EmbyURLList` + `EmbyPublicURL` 作为默认线路），不做角色过滤。与 `/system/emby-urls` 共用同一 handler；按规范约定应统一使用 `/system/emby-urls`（V1 的 `/emby/urls` 已返回 410 弃用） |
 | POST | `/api/v2/emby/urls/probe` | User | 后端代发 HEAD 做线路测速（规避跨域与混合内容）：`{url}` 须命中已配置线路，白名单专属线路还需 Admin/Whitelist；经 SSRF 校验后探测 `<目标>/web/favicon.ico`，5s 超时，返回 `{status, latency_ms, http_status?}`。每用户每分钟限 20 次 |
-| POST | `/api/v2/emby/bangumi/webhook` | Public | Bangumi Webhook 回调。免登录但靠共享密钥 + 时间戳：密钥取 `X-Twilight-Bangumi-Token` 与配置 `BangumiWebhookSecret` 常数时间比较（不匹配 403），带时间戳时做 ±300s 重放窗口；**先验签通过后才读 body**。通过后按 Emby 用户 ID 关联本地账号并幂等写入播放记录 |
 | GET | `/api/v2/system/emby-stats` | User | 库统计。关闭返回 `{enabled:false}`；已启用但未配置返回 `{enabled:true, configured:false}` 且**省略**计数字段（与 `/emby/stats` 返回零值不同）；否则返回三项计数，失败 502 |
 | GET | `/api/v2/system/emby-viewers` | User | 只返回在线总数 `{viewers}`，不暴露身份或在播条目；未配置或失败返回 0 |
 | GET | `/api/v2/system/emby-urls` | User | **推荐使用的线路下发入口**。与 `/emby/urls` 共用 handler，返回 `{lines:[{name,url}]}`；带角色过滤、对 Admin/Whitelist 追加 `whitelist_lines` 的版本见 `/admin/emby/urls` |
@@ -795,7 +753,7 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | GET | `/api/v2/me/telegram/link/{id}/status` | User | 查自己签发的绑定链接状态。带 UID 校验，只能查自己的；没有长轮询，前端按 `poll_interval` 轮询 |
 | POST | `/api/v2/me/telegram/rebind-complete` | User | 结束自己的 Telegram 换绑流程：校验新账号已加入要求的群组/频道，未加入返回 403 `TG_BIND_GROUP_CHECK_FAILED` 并保持换绑中 |
 | POST | `/api/v2/me/use-code` | User | 使用注册码/续期码/邀请码：`code`（或 `reg_code`）必填，`check_only` 为 true 时只预览不消费，`emby_username` 可选。要求邮箱已验证，限流 10 次/分钟 |
-| GET | `/api/v2/me/use-code/status` | User | 与 `/registration/emby/queue-status` 共用 handler 的登录用户视角；当前为终态占位实现，始终返回 `{status:"success", pending:false, terminal:true}`；后端不签发 `status_token`，WebUI 已不再轮询，仅为旧客户端兼容保留 |
+| GET | `/api/v2/me/use-code/status` | User | 与 `/registration/emby/queue-status` 共用 handler 的登录用户视角；后端无异步队列，返回 `{status:"not_applicable", pending:false, terminal:true, message}`；不签发 `status_token`，WebUI 已不再轮询，仅为旧客户端兼容保留 |
 | POST | `/api/v2/me/renew` | User | 用续期码自助续期：`reg_code` 必填；拒绝"绑了 Emby 管理员账号的非系统管理员"（403），限流 10 次/分钟；只接受 `type == 2` 的续期码 |
 | PUT | `/api/v2/settings/username` | User | 修改自己的用户名：`new_username` 必填并通过 `validate.ValidateUsername`；Emby 管理员账号的非系统管理员被 403 拦截 |
 | PUT | `/api/v2/settings/password/generate` | User | 生成并强制重置随机密码（`Twilight-` + 32 位 hex），限流 5 次/分钟；重置后**先吊销该用户全部会话再为当前调用方签发新会话**（会踢掉其他设备） |
@@ -809,15 +767,14 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 
 | 方法 | 路径 | 鉴权 | 说明 |
 | ---- | ---- | ---- | ---- |
-| GET | `/api/v2/registration/emby/queue-status` | Public | 注册/开通排队状态查询。当前为终态占位实现，始终返回 `status:"success"`、`pending:false`、`terminal:true`，不读真实队列；后端不签发 `status_token`，WebUI 已不再轮询，仅为旧客户端兼容保留 |
+| GET | `/api/v2/registration/emby/queue-status` | Public | 注册/开通排队状态查询。后端无异步队列，返回 `status:"not_applicable"`、`pending:false`、`terminal:true`，不读真实队列；按 IP 限流 60/分钟；后端不签发 `status_token`，WebUI 已不再轮询，仅为旧客户端兼容保留 |
 | GET | `/api/v2/registration/regcode/check` | Public | 注册前校验注册码，按 IP 限流 10 次/分钟。**诱饵码与定向码（指名用户名/Telegram/TargetUID）一律按 404 处理**，避免枚举；命中返回 `type`、`type_name`、`days`、`valid` |
 | GET | `/api/v2/registration/telegram/link/{id}/status` | Public | 注册场景查绑定链接状态：必须携带签发时返回的 `X-Telegram-Link-Secret` 头，否则一律 `not_found`。503 不作为过期处理 |
 | GET | `/api/v2/signin/config` | Public | 签到公开规则：`enabled`、`currency_name`、`daily_min`、`daily_max`、`streak_bonus_enabled`、`bonus_table`、`reset_after_miss`、`renewal`。与 `/system/config` 的 `signin` 字段同源 |
 | GET | `/api/v2/signin/history` | User | 自己的签到历史：`limit` 默认 30（>365 时回退 30），返回 `records[]` 与 `currency_name` |
-| GET | `/api/v2/system/config` | User | 前端渲染开关的**聚合配置投影**（`upload_limit`、各功能 `enabled`、`device_limit`、`signin`、`invite`、`email` 等）。刻意不返回监听地址/端口、`state_file`、`upload_dir`、Emby URL 与 Token、Postgres/Redis DSN、Bot Token、`BotInternalSecret`、Webhook Secret、TMDB API Key、Bangumi Token 等任何凭据 |
+| GET | `/api/v2/system/config` | User | 前端渲染开关的**聚合配置投影**（`upload_limit`、各功能 `enabled`、`device_limit`、`signin`、`invite`、`email` 等）。刻意不返回监听地址/端口、`state_file`、`upload_dir`、Emby URL 与 Token、Postgres/Redis DSN、Bot Token、`BotInternalSecret`、TMDB API Key 等任何凭据 |
 | GET | `/api/v2/system/health/database` | Admin | 独立检测数据库连接：`ok`、`status`（`healthy`｜`configuration_mismatch`｜`unavailable`）、`backend`、`configured_driver`、`storage_mismatch`、`state_read_ok`、`user_count`；写探针 3s 超时 |
 | GET | `/api/v2/system/health/emby` | Admin | 独立检测 Emby 连通性：未配置 `not_configured`、不可达 `unreachable`（`error` 固定文案不泄露上游诊断）、在线时附 `server_name` / `version` / `active_sessions` |
-| GET | `/api/v2/bangumi/sync/status` | User | 当前用户的 Bangumi 同步概况：`bgm_token_set` 只给布尔不给明文，`sync_ready`、`total_records`、`synced_count`、`recent_logs` |
 | GET | `/api/v2/invite/check` | Public | 校验邀请码可用性，按客户端 IP 限流 20 次/分钟防穷举。只返回 `days` 与 `inviter`；无效/停用/过期/邀请人不可用**统一 404**，不区分原因 |
 | GET | `/api/v2/invite/config` | Public | 邀请功能公开配置（`enabled`、`max_depth`、`invite_limit`、`require_emby`、`default_days`、`code_format`、`permanent_invite_max_days`），不含任何具体邀请码 |
 | POST | `/api/v2/invite/use` | User | 使用邀请码加入邀请树：`code` 必填、`emby_username` 可选；按 UID 限流 10 次/分钟。依次校验定向用户名、上级重复、注册资格、邀请树深度/人数、邀请人有效期、Emby 席位 |
@@ -878,7 +835,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/admin/whitelist` | Admin | 创建白名单用户：`username` 必填，可选 `email`、`telegram_id`；系统生成 `Twilight-` + 14 位随机密码，角色 `RoleWhitelist`、到期设为永久。明文密码只在此次响应中出现 |
 | POST | `/api/v2/admin/developer-mode/activate` | Admin | **开关式**切换全局开发者模式：当前开启则关闭。`code` 须为 `DEBUGMODE`，`password` 须为当前管理员密码；返回 `{enabled, scope:"global_server_gate", features:[...]}` |
 | GET | `/api/v2/admin/export/users` | Admin | 导出全量用户 CSV。直接返回 `text/csv` 附件（**非标准 JSON envelope**），表头 `uid,username,email,role,active,emby_id,telegram_id,expired_at` |
-| POST | `/api/v2/admin/system/server-icon/upload` | Admin | 上传站点图标：`multipart/form-data` 字段 `file`，上限 2MB，仅允许 jpg/png/gif/webp/bmp（按内容嗅探）；保存后写入配置 `Global.server_icon` 并落盘（落盘失败会删除已存文件）。按管理员 UID 限频 |
 | POST | `/api/v2/admin/system/update` | Admin | 从 git 仓库自助更新并可选重启。**仓库 URL 不接受请求体覆盖**，只取配置 `SystemUpdateRepoURL`（为空则安全失败）；可选 `branch`、`restart_services`、`dry_run`、`allow_dirty` |
 | POST | `/api/v2/admin/telegram/kick-unbound` | Admin | **高危**在群组/频道中踢出"无绑定账号的群成员"（原因分 `no_account` / `no_emby` / `disabled`）；非 dry_run 需 `confirm=KICK_UNBOUND_OK`，`max_per_run` 默认 200（1–500）；管理员、白名单、已绑定用户与远端 TG 管理员/机器人一律跳过 |
 | POST | `/api/v2/admin/telegram/rejoined-users/enable` | Admin | 批量重新启用"重新加群的老用户"：`confirm=ENABLE_REJOINED_OK`；已过期跳过，开启 `TelegramRequireMembership` 时会校验仍在必需群组内 |

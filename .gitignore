@@ -74,12 +74,13 @@ Dockerfile.*.local
 *.sqlite
 *.sqlite3
 *.sqlite-*
-db/
+# 仅忽略仓库根目录的 SQLite 目录：不带前导斜杠的 `db/` 会连带吞掉任何
+# 新增的嵌套 `db/` 包/目录（历史上 src/db/ 就被静默忽略过）。
+/db/
 database.db
 # 备份
 config_backups/
 backups/
-db/backups/
 # 上传 & 临时（任意层级：历史上有 tmp/v2grep.txt 这类临时产物被误提交过）
 uploads/
 tmp/
@@ -268,7 +269,5 @@ kubeconfig*
 # Configuration coordination locks (released by the OS; not source files)
 *.toml.write.lock
 docs/代码审查.md
-docs/代码审查.md
 docs/方案设计.md
 docs/需求理解.md
-docs/代码审查.md

@@ -22,7 +22,7 @@ export function useFeatureEnabled(feature: string): boolean {
 export function FeatureDisabledNotice() {
   const { t } = useI18n();
   return (
-    <div className="page-enter">
+    <div>
       <Card className="border-border/60">
         <CardContent className="flex min-h-[320px] flex-col items-center justify-center gap-3 p-8 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">

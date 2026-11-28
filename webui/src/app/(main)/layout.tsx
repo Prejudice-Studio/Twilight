@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
-import { EmbyPendingModal } from "@/components/emby-pending-modal";
 import { ErrorBoundary } from "@/components/error-boundary";
-import RebindGuard from "@/components/rebind-guard";
-import EmailVerifyGuard from "@/components/email-verify-guard";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
@@ -19,6 +17,18 @@ import { normalizeBackgroundImageValue } from "@/lib/safe-url";
 import { useI18n } from "@/lib/i18n";
 import { useSystemStore } from "@/store/system";
 import { buildLoginRedirect } from "@/lib/auth-routes";
+
+// 这三个守卫/弹窗组件只有特定条件下才渲染，但被静态引入到共享布局会
+// 把它们的代码（包括 telegram-qr 引入的 qrcode.react）带进每一个受保护
+// 页面的首屏 bundle。改为 next/dynamic 按需加载。
+const overlayFallback = () => (
+  <div className="flex h-screen items-center justify-center">
+    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+  </div>
+);
+const EmbyPendingModal = dynamic(() => import("@/components/emby-pending-modal").then((m) => m.EmbyPendingModal), { ssr: false });
+const RebindGuard = dynamic(() => import("@/components/rebind-guard"), { ssr: false, loading: overlayFallback });
+const EmailVerifyGuard = dynamic(() => import("@/components/email-verify-guard"), { ssr: false });
 
 interface BackgroundConfig {
   lightBg?: string;
@@ -263,7 +273,11 @@ export default function MainLayout({
         <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-72">
           <Header />
           <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1680px] flex-1 px-2 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 xl:p-8">
-            <div className={cn("section-surface", isAdminPage && "admin-section-surface")}>
+            {/* 按 pathname 重新挂载整块内容，让每次路由切换都重放一次淡入；
+                key 与 route-enter 都挂在 section-surface 本身，保持页面根节点
+                仍是它的直接子元素（section-surface > * 的 min-width/居中规则不受影响）。
+                只挂 opacity 动画，不建 transform 包含块，fixed 保存栏等定位不漂移。 */}
+            <div key={pathname} className={cn("section-surface route-enter", isAdminPage && "admin-section-surface")}>
               <ErrorBoundary>{children}</ErrorBoundary>
             </div>
           </main>

@@ -23,7 +23,6 @@
 | `internal/store` | 状态存储层：唯一运行后端 PostgreSQL，定义单一状态文档 `State`；`Store` 仅经 `store.OpenPostgres` 构造。 |
 | `internal/config` | TOML 配置与 `TWILIGHT_*` 环境变量加载。 |
 | `internal/security` | 密码哈希、安全随机数与兼容校验。 |
-| `start_backend_dev.sh` / `start_backend_prod.sh` | 后端本地启动脚本（开发 / 生产）。 |
 | `deploy/` | systemd unit 与安装脚本（`setup-systemd.sh`）、Docker 构建上下文（`deploy/docker/`）。 |
 | `scripts/check_docs_drift.go` | 路由-文档漂移门禁（v1 + v2 两套路由表都要在 `docs/*.md` 里出现）。 |
 | `scripts/check-frontend-v2-coverage.py` | 前端调用点与 V2 路由表的对账门禁。 |
@@ -155,7 +154,7 @@ pnpm build
 后端可单独启动配合调试：
 
 ```bash
-bash start_backend_dev.sh
+go run ./cmd/twilight api --host 127.0.0.1 --port 5000 --debug
 ```
 
 ### 前后端联调与环境变量
@@ -171,7 +170,7 @@ bash start_backend_dev.sh
 |------|----------|--------|------|
 | `NEXT_PUBLIC_API_URL` | 构建期 | 空 | Go API 基址；留空则由 rewrite 代理 `/api/*` 到 `BACKEND_URL` |
 | `NEXT_PUBLIC_CSP_CONNECT` | 构建期 | 空 | 追加到 CSP `connect-src` 的额外 origin 白名单，每项都会过 origin 校验 |
-| `NEXT_PUBLIC_CSP_IMG` | 构建期 | 空 | 追加到 CSP `img-src` 的额外 origin 白名单（空格分隔，每项过 origin 校验）。`img-src` 默认只放行本站、API 源、`image.tmdb.org` 与 Bangumi 图床；自建 TMDB 图片代理（`tmdb_image_url`）、后端配置的外部 `server_icon` / 登录背景地址必须写在这里，否则图片会被浏览器拦截。`NEXT_PUBLIC_AUTH_ICON_URL` / `NEXT_PUBLIC_SITE_ICON` / `NEXT_PUBLIC_LANDING_ICON` 的源会自动放行 |
+| `NEXT_PUBLIC_CSP_IMG` | 构建期 | 空 | 追加到 CSP `img-src` 的额外 origin 白名单（空格分隔，每项过 origin 校验）。`img-src` 默认只放行本站、API 源、`image.tmdb.org` 与 Bangumi 图床；自建 TMDB 图片代理（`tmdb_image_url`）、构建期 `NEXT_PUBLIC_AUTH_BACKGROUND_URL` 指向的外部图片地址必须写在这里，否则图片会被浏览器拦截。`NEXT_PUBLIC_AUTH_ICON_URL` / `NEXT_PUBLIC_SITE_ICON` / `NEXT_PUBLIC_LANDING_ICON` 的源会自动放行 |
 | `NEXT_PUBLIC_USE_V1_COMPAT` | 构建期 | `false` | 设为 `true` 时前端回退调用 `/api/v1/*`，仅用于紧急回滚 |
 | `BACKEND_URL` | 运行期 | `http://127.0.0.1:5000` | rewrite 的上游地址，仅在 `NEXT_PUBLIC_API_URL` 为空时参与 |
 | `HOSTNAME` / `PORT` | 运行期 | `127.0.0.1` / `3001` | standalone 服务监听地址与端口 |
@@ -251,12 +250,12 @@ Twilight 不对 Cookie 鉴权的变更类请求做 CSRF 令牌校验，也不做
 - 绑定码、状态卡片等轮询必须在页面不可见时暂停请求并中断在途请求，回到前台再按上次执行时间补跑；绑定码 TTL / deadline 可继续计时，但后台页签不应持续打状态接口。
 - 仪表盘加载 Emby 线路时只读取线路列表，主页只显示线路入口和数量摘要；用户打开详情后才能查看具体线路。系统不自动发起逐线路探测，也不为测速额外预检 Emby 状态，测速由用户在详情中主动触发，避免首屏形成随线路数量增长的 N+1 请求。
 - 只有 `/_next/static/` 下带内容 hash 的构建产物设置长期缓存（`public, max-age=31536000, immutable`）；其余路径，尤其是 HTML 外壳，必须使用 `Cache-Control: no-store`。前端配置见 `webui/next.config.mjs` 的 `headers()`，默认 Nginx 配置见 `deploy/nginx-twilight.conf` 的 `location ^~ /_next/static/`；不要让反向代理把 HTML 一起缓存，否则部署后客户端会加载已被替换的 chunk。
-- 默认 `favicon.png` 应保持小尺寸和合理压缩，避免每个新访客为浏览器图标下载数百 KB 资源；需要高清品牌图时优先通过后台 `server_icon` 或环境变量覆盖。
+- 默认 `favicon.png` 应保持小尺寸和合理压缩，避免每个新访客为浏览器图标下载数百 KB 资源；需要高清品牌图时优先通过构建期环境变量 `NEXT_PUBLIC_SITE_ICON` 覆盖。
 - 管理后台页面要优先使用稳定尺寸、可换行按钮、可横向滚动表格和移动端卡片视图，避免手机、平板或浏览器打开开发者工具后的窄比例下文字越界、按钮互相覆盖。
 - 共享 `Button`、`Input`、`Textarea`、`SelectTrigger` 原子控件统一使用 40px/36px 高度基线，并默认允许 `min-width: 0`、`max-width: 100%` 与安全断词；页面不得用移动端单独改高度的方式修补溢出，长表格应在自己的滚动区域内处理。
 - 后台卡片标题中带搜索框、刷新按钮或运行状态元数据时，手机宽度必须纵向堆叠并让输入框占满可用宽度；只有合计固有宽度足够时才恢复横排，不能把固定宽度输入框和操作按钮无条件塞进一行。
 - 登录后的公共布局、侧栏和全局守卫只使用 CSS/Tailwind 处理简单状态与一次性入场效果，不直接引入 `framer-motion`。复杂页面动画可以在具体路由内按需使用，避免无动画页面也下载并初始化动画运行时。
-- 普通路由的一次性淡入应使用共享 `page-enter` CSS 类；只有确实包含交互、编排或连续动画的页面才按需引入 `framer-motion`，避免单个包装元素增加路由包体和运行时初始化。
+- 路由切换的统一淡入由 `(main)/layout.tsx`（挂在 `section-surface`）与 `(auth)/layout.tsx`（挂在 `auth-panel-inner`）按 `pathname` 重新挂载 `route-enter` 类实现，不要再给单个页面加 `page-enter` 包装或第二段淡入（双重动画会明显拖慢过渡）。该淡入刻意只用 opacity、不加 transform，避免创建包含块把配置页底部 `fixed` 保存栏等元素错位；全局 `prefers-reduced-motion` 兜底会自动禁用它。只有确实包含交互、编排或连续动画的页面才按需引入 `framer-motion`，避免单个包装元素增加路由包体和运行时初始化。
 - 下拉菜单、弹窗和 Select 内容应限制到视口宽度内，危险操作保持明确标签、二次确认和结果反馈。
 - 窄视口优先保证可操作性：工具栏与危险操作区在手机上折行或纵向排列；数据表保留列语义并使用容器级触控横向滚动，不能靠压缩文字、隐藏关键字段或让整页横向溢出来“适配”。共享按钮允许多行标签并使用最小高度，Tabs 必须在自身容器内滚动。
 - WebUI 以 Firefox 当前稳定版作为浏览器兼容基准。共享滚动区域必须使用标准的 `scrollbar-width`、`scrollbar-color`、`overscroll-behavior` 与 `dvh` 视口约束；`::-webkit-scrollbar` 只能作为非基准浏览器的补充，不能成为唯一实现。横向表格和 Tabs 仍需允许纵向页面手势，长弹窗、下拉菜单、Select 与侧栏则必须在视口内显示可见滚动条。
@@ -310,7 +309,6 @@ Twilight 不对 Cookie 鉴权的变更类请求做 CSRF 令牌校验，也不做
 - Emby 设备/IP 审查只需本地 Emby 绑定用户，应使用紧凑的 `UsersWithEmby` 读取；扫描状态文档仍然需要遍历用户，但不要保留无关 Web 账号副本。
 - 工单 Telegram 通知目标只需启用通知的管理员，应先筛选 UID 再 hydrate 管理员；不要每次工单事件复制全量用户。
 - Emby 活动日志转播放记录时，先从当前事件批次提取用户身份 key，再用有界 `UsersMatching` 构造映射；不要为少量活动事件复制全量用户。
-- Bangumi 管理用户列表应先用 UID-only 扫描完成搜索与计数，再按当前页 UID hydrate 用户；每页的同步日志/播放记录统计保持原有逐用户语义。
 - PostgreSQL 的 `twilight_runtime_logs` 是高写入运行日志表，允许独立优化：最新快照按 `id DESC` 取最近 N 条，增量读取按 `id > after ORDER BY id ASC LIMIT N`，裁剪按 cutoff id 保留最近 N 条。状态接入前的内存 fallback 缓冲区必须保持相同 cursor 语义。普通快速成功请求不写运行日志，只保留失败请求和 2 秒以上慢成功请求，避免每个 HTTP 请求额外执行一次日志 INSERT。
 - 管理员运行日志页的“加载更多”只调整快照上限，随后由同一条受 AbortSignal 管理的读取刷新；不能在按钮处理器里再发一条重复的全量请求。日志窗口使用 Firefox 兼容的有限高度滚动区。
 - `twilight_telegram_runtime` 只保存一行单调 `getUpdates` offset。它是运行确认状态而非业务快照内容；旧 `State.TelegramBotOffset` 只作为升级/历史 JSON 导入种子，迁移后必须清零，运行期推进不得调用 `mutateAndSaveLocked`。
@@ -375,7 +373,7 @@ cd webui && BACKEND_URL=http://127.0.0.1:5000 pnpm dev
 - [ ] `go test ./...` 已通过。
 - [ ] `go vet ./...` 已通过。
 - [ ] 已扫描敏感信息（密钥、token、明文密码）。
-- [ ] 已扫描旧后端残留，确认 `start_backend_prod.sh` 与 `deploy/*.service` 指向 `bin/twilight`，未重新引入旧后端运行入口。
+- [ ] 已扫描旧后端残留，确认 `deploy/*.service` 指向 `bin/twilight`，未重新引入旧后端运行入口。
 - [ ] 已检查鉴权级别、路径穿越、文件类型白名单与 CORS 配置。
 - [ ] 涉及鉴权、上传、路径、配置保存、数据库迁移、Git 更新或实时日志的改动已补充安全边界测试。
 
@@ -407,12 +405,11 @@ pnpm exec playwright install firefox
 pnpm dev --hostname 127.0.0.1 --port 3100
 # 另一个终端（仍位于 webui/）
 pnpm test:responsive-firefox
-pnpm test:auth-background
 ```
 
 浏览器回归使用合成接口数据，不连接真实用户或执行写操作。覆盖登录页、主页和注册码管理，简中/繁中/英文，以及 360、768、1024、1280、1536px 视口；检查长用户名、注册码、绑定目标、统计数值、侧栏、线路弹窗、生成弹窗、筛选下拉与背景图片请求。截图写入已忽略的 `webui/test-results/responsive/`。可通过 `WEBUI_TEST_URL` 指定本地测试地址，或通过 `PLAYWRIGHT_MODULE` 指向测试环境已有的 Playwright 模块。
 
-这些测试验证 Firefox 引擎下的模拟视口，不代表 iOS/Android 真机验证；后端背景上传及公开接口集成测试仍需独立的 `TWILIGHT_TEST_DSN`。
+这些测试验证 Firefox 引擎下的模拟视口，不代表 iOS/Android 真机验证；后端集成测试仍需独立的 `TWILIGHT_TEST_DSN`。
 
 ### 分支与合并发布流程
 

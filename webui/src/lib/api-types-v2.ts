@@ -54,7 +54,8 @@ export interface V2RegisterRequest {
   username: string;
   password: string;
   email?: string;
-  regcode: string;
+  /** 注册码。后端同时接受 reg_code / regcode / code 三种写法，这里以产品前端实际提交的 reg_code 为准。 */
+  reg_code?: string;
   emby_username?: string;
   device_id?: string;
   device_name?: string;
@@ -64,24 +65,11 @@ export interface V2RegisterRequest {
  * V2 注册响应
  */
 export interface V2RegisterResponse {
-  token: string;
   user: User;
-  message?: string;
-}
-
-/**
- * V2 注册可用性检查请求
- */
-export interface V2RegistrationAvailabilityRequest {
-  regcode: string;
-}
-
-/**
- * V2 注册可用性检查响应
- */
-export interface V2RegistrationAvailabilityResponse {
-  available: boolean;
-  requires_emby_username?: boolean;
+  /** 首位注册者是否被提权为管理员。 */
+  first_admin?: boolean;
+  /** 本次消耗的注册码（无注册码时为空串）。 */
+  reg_code_used?: string;
   message?: string;
 }
 

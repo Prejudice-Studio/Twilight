@@ -1,6 +1,6 @@
 package api
 
-// 用户资源上传 / 头像 / 背景 / Server Icon / 静态资源访问域 handler。从
+// 用户资源上传 / 头像 / 背景 / 静态资源访问域 handler。从
 // handlers.go 抽出来的目的：
 //   - handlers.go 长期聚合 9+ 业务域 2888 行，本批先把 auth / upload 拆出，
 //     缩到可读范围；
@@ -19,7 +19,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -343,70 +342,6 @@ func uploadImageExtension(contentType string) (string, bool) {
 	}
 }
 
-func (a *App) handleUploadServerIcon(w http.ResponseWriter, r *http.Request, _ Params) {
-	p := current(r)
-	if !a.allowRate(r.Context(), rateKey("admin-server-icon:", p.User.UID), a.cfg().RateLimitAdminIconPerMinute, time.Minute) {
-		failWithCode(w, http.StatusTooManyRequests, ErrUploadRateLimited, "上传过于频繁")
-		return
-	}
-	limit := int64(2 * 1024 * 1024)
-	if a.cfg().MaxUploadSize > 0 && a.cfg().MaxUploadSize < limit {
-		limit = a.cfg().MaxUploadSize
-	}
-	if err := r.ParseMultipartForm(limit); err != nil {
-		failWithCode(w, http.StatusBadRequest, ErrUploadInvalidPayload, "上传内容无效")
-		return
-	}
-	file, _, err := r.FormFile("file")
-	if err != nil {
-		failWithCode(w, http.StatusBadRequest, ErrUploadFileMissing, "缺少文件")
-		return
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
-	if err != nil || int64(len(data)) > limit {
-		failWithCode(w, http.StatusRequestEntityTooLarge, ErrUploadFileTooLarge, "文件过大")
-		return
-	}
-	contentType := strings.ToLower(strings.Split(http.DetectContentType(data), ";")[0])
-	ext, okImage := uploadImageExtension(contentType)
-	if !okImage {
-		failWithCode(w, http.StatusBadRequest, ErrUploadTypeNotAllowed, "only jpg, png, gif, webp and bmp uploads are allowed")
-		return
-	}
-	filename := randomCode(16) + ext
-	uploadRoot := firstNonEmpty(a.cfg().UploadDir, "uploads")
-	filePath, err := ResolveWithinRoot(uploadRoot, filepath.Join("server-icon", filename))
-	if err != nil {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadDirInvalid, "上传目录无效")
-		return
-	}
-	if err := os.MkdirAll(filepath.Dir(filePath), 0o700); err != nil {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadDirCreateFailed, "创建上传目录失败")
-		return
-	}
-	// 同 handleUploadAvatarOrBackground：用 store.WriteFileAtomicSync 而不是
-	// 裸 os.WriteFile，避免崩溃留半字节 server-icon 文件 + 关掉 symlink TOCTOU。
-	if err := store.WriteFileAtomicSync(filePath, data, 0o600); err != nil {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadSaveFailed, "保存文件失败")
-		return
-	}
-	serverIcon := filepath.ToSlash(filepath.Join("server-icon", filename))
-	info, status, message := a.patchConfigSections("", map[string]any{"Global": map[string]any{"server_icon": serverIcon}})
-	if status != http.StatusOK {
-		_ = os.Remove(filePath)
-		failWithCode(w, status, ErrConfigSaveFailed, message)
-		return
-	}
-	a.audit(r, "upload_server_icon", "admin", 0, map[string]any{"filename": filename, "bytes": len(data), "content_type": contentType})
-	ok(w, "上传成功", map[string]any{
-		"server_icon": serverIcon,
-		"url":         "/api/v2/system/server-icon?ts=" + strconv.FormatInt(time.Now().Unix(), 10),
-		"filename":    filename,
-		"reload":      info["reload"],
-	})
-}
-
 func (a *App) handleAsset(w http.ResponseWriter, r *http.Request, params Params) {
 	p := current(r)
 	kind := params["kind"]
@@ -490,111 +425,6 @@ func (a *App) handleDeleteAvatar(w http.ResponseWriter, r *http.Request, _ Param
 	}
 	a.audit(r, "delete_avatar", "user", p.User.UID, map[string]any{"previous": p.User.Avatar})
 	ok(w, "avatar deleted", nil)
-}
-
-// handleUploadAuthBackground 上传认证页背景图并自动更新配置。
-// 上传后文件名统一为 background.<ext>（覆盖旧文件），前端通过固定路径加载。
-func (a *App) handleUploadAuthBackground(w http.ResponseWriter, r *http.Request, _ Params) {
-	p := current(r)
-	if !a.allowRate(r.Context(), rateKey("admin-auth-bg:", p.User.UID), a.cfg().RateLimitAdminIconPerMinute, time.Minute) {
-		failWithCode(w, http.StatusTooManyRequests, ErrUploadRateLimited, "上传过于频繁")
-		return
-	}
-	limit := int64(5 * 1024 * 1024)
-	if a.cfg().MaxUploadSize > 0 && a.cfg().MaxUploadSize < limit {
-		limit = a.cfg().MaxUploadSize
-	}
-	if err := r.ParseMultipartForm(limit); err != nil {
-		failWithCode(w, http.StatusBadRequest, ErrUploadInvalidPayload, "上传内容无效")
-		return
-	}
-	file, _, err := r.FormFile("file")
-	if err != nil {
-		failWithCode(w, http.StatusBadRequest, ErrUploadFileMissing, "缺少文件")
-		return
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
-	if err != nil || int64(len(data)) > limit {
-		failWithCode(w, http.StatusRequestEntityTooLarge, ErrUploadFileTooLarge, "文件过大")
-		return
-	}
-	contentType := strings.ToLower(strings.Split(http.DetectContentType(data), ";")[0])
-	ext, okImage := uploadImageExtension(contentType)
-	if !okImage {
-		failWithCode(w, http.StatusBadRequest, ErrUploadTypeNotAllowed, "only jpg, png, gif, webp and bmp uploads are allowed")
-		return
-	}
-	filename := "background" + ext
-	uploadRoot := firstNonEmpty(a.cfg().UploadDir, "uploads")
-	dir, err := ResolveWithinRoot(uploadRoot, "auth-background")
-	if err != nil {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadDirInvalid, "上传目录无效")
-		return
-	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadDirCreateFailed, "创建上传目录失败")
-		return
-	}
-	if info, lstatErr := os.Lstat(dir); lstatErr != nil || info.Mode()&os.ModeSymlink != 0 {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadDirInvalid, "上传目录无效")
-		return
-	}
-	filePath := filepath.Join(dir, filename)
-	// 旧实现读了 data 却从未写盘，还先删掉了其他扩展名的旧背景，结果背景图丢失。
-	// 现在：先记下同名旧档（配置保存失败时回滚）→ 原子写入新档 → 配置保存成功后
-	// 才清理其他扩展名的旧背景。
-	previous, prevErr := os.ReadFile(filePath)
-	hadPrevious := prevErr == nil
-	if err := store.WriteFileAtomicSync(filePath, data, 0o600); err != nil {
-		failWithCode(w, http.StatusInternalServerError, ErrUploadSaveFailed, "保存文件失败")
-		return
-	}
-	info, status, message := a.patchConfigSections("", map[string]any{"Global": map[string]any{"auth_background_url": "/system/auth-background"}})
-	if status != http.StatusOK {
-		if hadPrevious {
-			_ = store.WriteFileAtomicSync(filePath, previous, 0o600)
-		} else {
-			_ = os.Remove(filePath)
-		}
-		failWithCode(w, status, ErrConfigSaveFailed, message)
-		return
-	}
-	for _, oldExt := range []string{".jpg", ".png", ".gif", ".webp", ".bmp"} {
-		if oldExt == ext {
-			continue
-		}
-		_ = os.Remove(filepath.Join(dir, "background"+oldExt))
-	}
-	a.audit(r, "upload_auth_background", "admin", 0, map[string]any{"filename": filename, "bytes": len(data), "content_type": contentType})
-	ok(w, "上传成功", map[string]any{
-		"url":      "/system/auth-background",
-		"filename": filename,
-		"reload":   info["reload"],
-	})
-}
-
-// handleAuthBackground 提供认证页背景图文件，只返回固定文件名 background.<ext>。
-func (a *App) handleAuthBackground(w http.ResponseWriter, r *http.Request, _ Params) {
-	uploadRoot := firstNonEmpty(a.cfg().UploadDir, "uploads")
-	dir, err := ResolveWithinRoot(uploadRoot, "auth-background")
-	if err != nil {
-		failWithCode(w, http.StatusNotFound, ErrAssetNotFound, "resource not found")
-		return
-	}
-	// 优先查找新格式 background.<ext>
-	setCacheHeader(w)
-	for _, ext := range []string{".jpg", ".png", ".gif", ".webp", ".bmp"} {
-		filePath := filepath.Join(dir, "background"+ext)
-		if info, statErr := os.Lstat(filePath); statErr == nil && info.Mode()&os.ModeSymlink == 0 && info.Mode().IsRegular() {
-			http.ServeFile(w, r, filePath)
-			return
-		}
-	}
-	// 不再回退到 ?file= 或"目录里排序最后的任意文件"：这是公开端点，旧回退会把
-	// auth-background 目录下任意文件（例如经迁移导入写入的 .html）按扩展名的
-	// Content-Type 回给未登录访客。只允许固定的 background.<图片扩展名>。
-	failWithCode(w, http.StatusNotFound, ErrAssetNotFound, "resource not found")
 }
 
 func setCacheHeader(w http.ResponseWriter) {
