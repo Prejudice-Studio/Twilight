@@ -1464,9 +1464,7 @@ func normalizeCORSOrigin(raw string) string {
 // 会话 cookie 与其它需要跟随部署拓扑的 cookie 共用同一口径。
 func (a *App) cookieDomain() string {
 	domain := strings.TrimSpace(a.cfg().CookieDomain)
-	// 单标签主机名（localhost / docker 网络名）上的 Domain 属性无效，
-	// 退化为 host-only cookie；写入与清除必须使用同一个规范化结果。
-	if domain != "" && !strings.Contains(domain, ".") {
+	if domain != "" && (strings.Count(domain, ".") < 1 || !strings.Contains(domain, ".")) {
 		return ""
 	}
 	return domain
@@ -1482,7 +1480,7 @@ func (a *App) setSessionCookie(w http.ResponseWriter, token string, expires time
 		MaxAge:   int(time.Until(expires).Seconds()),
 		HttpOnly: true,
 		Secure:   a.cfg().CookieSecure,
-		SameSite: a.cookieSameSite(),
+		SameSite: sameSite(a.cfg().CookieSameSite),
 	}
 	http.SetCookie(w, cookie)
 }
@@ -1493,7 +1491,7 @@ func (a *App) clearSessionCookie(w http.ResponseWriter) {
 	// 留下幽灵 cookie 的概率极高——这正是双子域部署里常见的"登出后再访
 	// 问还是登录态"现象。
 	cfg := a.cfg()
-	http.SetCookie(w, &http.Cookie{Name: cfg.SessionCookie, Path: "/", Domain: a.cookieDomain(), MaxAge: -1, Expires: time.Unix(0, 0), HttpOnly: true, Secure: cfg.CookieSecure, SameSite: a.cookieSameSite()})
+	http.SetCookie(w, &http.Cookie{Name: cfg.SessionCookie, Path: "/", Domain: cfg.CookieDomain, MaxAge: -1, Expires: time.Unix(0, 0), HttpOnly: true, Secure: cfg.CookieSecure, SameSite: sameSite(cfg.CookieSameSite)})
 	// V1 兼容性：CSRF 保护已禁用
 	// 同时清除 CSRF token cookie
 	// http.SetCookie(w, &http.Cookie{Name: "twilight_csrf", Path: "/", Domain: cfg.CookieDomain, MaxAge: -1, Expires: time.Unix(0, 0), HttpOnly: false, Secure: cfg.CookieSecure, SameSite: http.SameSiteLaxMode})
@@ -1511,17 +1509,6 @@ func (a *App) issueSessionCookies(w http.ResponseWriter, sessionToken string, ex
 	// 	return
 	// }
 	// a.issueCSRFCookie(w, csrfToken, expires)
-}
-
-// cookieSameSite 返回实际下发的 SameSite。SameSite=None 必须搭配 Secure，
-// 否则现代浏览器会直接拒收该 cookie（表现为登录成功却仍处于未登录态）。
-// 缺少 Secure 时降级为 Lax：只会更严格，不会放宽跨站能力。
-func (a *App) cookieSameSite() http.SameSite {
-	cfg := a.cfg()
-	if strings.EqualFold(strings.TrimSpace(cfg.CookieSameSite), "none") && !cfg.CookieSecure {
-		return http.SameSiteLaxMode
-	}
-	return sameSite(cfg.CookieSameSite)
 }
 
 func sameSite(value string) http.SameSite {
