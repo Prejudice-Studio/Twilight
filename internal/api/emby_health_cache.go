@@ -121,40 +121,50 @@ func cloneAnyMap(src map[string]any) map[string]any {
 	return dst
 }
 
-// embyHealthFailure 把探活错误归类成稳定、可展示的故障类别，供管理端排查。
-// 只返回类别与一条不含上游地址/Token 的说明：AGENTS.md 要求管理诊断不得下发
-// 私有上游地址或原始进程错误，完整错误仍通过 zap 记录在服务端日志。
-type embyHealthFailure struct {
+// embyFailure 把任意 Emby 上游调用错误归类成稳定、可展示的故障类别，供管理端
+// 与用户自助流程排查。只返回类别、中文标签与一句不含上游地址/Token 的说明：
+// AGENTS.md 要求管理诊断不得下发私有上游地址或原始进程错误，完整错误仍通过
+// zap 记录在服务端日志。
+type embyFailure struct {
 	Category string
+	Label    string
 	Message  string
 }
 
-// classifyEmbyHealthError 依据错误文本判定故障类别。错误来源已由
-// doJSONRequestWithTimeout 统一包装（超时 / 连接失败 / remote status N /
-// cross-host redirect），这里只做类别映射，不解析也不回显原始地址。
-func classifyEmbyHealthError(err error) embyHealthFailure {
+// classifyEmbyError 依据错误文本判定故障类别。错误来源已由
+// doJSONRequestWithTimeout / validateOutboundBaseURL 统一包装（超时 / 连接失败 /
+// remote status N / 重定向 / TLS / URL 校验），这里只做类别映射，不解析也不回显
+// 原始地址。所有 Emby 上游调用（列表、创建、鉴权、探活）共用同一套类别，避免
+// 每个 handler 各自发明一套无法对齐的文案。
+func classifyEmbyError(err error) embyFailure {
 	if err == nil {
-		return embyHealthFailure{Category: "unknown", Message: "Emby 探活失败"}
+		return embyFailure{Category: "unknown", Label: "未知错误", Message: "Emby 调用失败"}
 	}
 	text := strings.ToLower(err.Error())
 	switch {
-	case strings.Contains(text, "not configured"):
-		return embyHealthFailure{Category: "not_configured", Message: "未配置 Emby 地址或 Token"}
+	case strings.Contains(text, "not configured") || strings.Contains(text, "未配置"):
+		return embyFailure{Category: "not_configured", Label: "未配置", Message: "未配置 Emby 地址或 API Token"}
+	case strings.Contains(text, "url 解析失败") || strings.Contains(text, "url 协议不支持") || strings.Contains(text, "url 缺少 host") || strings.Contains(text, "不应包含 query"):
+		return embyFailure{Category: "invalid_url", Label: "地址无效", Message: "Emby 地址格式不正确，请检查系统配置中的 Emby 服务地址"}
+	case strings.Contains(text, "unsafe") || strings.Contains(text, "禁止") || strings.Contains(text, "blocked"):
+		return embyFailure{Category: "url_rejected", Label: "地址被拒绝", Message: "Emby 地址指向了不允许的出站目标，请检查服务地址"}
 	case strings.Contains(text, "deadline exceeded") || strings.Contains(text, "timeout") || strings.Contains(text, "timed out"):
-		return embyHealthFailure{Category: "timeout", Message: "连接 Emby 超时，请检查网络或上游负载"}
-	case strings.Contains(text, "connection refused") || strings.Contains(text, "no such host") || strings.Contains(text, "network is unreachable") || strings.Contains(text, "connect:"):
-		return embyHealthFailure{Category: "connection_failed", Message: "无法连接 Emby，请检查地址、端口与网络可达性"}
-	case strings.Contains(text, "token") || strings.Contains(text, "401") || strings.Contains(text, "unauthorized") || strings.Contains(text, "鉴权"):
-		return embyHealthFailure{Category: "auth_failed", Message: "Emby 鉴权失败，请检查 API Token 是否有效"}
+		return embyFailure{Category: "timeout", Label: "超时", Message: "连接 Emby 超时，请检查网络、上游负载或调大超时"}
+	case strings.Contains(text, "connection refused") || strings.Contains(text, "no such host") || strings.Contains(text, "network is unreachable") || strings.Contains(text, "connect:") || strings.Contains(text, "connection reset"):
+		return embyFailure{Category: "connection_failed", Label: "连接失败", Message: "无法连接 Emby，请检查地址、端口与网络可达性"}
+	case strings.Contains(text, "remote status 401") || strings.Contains(text, "unauthorized") || strings.Contains(text, "token") || strings.Contains(text, "鉴权"):
+		return embyFailure{Category: "auth_failed", Label: "鉴权失败", Message: "Emby 鉴权失败，请检查 API Token 是否有效"}
 	case strings.Contains(text, "remote status 403") || strings.Contains(text, "forbidden"):
-		return embyHealthFailure{Category: "forbidden", Message: "Emby 拒绝了请求（403），请检查账号权限"}
+		return embyFailure{Category: "forbidden", Label: "权限不足", Message: "Emby 拒绝了请求（403），请检查 API Key 或账号权限"}
+	case strings.Contains(text, "remote status 404") || strings.Contains(text, "not found"):
+		return embyFailure{Category: "not_found", Label: "资源不存在", Message: "Emby 未找到目标资源（404），可能已被删除或版本不支持"}
 	case strings.Contains(text, "redirect") || strings.Contains(text, "tls") || strings.Contains(text, "certificate") || strings.Contains(text, "x509"):
-		return embyHealthFailure{Category: "tls_or_redirect", Message: "Emby 连接存在重定向或 TLS 证书问题"}
+		return embyFailure{Category: "tls_or_redirect", Label: "证书/重定向", Message: "Emby 连接存在重定向或 TLS 证书问题"}
 	case strings.Contains(text, "remote status"):
-		return embyHealthFailure{Category: "http_error", Message: "Emby 返回异常 HTTP 状态，请检查服务端日志"}
-	case strings.Contains(text, "empty system info"):
-		return embyHealthFailure{Category: "empty_response", Message: "Emby 返回了空的服务器信息"}
+		return embyFailure{Category: "http_error", Label: "HTTP 错误", Message: "Emby 返回异常 HTTP 状态，请检查服务端日志"}
+	case strings.Contains(text, "empty system info") || strings.Contains(text, "did not return a user id") || strings.Contains(text, "空的"):
+		return embyFailure{Category: "empty_response", Label: "空响应", Message: "Emby 返回了不符合预期的空数据"}
 	default:
-		return embyHealthFailure{Category: "unreachable", Message: "Emby 探活失败，详情见服务端运行日志"}
+		return embyFailure{Category: "unreachable", Label: "调用失败", Message: "Emby 调用失败，详情见服务端运行日志"}
 	}
 }

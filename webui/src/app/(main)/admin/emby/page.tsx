@@ -50,9 +50,11 @@ const EMBY_TABLE_BATCH_SIZE = 300;
 
 interface TestResult {
   name: string;
+  label?: string;
   success: boolean;
   latency_ms?: number;
   message: string;
+  error_category?: string;
 }
 
 interface ConnectivityResult {
@@ -459,9 +461,12 @@ export default function AdminEmbyPage() {
                       ) : (
                         <XCircle className="h-4 w-4 text-red-500" />
                       )}
-                      <span className="font-medium text-sm">{t.name}</span>
+                      <span className="font-medium text-sm">{t.label || t.name}</span>
+                      {!t.success && t.error_category ? (
+                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-[10px] text-red-500">{t.error_category}</span>
+                      ) : null}
                     </div>
-                    <p className="text-xs text-muted-foreground">{t.message}</p>
+                    <p className="break-words text-xs text-muted-foreground">{t.message}</p>
                   </div>
                 ))}
               </div>

@@ -18,6 +18,7 @@ import (
 	"github.com/prejudice-studio/twilight/internal/security"
 	"github.com/prejudice-studio/twilight/internal/store"
 	"github.com/prejudice-studio/twilight/internal/validate"
+	"go.uber.org/zap"
 )
 
 var telegramPublicUsernamePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{4,31}$`)
@@ -830,7 +831,8 @@ func (a *App) handleBindEmby(w http.ResponseWriter, r *http.Request, _ Params) {
 	}
 	embyUser, okAuth, err := a.embyAuthenticateByName(r.Context(), embyUsername, embyPassword)
 	if err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyAuthFailed, "Emby 鉴权失败，请稍后重试或检查上游 Emby 状态")
+		zap.L().Warn("emby bind authenticate failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyAuthFailed, "Emby 鉴权请求失败", err)
 		return
 	}
 	if !okAuth {
@@ -929,7 +931,8 @@ func (a *App) handleRegisterEmby(w http.ResponseWriter, r *http.Request, params 
 		return
 	}
 	if existing, exists, err := a.embyUserByName(r.Context(), embyUsername); err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyUsernameLookupFailed, "查询 Emby 用户名失败，请稍后重试")
+		zap.L().Warn("emby register username lookup failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyUsernameLookupFailed, "查询 Emby 用户名失败", err)
 		return
 	} else if exists {
 		failWithCode(w, http.StatusConflict, ErrEmbyUsernameTaken, "Emby 用户名已存在："+asString(existing["Name"]))
@@ -951,7 +954,8 @@ func (a *App) handleRegisterEmby(w http.ResponseWriter, r *http.Request, params 
 	}
 	createdUser, err := a.embyCreateUser(r.Context(), embyUsername, embyPassword)
 	if err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyCreateFailed, "创建 Emby 用户失败，请稍后重试")
+		zap.L().Warn("emby register create user failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyCreateFailed, "创建 Emby 用户失败", err)
 		return
 	}
 	embyID := asString(createdUser["Id"])
@@ -1739,7 +1743,7 @@ func (a *App) embyStatusSnapshot(parent context.Context, includeSessions bool) m
 	info, err := a.embyHealthCached(ctx)
 	cancel()
 	if err != nil {
-		failure := classifyEmbyHealthError(err)
+		failure := classifyEmbyError(err)
 		result["status"] = "unreachable"
 		result["error"] = "Emby status request failed"
 		result["error_category"] = failure.Category
@@ -1762,7 +1766,7 @@ func (a *App) embyStatusSnapshot(parent context.Context, includeSessions bool) m
 			result["active_sessions"] = countEmbyPlayingSessions(sessions)
 			result["total_sessions"] = len(sessions)
 		} else {
-			failure := classifyEmbyHealthError(sessionErr)
+			failure := classifyEmbyError(sessionErr)
 			result["sessions_error"] = "Emby sessions request failed"
 			result["sessions_error_category"] = failure.Category
 			result["sessions_error_detail"] = failure.Message

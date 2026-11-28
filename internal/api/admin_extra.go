@@ -26,7 +26,8 @@ func (a *App) handleEmbySyncV2(w http.ResponseWriter, r *http.Request, _ Params)
 	}
 	var remote []map[string]any
 	if err := a.embyGet(r.Context(), "/Users", &remote); err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
+		zap.L().Warn("admin Emby users list failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败", err)
 		return
 	}
 	remoteByID := map[string]map[string]any{}
@@ -80,7 +81,8 @@ func (a *App) handleAdminEmbyUsersV2(w http.ResponseWriter, r *http.Request, _ P
 	attributeFilter := strings.TrimSpace(r.URL.Query().Get("attribute"))
 	var remote []map[string]any
 	if err := a.embyGet(r.Context(), "/Users", &remote); err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
+		zap.L().Warn("admin Emby users list failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败", err)
 		return
 	}
 	// 本视图只关心 Emby 绑定关系：已绑定用户用于映射 local_user，未出现在
@@ -237,8 +239,8 @@ func (a *App) handleEmbyConnectivityTest(w http.ResponseWriter, r *http.Request,
 		return "未配置"
 	}
 	tests := []map[string]any{
-		{"name": "configuration_url", "success": configuredURL, "message": configMessage(configuredURL)},
-		{"name": "configuration_token", "success": configuredToken, "message": configMessage(configuredToken)},
+		{"name": "configuration_url", "label": "Emby 地址配置", "success": configuredURL, "message": configMessage(configuredURL)},
+		{"name": "configuration_token", "label": "API Token 配置", "success": configuredToken, "message": configMessage(configuredToken)},
 	}
 	// overall 判定的是"能不能用"而不是"有没有填"：缺 Token 时需要鉴权的探测无法
 	// 进行，整体仍然是失败。但服务器信息探测不依赖 Token，必须照旧执行——否则页面
@@ -265,26 +267,35 @@ func (a *App) handleEmbyConnectivityTest(w http.ResponseWriter, r *http.Request,
 		success := err == nil && info != nil
 		overall = overall && success
 		message := "OK"
+		category := ""
 		switch {
 		case err != nil:
 			zap.L().Warn("admin Emby server info probe failed", zap.String("error", redactSensitiveText(err.Error())))
-			message = "Emby 服务器信息读取失败"
+			failure := classifyEmbyError(err)
+			message = failure.Label + "：" + failure.Message
+			category = failure.Category
 		case info == nil:
 			message = "Emby 返回空的服务器信息"
+			category = "empty_response"
 		}
 		if success {
 			status = "online"
 		} else {
 			status = "unreachable"
 		}
-		tests = append(tests, map[string]any{"name": "backend_server_info", "success": success, "latency_ms": time.Since(start).Milliseconds(), "message": message})
+		tests = append(tests, map[string]any{"name": "backend_server_info", "label": "服务器信息", "success": success, "latency_ms": time.Since(start).Milliseconds(), "message": message, "error_category": category})
 
 		if !configuredToken {
-			for _, skipped := range []string{"backend_users", "backend_libraries"} {
+			for _, skipped := range []struct{ name, label string }{
+				{"backend_users", "用户列表"},
+				{"backend_libraries", "媒体库列表"},
+			} {
 				tests = append(tests, map[string]any{
-					"name":    skipped,
-					"success": false,
-					"message": "Emby API Token 未配置，跳过需要鉴权的探测",
+					"name":           skipped.name,
+					"label":          skipped.label,
+					"success":        false,
+					"message":        "Emby API Token 未配置，跳过需要鉴权的探测",
+					"error_category": "not_configured",
 				})
 			}
 		} else {
@@ -296,11 +307,14 @@ func (a *App) handleEmbyConnectivityTest(w http.ResponseWriter, r *http.Request,
 			usersOK := usersErr == nil
 			overall = overall && usersOK
 			usersMessage := "OK"
+			usersCategory := ""
 			if usersErr != nil {
 				zap.L().Warn("admin Emby users probe failed", zap.String("error", redactSensitiveText(usersErr.Error())))
-				usersMessage = "Emby 用户列表读取失败"
+				failure := classifyEmbyError(usersErr)
+				usersMessage = failure.Label + "：" + failure.Message
+				usersCategory = failure.Category
 			}
-			tests = append(tests, map[string]any{"name": "backend_users", "success": usersOK, "latency_ms": time.Since(start).Milliseconds(), "message": usersMessage, "count": len(users)})
+			tests = append(tests, map[string]any{"name": "backend_users", "label": "用户列表", "success": usersOK, "latency_ms": time.Since(start).Milliseconds(), "message": usersMessage, "error_category": usersCategory, "count": len(users)})
 
 			start = time.Now()
 			var libraries []map[string]any
@@ -310,11 +324,14 @@ func (a *App) handleEmbyConnectivityTest(w http.ResponseWriter, r *http.Request,
 			libraryOK := libraryErr == nil
 			overall = overall && libraryOK
 			libraryMessage := "OK"
+			libraryCategory := ""
 			if libraryErr != nil {
 				zap.L().Warn("admin Emby libraries probe failed", zap.String("error", redactSensitiveText(libraryErr.Error())))
-				libraryMessage = "Emby 媒体库读取失败"
+				failure := classifyEmbyError(libraryErr)
+				libraryMessage = failure.Label + "：" + failure.Message
+				libraryCategory = failure.Category
 			}
-			tests = append(tests, map[string]any{"name": "backend_libraries", "success": libraryOK, "latency_ms": time.Since(start).Milliseconds(), "message": libraryMessage, "count": len(libraries)})
+			tests = append(tests, map[string]any{"name": "backend_libraries", "label": "媒体库列表", "success": libraryOK, "latency_ms": time.Since(start).Milliseconds(), "message": libraryMessage, "error_category": libraryCategory, "count": len(libraries)})
 		}
 
 		for candidateIndex, candidate := range a.embyBackendLocalProbeCandidates() {
@@ -324,17 +341,22 @@ func (a *App) handleEmbyConnectivityTest(w http.ResponseWriter, r *http.Request,
 			cancel()
 			localOK := localErr == nil
 			localMessage := "OK"
+			localCategory := ""
 			if localErr != nil {
 				zap.L().Warn("admin Emby local probe failed", zap.Int("candidate", candidateIndex+1), zap.String("error", redactSensitiveText(localErr.Error())))
-				localMessage = "本机候选地址连接失败"
+				failure := classifyEmbyError(localErr)
+				localMessage = failure.Label + "：" + failure.Message
+				localCategory = failure.Category
 			}
 			tests = append(tests, map[string]any{
-				"name":       fmt.Sprintf("backend_local_%d", candidateIndex+1),
-				"success":    localOK,
-				"latency_ms": time.Since(start).Milliseconds(),
-				"message":    localMessage,
-				"server":     firstNonEmpty(asString(localInfo["ServerName"]), asString(localInfo["Name"])),
-				"version":    asString(localInfo["Version"]),
+				"name":           fmt.Sprintf("backend_local_%d", candidateIndex+1),
+				"label":          fmt.Sprintf("本机候选 #%d", candidateIndex+1),
+				"success":        localOK,
+				"latency_ms":     time.Since(start).Milliseconds(),
+				"message":        localMessage,
+				"error_category": localCategory,
+				"server":         firstNonEmpty(asString(localInfo["ServerName"]), asString(localInfo["Name"])),
+				"version":        asString(localInfo["Version"]),
 			})
 		}
 	}
@@ -409,7 +431,8 @@ func (a *App) handleEmbyCleanupOrphans(w http.ResponseWriter, r *http.Request, _
 	}
 	var remote []map[string]any
 	if err := a.embyGet(r.Context(), "/Users", &remote); err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
+		zap.L().Warn("admin Emby users list failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败", err)
 		return
 	}
 	remoteIDs := map[string]bool{}
@@ -442,7 +465,8 @@ func (a *App) handleEmbyImportUsers(w http.ResponseWriter, r *http.Request, _ Pa
 	}
 	var remote []map[string]any
 	if err := a.embyGet(r.Context(), "/Users", &remote); err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
+		zap.L().Warn("admin Emby users list failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败", err)
 		return
 	}
 	bound := a.store().UsersWithEmby()
@@ -524,7 +548,8 @@ func (a *App) handleEmbyDeleteUnlinked(w http.ResponseWriter, r *http.Request, _
 	dryRun := boolValue(decodeMap(r), "dry_run", false)
 	var remote []map[string]any
 	if err := a.embyGet(r.Context(), "/Users", &remote); err != nil {
-		failWithCode(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败，请稍后重试或检查上游 Emby 状态")
+		zap.L().Warn("admin Emby users list failed", zap.String("error", redactSensitiveText(err.Error())))
+		failEmbyUpstream(w, http.StatusBadGateway, ErrEmbyRemoteUsersFailed, "读取 Emby 用户列表失败", err)
 		return
 	}
 	bound := a.store().UsersWithEmby()

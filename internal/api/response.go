@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -115,4 +116,22 @@ func failWithCode(w http.ResponseWriter, status int, code ErrCode, message strin
 // 上下文一并下发的接口才使用本函数。
 func failWithCodeData(w http.ResponseWriter, status int, code ErrCode, message string, data any) {
 	writeJSONWithCode(w, status, false, code, redactSensitiveText(message), data)
+}
+
+// failEmbyUpstream 用于所有 Emby 上游调用失败的统一出口：保留业务错误码与原
+// message，同时把 classifyEmbyError 得到的可判断类别放进 envelope.data，
+// 让前端能在错误提示里显示"超时 / 连接失败 / 鉴权失败 / 权限不足"等具体原因，
+// 而不是只有一句笼统的"操作失败"。完整原始错误由调用方记入服务端日志，
+// 这里下发的只有类别与已脱敏的说明，不含上游地址或 Token。
+func failEmbyUpstream(w http.ResponseWriter, status int, code ErrCode, message string, err error) {
+	failure := classifyEmbyError(err)
+	detail := message
+	if failure.Message != "" && !strings.Contains(message, failure.Message) {
+		detail = message + "（" + failure.Label + "：" + failure.Message + "）"
+	}
+	writeJSONWithCode(w, status, false, code, redactSensitiveText(detail), map[string]any{
+		"emby_error_category": failure.Category,
+		"emby_error_label":    failure.Label,
+		"emby_error_detail":   failure.Message,
+	})
 }

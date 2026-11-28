@@ -351,6 +351,11 @@ function buildHttpErrorMessage(
     ].filter(Boolean).join("\n");
   }
   if (status === 502 || status === 503 || status === 504) {
+    // 网关类状态同样可能携带后端给出的具体原因（如 Emby 上游超时/鉴权失败），
+    // 优先展示它，避免把可排查的故障统一压成“后端服务暂不可用”。
+    if (backendMessage) {
+      return backendMessage;
+    }
     return `后端服务暂不可用 (${status})：${target}\n请确认 API 服务、反向代理或网关正在运行。`;
   }
   return backendMessage || `请求失败 (${status})：${target}`;
