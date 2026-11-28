@@ -18,7 +18,7 @@ const SelectTrigger = React.forwardRef<
     className={cn(
       // focus → focus-visible：键盘聚焦才显示焦点环；鼠标点击不绘制
       // SelectItem 内的 focus:bg-accent 是 Radix 的键盘 highlighted 状态，保持原样
-      "flex h-10 min-w-0 max-w-full w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate",
+      "flex h-10 min-w-0 max-w-full w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors duration-150 ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate",
       className
     )}
     {...props}
@@ -116,7 +116,7 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex min-w-0 w-full cursor-default select-none items-center whitespace-normal [overflow-wrap:anywhere] rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex min-w-0 w-full cursor-default select-none items-center whitespace-normal [overflow-wrap:anywhere] rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors duration-150 focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}

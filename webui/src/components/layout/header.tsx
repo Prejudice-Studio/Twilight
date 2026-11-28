@@ -92,7 +92,7 @@ export function Header() {
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+                        "flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150",
                         active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                       >
@@ -124,7 +124,7 @@ export function Header() {
                               onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined}
                               className={cn(
-                                "flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+                                "flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150",
                                 active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                               )}
                             >

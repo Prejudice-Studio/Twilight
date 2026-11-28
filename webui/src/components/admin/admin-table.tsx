@@ -74,7 +74,7 @@ export function AdminTable<T>({
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 onContextMenu={onRowContextMenu ? (event) => onRowContextMenu(row, event) : undefined}
-                className={`border-b border-border/40 last:border-0 ${rowState} ${rowClassName ? rowClassName(row) : ""}`}
+                className={`border-b border-border/40 last:border-0 transition-colors duration-150 ${rowState} ${rowClassName ? rowClassName(row) : ""}`}
               >
                 {ordered.map((column) => (
                   <td key={column.key} className={`px-3 py-2 align-middle ${column.className ?? ""}`}>
@@ -92,7 +92,7 @@ export function AdminTable<T>({
           <li
             key={rowKey(row)}
             onClick={onRowClick ? () => onRowClick(row) : undefined}
-            className={`rounded-lg border border-border/60 bg-card/60 p-3 text-sm ${rowClassName ? rowClassName(row) : ""}`}
+            className={`rounded-lg border border-border/60 bg-card/60 p-3 text-sm transition-colors duration-150 ${rowClassName ? rowClassName(row) : ""}`}
           >
             {ordered
               .filter((column) => !column.hideOnCard)
