@@ -20,8 +20,6 @@ Twilight 提供用户与账号管理、注册码、工单、求片、Telegram Bo
 - 工单、公告、媒体搜索与求片
 - 设备/IP 审查、操作审计、运行日志、定时任务及数据库备份迁移
 
-邀请系统与播放排行榜已移除；旧邀请和播放数据仅在需要时按现有迁移兼容规则处理。
-
 ## 快速开始
 
 生产部署推荐 Linux + systemd。完整步骤、配置与反向代理说明见[安装部署指南](docs/guides/install.md)。
@@ -35,11 +33,9 @@ go build -o bin/twilight ./cmd/twilight
 sudo bash deploy/setup-systemd.sh --no-build
 ```
 
-首次启动前需准备 PostgreSQL，并通过 `Admin.uids` / `Admin.usernames` 指定管理员，或按安装指南启用一次性初始化向导。不要把生产数据库或真实密钥用于测试。
+首次启动前需准备 PostgreSQL，并通过 `Admin.uids` / `Admin.usernames` 指定管理员，或按安装指南启用一次性初始化向导。
 
 ## 开发
-
-要求 Go 版本见 [`go.mod`](go.mod)，前端运行环境和命令见 [`webui/README.md`](webui/README.md)。
 
 ```bash
 go test ./...
@@ -47,12 +43,6 @@ cd webui
 pnpm install --frozen-lockfile
 pnpm dev
 ```
-
-`docs/README.md` 是指南、功能说明与 API 参考的目录。API 在线文档由服务提供于 `/api/v2/docs`。
-
-## CI 与发布
-
-GitHub Actions 在 `main` 的提交和面向 `main` 的 Pull Request 上运行 Go、PostgreSQL 集成、前端、依赖安全及文档/路由检查。推送 `v*` 标签会构建发布产物；工作流不会部署生产主机。
 
 ## 许可证
 
