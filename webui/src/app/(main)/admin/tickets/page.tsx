@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api, type Ticket } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 const ADMIN_TICKET_PAGE_SIZE = 20;
 
 const STATUS_MAP: Record<string, { labelKey: string; className: string; icon: typeof AlertCircle }> = {
@@ -52,7 +52,7 @@ const DEFAULT_TYPES = [
 export default function AdminTicketsPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const router = useRouter();
 
   const [statusFilter, setStatusFilter] = useState("all");

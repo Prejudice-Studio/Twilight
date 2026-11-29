@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MediaItem } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import {
   mediaCacheKey,
   mediaCoverOrientationFromDimensions,
@@ -61,7 +61,7 @@ export function mediaTypeLabelKey(media: MediaItem): MediaTypeLabelKey {
 }
 
 export function MediaSearchView(props: MediaSearchViewProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [coverOrientations, setCoverOrientations] = useState<Record<string, MediaCoverOrientation>>({});
 
   useEffect(() => {

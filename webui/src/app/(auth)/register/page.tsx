@@ -29,13 +29,13 @@ import { useSystemStore } from "@/store/system";
 import { passwordStrengthLabel, validatePasswordStrength } from "@/lib/password";
 import { friendlyError, validateUsername } from "@/lib/validators";
 import { sanitizeExternalUrl, telegramBotUrl } from "@/lib/safe-url";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { AuthBrand, AuthStepDots, AUTH_PRIMARY_BTN } from "../auth-ui";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
 
   // --- Account form state ---

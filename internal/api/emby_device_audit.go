@@ -597,10 +597,32 @@ func paginateEmbyDeviceAudit(source map[string]any, r *http.Request) map[string]
 	page := clamp(queryInt(r, "page", 1), 1, 1000000)
 	perPage := clamp(queryInt(r, "per_page", 50), 1, 200)
 	search := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
+	category := strings.TrimSpace(r.URL.Query().Get("category"))
+	client := r.URL.Query().Get("client")
+	sortKey := strings.TrimSpace(r.URL.Query().Get("sort"))
 	users, _ := source["users"].([]map[string]any)
-	if search != "" {
-		filtered := make([]map[string]any, 0, len(users))
-		for _, user := range users {
+	filtered := make([]map[string]any, 0, len(users))
+	for _, user := range users {
+		if (category == "linked" && user["local_user"] == nil) || (category == "unlinked" && user["local_user"] != nil) {
+			continue
+		}
+		devices, _ := user["devices"].([]map[string]any)
+		if client != "" || r.URL.Query().Has("client") {
+			matched := false
+			for _, device := range devices {
+				if asString(device["app_name"]) == client {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		if (category == "online" && numeric(user["online_count"]) == 0) || (category == "multiDevice" && numeric(user["device_count"]) < 2) || (category == "multiIp" && numeric(user["ip_count"]) < 2) {
+			continue
+		}
+		if search != "" {
 			haystack := strings.ToLower(strings.Join([]string{
 				asString(user["emby_user_id"]), asString(user["emby_user_name"]),
 			}, " "))
@@ -610,12 +632,41 @@ func paginateEmbyDeviceAudit(source map[string]any, r *http.Request) map[string]
 			for _, ip := range stringSlice(user["ips"]) {
 				haystack += " " + strings.ToLower(ip)
 			}
-			if strings.Contains(haystack, search) {
-				filtered = append(filtered, user)
+			if !strings.Contains(haystack, search) {
+				continue
 			}
 		}
-		users = filtered
+		filtered = append(filtered, user)
 	}
+	users = filtered
+	sort.SliceStable(users, func(i, j int) bool {
+		left, right := users[i], users[j]
+		switch sortKey {
+		case "ips":
+			return numeric(left["ip_count"]) > numeric(right["ip_count"])
+		case "online":
+			return numeric(left["online_count"]) > numeric(right["online_count"])
+		case "name":
+			leftName := asString(left["emby_user_name"])
+			if leftName == "" {
+				leftName = asString(left["emby_user_id"])
+			}
+			rightName := asString(right["emby_user_name"])
+			if rightName == "" {
+				rightName = asString(right["emby_user_id"])
+			}
+			return strings.ToLower(leftName) < strings.ToLower(rightName)
+		case "activity":
+			return asString(left["last_activity"]) > asString(right["last_activity"])
+		case "devices", "":
+			fallthrough
+		default:
+			if numeric(left["device_count"]) != numeric(right["device_count"]) {
+				return numeric(left["device_count"]) > numeric(right["device_count"])
+			}
+			return numeric(left["ip_count"]) > numeric(right["ip_count"])
+		}
+	})
 	totalUsers := len(users)
 	start := (page - 1) * perPage
 	if start > totalUsers {

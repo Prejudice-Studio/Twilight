@@ -1,6 +1,6 @@
 // 用户管理页面的 Dialog 组件集合。
 // 从 page.tsx 拆出多个对话框，避免主组件中的 JSX 过长；交互仍通过 props 注入。
-import { translate } from "@/lib/i18n";
+import { translate } from "@/lib/copy";
 // 批量到期 / 批量启用 / 删除 / 启停 等），主组件读起来需要在 JSX 内来回滚动。
 // 这里按"无副作用 + 通过 props 注入交互"的原则只挪 JSX，主组件依旧持有 state；
 // 行为完全保持向后兼容，新人接手时只需读 props 类型就能掌握每个对话框的契约。
@@ -60,13 +60,13 @@ export function EditUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{translate("adminUsers.i18nText.source_215")}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.copyText.source_215")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_216")}{user?.username} {translate("adminUsers.i18nText.source_217")}</DialogDescription>
+            {translate("adminUsers.copyText.source_216")}{user?.username} {translate("adminUsers.copyText.source_217")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>{translate("adminUsers.i18nText.source_133")}</Label>
+            <Label>{translate("adminUsers.copyText.source_133")}</Label>
             <Select
               value={form.role.toString()}
               onValueChange={(v) => onFormChange({ ...form, role: parseInt(v) })}
@@ -75,16 +75,16 @@ export function EditUserDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">{translate("adminUsers.i18nText.source_135")}</SelectItem>
-                <SelectItem value="1">{translate("adminUsers.i18nText.source_137")}</SelectItem>
-                <SelectItem value="2">{translate("adminUsers.i18nText.source_136")}</SelectItem>
+                <SelectItem value="0">{translate("adminUsers.copyText.source_135")}</SelectItem>
+                <SelectItem value="1">{translate("adminUsers.copyText.source_137")}</SelectItem>
+                <SelectItem value="2">{translate("adminUsers.copyText.source_136")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>{translate("adminUsers.i18nText.source_218")}</Label>
+            <Label>{translate("adminUsers.copyText.source_218")}</Label>
             <Input
-              placeholder={translate("adminUsers.i18nText.source_219")}
+              placeholder={translate("adminUsers.copyText.source_219")}
               value={form.emby_id}
               onChange={(e) => onFormChange({ ...form, emby_id: e.target.value })}
             />
@@ -99,15 +99,15 @@ export function EditUserDialog({
               className="h-4 w-4 rounded border-gray-300"
             />
             <Label htmlFor="active" className="cursor-pointer">
-              {translate("adminUsers.i18nText.source_220")}</Label>
+              {translate("adminUsers.copyText.source_220")}</Label>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_221")}</Button>
+            {translate("adminUsers.copyText.source_221")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -142,35 +142,35 @@ export function WebUserCreateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            {translate("adminUsers.i18nText.source_222")}</DialogTitle>
+            {translate("adminUsers.copyText.source_222")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_223")}</DialogDescription>
+            {translate("adminUsers.copyText.source_223")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="web-user-username">{translate("adminUsers.i18nText.source_224")}</Label>
+            <Label htmlFor="web-user-username">{translate("adminUsers.copyText.source_224")}</Label>
             <Input
               id="web-user-username"
               value={form.username}
               onChange={(e) => onFormChange({ ...form, username: e.target.value })}
-              placeholder={translate("adminUsers.i18nText.source_225")}
+              placeholder={translate("adminUsers.copyText.source_225")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="web-user-password">{translate("adminUsers.i18nText.source_226")}</Label>
+            <Label htmlFor="web-user-password">{translate("adminUsers.copyText.source_226")}</Label>
             <Input
               id="web-user-password"
               type="password"
               value={form.password}
               onChange={(e) => onFormChange({ ...form, password: e.target.value })}
-              placeholder={translate("adminUsers.i18nText.source_227")}
+              placeholder={translate("adminUsers.copyText.source_227")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="web-user-email">{translate("adminUsers.i18nText.source_228")}</Label>
+            <Label htmlFor="web-user-email">{translate("adminUsers.copyText.source_228")}</Label>
             <Input
               id="web-user-email"
               value={form.email}
@@ -180,7 +180,7 @@ export function WebUserCreateDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label>{translate("adminUsers.i18nText.source_133")}</Label>
+            <Label>{translate("adminUsers.copyText.source_133")}</Label>
             <Select
               value={String(form.role)}
               onValueChange={(value) => onFormChange({ ...form, role: Number(value) })}
@@ -190,9 +190,9 @@ export function WebUserCreateDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">{translate("adminUsers.i18nText.source_137")}</SelectItem>
-                <SelectItem value="2">{translate("adminUsers.i18nText.source_136")}</SelectItem>
-                <SelectItem value="0">{translate("adminUsers.i18nText.source_135")}</SelectItem>
+                <SelectItem value="1">{translate("adminUsers.copyText.source_137")}</SelectItem>
+                <SelectItem value="2">{translate("adminUsers.copyText.source_136")}</SelectItem>
+                <SelectItem value="0">{translate("adminUsers.copyText.source_135")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -200,10 +200,10 @@ export function WebUserCreateDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_229")}</Button>
+            {translate("adminUsers.copyText.source_229")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -241,40 +241,40 @@ export function StandaloneEmbyCreateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            {translate("adminUsers.i18nText.source_113")}</DialogTitle>
+            {translate("adminUsers.copyText.source_113")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_230")}</DialogDescription>
+            {translate("adminUsers.copyText.source_230")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="standalone-name">{translate("adminUsers.i18nText.source_231")}</Label>
+            <Label htmlFor="standalone-name">{translate("adminUsers.copyText.source_231")}</Label>
             <Input
               id="standalone-name"
               value={form.name}
               onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-              placeholder={translate("adminUsers.i18nText.source_232")}
+              placeholder={translate("adminUsers.copyText.source_232")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="standalone-pwd">{translate("adminUsers.i18nText.source_233")}</Label>
+            <Label htmlFor="standalone-pwd">{translate("adminUsers.copyText.source_233")}</Label>
             <Input
               id="standalone-pwd"
               type="password"
               value={form.pwd}
               onChange={(e) => onFormChange({ ...form, pwd: e.target.value })}
-              placeholder={translate("adminUsers.i18nText.source_234")}
+              placeholder={translate("adminUsers.copyText.source_234")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="standalone-email">{translate("adminUsers.i18nText.source_228")}</Label>
+            <Label htmlFor="standalone-email">{translate("adminUsers.copyText.source_228")}</Label>
             <Input
               id="standalone-email"
               value={form.email}
               onChange={(e) => onFormChange({ ...form, email: e.target.value })}
-              placeholder={translate("adminUsers.i18nText.source_235")}
+              placeholder={translate("adminUsers.copyText.source_235")}
               disabled={isSubmitting}
             />
           </div>
@@ -286,30 +286,23 @@ export function StandaloneEmbyCreateDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
           >
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_229")}</Button>
+            {translate("adminUsers.copyText.source_229")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-/**
- * 启停用户对话框：禁用 / 启用 + 邀请树级联深度。
- * - cascadeDepth=1 仅处理本人；=-1 整棵子树；其他正整数表示向下 N 层
- * - 自定义输入框被钳制在 [0, 999]
- * - 仅在禁用场景显示"原因"输入框（启用不需要理由）
- */
+/** 启停单个用户的对话框。仅禁用时可填写操作理由。 */
 export function ToggleActiveDialog({
   open,
   onOpenChange,
   target,
   reason,
   onReasonChange,
-  cascadeDepth,
-  onCascadeDepthChange,
   onConfirm,
   isLoading,
 }: {
@@ -318,8 +311,6 @@ export function ToggleActiveDialog({
   target: UserInfo | null;
   reason: string;
   onReasonChange: (next: string) => void;
-  cascadeDepth: number;
-  onCascadeDepthChange: (next: number) => void;
   onConfirm: () => void;
   isLoading: boolean;
 }) {
@@ -329,12 +320,12 @@ export function ToggleActiveDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isActive ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053")}{translate("adminUsers.i18nText.source_126")}{target?.username}
+            {isActive ? translate("adminUsers.copyText.source_052") : translate("adminUsers.copyText.source_053")}{translate("adminUsers.copyText.source_126")}{target?.username}
           </DialogTitle>
           <DialogDescription>
             {isActive
-              ? translate("adminUsers.i18nText.source_236")
-              : translate("adminUsers.i18nText.source_237")}
+              ? translate("adminUsers.copyText.source_236")
+              : translate("adminUsers.copyText.source_237")}
           </DialogDescription>
         </DialogHeader>
 
@@ -342,85 +333,29 @@ export function ToggleActiveDialog({
           {isActive && (
             <div className="space-y-1.5">
               <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-                {translate("adminUsers.i18nText.source_238")}</Label>
+                {translate("adminUsers.copyText.source_238")}</Label>
               <Input
                 value={reason}
                 onChange={(e) => onReasonChange(e.target.value)}
-                placeholder={translate("adminUsers.i18nText.source_239")}
+                placeholder={translate("adminUsers.copyText.source_239")}
                 maxLength={200}
               />
             </div>
           )}
 
-          <div className="space-y-2 rounded-md border bg-muted/30 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-                {translate("adminUsers.i18nText.source_240")}</Label>
-              <span className="text-[10px] text-muted-foreground">
-                {translate("adminUsers.i18nText.source_241")}{cascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : translate("adminUsers.i18nText.dynamic.depth", { count: cascadeDepth })}
-              </span>
-            </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {[1, 2, 3, 5, -1].map((preset) => (
-                <Button
-                  key={preset}
-                  type="button"
-                  size="sm"
-                  variant={cascadeDepth === preset ? "default" : "outline"}
-                  className="h-7 px-2 text-[11px]"
-                  onClick={() => onCascadeDepthChange(preset)}
-                >
-                  {preset === -1 ? translate("adminUsers.i18nText.source_143") : translate("adminUsers.i18nText.dynamic.depth", { count: preset })}
-                </Button>
-              ))}
-            </div>
-
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={-1}
-              max={999}
-              value={cascadeDepth}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10);
-                if (Number.isNaN(v)) {
-                  onCascadeDepthChange(1);
-                } else {
-                  onCascadeDepthChange(Math.max(-1, Math.min(999, v)));
-                }
-              }}
-              placeholder={translate("adminUsers.i18nText.source_242")}
-              className="h-9"
-            />
-
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              {cascadeDepth === 1 ? (
-                <>{translate("adminUsers.i18nText.source_243")}</>
-              ) : cascadeDepth === -1 ? (
-                <>
-                  {translate("adminUsers.i18nText.source_244")}<span className="font-semibold text-foreground">
-                    {isActive ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053")}
-                  </span>
-                  {translate("adminUsers.i18nText.source_245")}</>
-              ) : (
-                <>
-                  {translate("adminUsers.i18nText.source_244")}{isActive ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053")}{translate("adminUsers.i18nText.source_246")}{cascadeDepth - 1} {translate("adminUsers.i18nText.source_247")}</>
-              )}
-            </p>
-          </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button
             variant={isActive ? "destructive" : "default"}
             onClick={onConfirm}
             disabled={isLoading}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isActive ? translate("adminUsers.i18nText.source_248") : translate("adminUsers.i18nText.source_249")}
+            {isActive ? translate("adminUsers.copyText.source_248") : translate("adminUsers.copyText.source_249")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -461,24 +396,24 @@ export function RenewUserDialog({
 }) {
   const title =
     mode === "cancelPermanent"
-      ? translate("adminUsers.i18nText.source_250")
+      ? translate("adminUsers.copyText.source_250")
       : mode === "setExact"
-        ? translate("adminUsers.i18nText.source_251")
-        : translate("adminUsers.i18nText.source_252");
+        ? translate("adminUsers.copyText.source_251")
+        : translate("adminUsers.copyText.source_252");
   const description =
     mode === "cancelPermanent"
-      ? translate("adminUsers.i18nText.dynamic.expiryCancelDescription", { username: user?.username })
+      ? translate("adminUsers.copyText.dynamic.expiryCancelDescription", { username: user?.username })
       : mode === "setExact"
-        ? translate("adminUsers.i18nText.dynamic.expirySetDescription", { username: user?.username })
-        : translate("adminUsers.i18nText.dynamic.expiryRenewDescription", { username: user?.username });
+        ? translate("adminUsers.copyText.dynamic.expirySetDescription", { username: user?.username })
+        : translate("adminUsers.copyText.dynamic.expiryRenewDescription", { username: user?.username });
   const daysLabel =
-    mode === "renew" ? translate("adminUsers.i18nText.source_253") : translate("adminUsers.i18nText.source_254");
+    mode === "renew" ? translate("adminUsers.copyText.source_253") : translate("adminUsers.copyText.source_254");
   const submitLabel =
     mode === "cancelPermanent"
-      ? translate("adminUsers.i18nText.source_255")
+      ? translate("adminUsers.copyText.source_255")
       : mode === "setExact"
-        ? translate("adminUsers.i18nText.source_256")
-        : translate("adminUsers.i18nText.source_257");
+        ? translate("adminUsers.copyText.source_256")
+        : translate("adminUsers.copyText.source_257");
   return (
     <Dialog
       open={open}
@@ -498,7 +433,7 @@ export function RenewUserDialog({
             <Input
               type="number"
               min={1}
-              placeholder={translate("adminUsers.i18nText.source_258")}
+              placeholder={translate("adminUsers.copyText.source_258")}
               value={days}
               onChange={(e) => onDaysChange(e.target.value)}
               disabled={permanent}
@@ -512,12 +447,12 @@ export function RenewUserDialog({
                 onChange={(e) => onPermanentChange(e.target.checked)}
                 className="h-4 w-4"
               />
-              {translate("adminUsers.i18nText.source_259")}</label>
+              {translate("adminUsers.copyText.source_259")}</label>
           )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {submitLabel}
@@ -579,14 +514,14 @@ export function BulkExpireDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarClock className="h-5 w-5" />
-            {translate("adminUsers.i18nText.source_260")}</DialogTitle>
+            {translate("adminUsers.copyText.source_260")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_261")}</DialogDescription>
+            {translate("adminUsers.copyText.source_261")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_262")}</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.copyText.source_262")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -594,7 +529,7 @@ export function BulkExpireDialog({
                 variant={mode === "permanent" ? "default" : "outline"}
                 onClick={() => onModeChange("permanent")}
               >
-                {translate("adminUsers.i18nText.source_084")}</Button>
+                {translate("adminUsers.copyText.source_084")}</Button>
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
@@ -602,7 +537,7 @@ export function BulkExpireDialog({
                   variant={mode === "days" ? "default" : "outline"}
                   onClick={() => onModeChange("days")}
                 >
-                  {translate("adminUsers.i18nText.source_263")}</Button>
+                  {translate("adminUsers.copyText.source_263")}</Button>
                 <Input
                   type="number"
                   min={1}
@@ -611,30 +546,30 @@ export function BulkExpireDialog({
                     onDaysChange(e.target.value);
                     onModeChange("days");
                   }}
-                  placeholder={translate("adminUsers.i18nText.source_264")}
+                  placeholder={translate("adminUsers.copyText.source_264")}
                   className="h-8 w-24"
                 />
-                <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_265")}</span>
+                <span className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_265")}</span>
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">
               {mode === "permanent"
-                ? translate("adminUsers.i18nText.source_266")
-                : translate("adminUsers.i18nText.source_267")}
+                ? translate("adminUsers.copyText.source_266")
+                : translate("adminUsers.copyText.source_267")}
             </p>
           </div>
 
           <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-            <p className="text-xs font-medium">{translate("adminUsers.i18nText.source_268")}</p>
+            <p className="text-xs font-medium">{translate("adminUsers.copyText.source_268")}</p>
             <div className="text-xs text-muted-foreground space-y-0.5">
-              <p>{translate("adminUsers.i18nText.source_269")}{filterSummary.role}</p>
-              <p>{translate("adminUsers.i18nText.source_270")}{filterSummary.active}</p>
-              <p>{translate("adminUsers.i18nText.source_271")}{filterSummary.emby}</p>
+              <p>{translate("adminUsers.copyText.source_269")}{filterSummary.role}</p>
+              <p>{translate("adminUsers.copyText.source_270")}{filterSummary.active}</p>
+              <p>{translate("adminUsers.copyText.source_271")}{filterSummary.emby}</p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_272")}</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.copyText.source_272")}</Label>
             <div className="space-y-1.5">
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -644,7 +579,7 @@ export function BulkExpireDialog({
                   className="mt-0.5 h-4 w-4 rounded"
                 />
                 <span>
-                  {translate("adminUsers.i18nText.source_273")}<strong>{translate("adminUsers.i18nText.source_274")}</strong>{translate("adminUsers.i18nText.source_275")}</span>
+                  {translate("adminUsers.copyText.source_273")}<strong>{translate("adminUsers.copyText.source_274")}</strong>{translate("adminUsers.copyText.source_275")}</span>
               </label>
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -653,22 +588,22 @@ export function BulkExpireDialog({
                   onChange={(e) => onIncludeWhitelistChange(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded"
                 />
-                <span>{translate("adminUsers.i18nText.source_276")}</span>
+                <span>{translate("adminUsers.copyText.source_276")}</span>
               </label>
               <p className="rounded-md border border-muted-foreground/20 bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-                {translate("adminUsers.i18nText.source_277")}</p>
+                {translate("adminUsers.copyText.source_277")}</p>
             </div>
           </div>
 
           <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 p-3">
             <Label className="text-xs uppercase tracking-wider text-destructive">
-              {translate("adminUsers.i18nText.source_278")}</Label>
+              {translate("adminUsers.copyText.source_278")}</Label>
             <p className="text-xs text-muted-foreground">
-              {translate("adminUsers.i18nText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.i18nText.source_081")}</span> {translate("adminUsers.i18nText.source_280")}</p>
+              {translate("adminUsers.copyText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.copyText.source_081")}</span> {translate("adminUsers.copyText.source_280")}</p>
             <Input
               value={confirmText}
               onChange={(e) => onConfirmTextChange(e.target.value)}
-              placeholder={translate("adminUsers.i18nText.source_081")}
+              placeholder={translate("adminUsers.copyText.source_081")}
               className="h-9"
             />
           </div>
@@ -676,14 +611,14 @@ export function BulkExpireDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button
             variant="destructive"
             onClick={onSubmit}
-            disabled={isLoading || confirmText.trim() !== translate("adminUsers.i18nText.source_081")}
+            disabled={isLoading || confirmText.trim() !== translate("adminUsers.copyText.source_081")}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_281")}</Button>
+            {translate("adminUsers.copyText.source_281")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -735,24 +670,24 @@ export function BulkEnableDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserCheck className="h-5 w-5" />
-            {translate("adminUsers.i18nText.source_282")}</DialogTitle>
+            {translate("adminUsers.copyText.source_282")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_283")}</DialogDescription>
+            {translate("adminUsers.copyText.source_283")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-            <p className="text-xs font-medium">{translate("adminUsers.i18nText.source_268")}</p>
+            <p className="text-xs font-medium">{translate("adminUsers.copyText.source_268")}</p>
             <div className="text-xs text-muted-foreground space-y-0.5">
-              <p>{translate("adminUsers.i18nText.source_284")}{filterSummary.search}</p>
-              <p>{translate("adminUsers.i18nText.source_269")}{filterSummary.role}</p>
-              <p>{translate("adminUsers.i18nText.source_270")}{filterSummary.active}</p>
-              <p>{translate("adminUsers.i18nText.source_271")}{filterSummary.emby}</p>
+              <p>{translate("adminUsers.copyText.source_284")}{filterSummary.search}</p>
+              <p>{translate("adminUsers.copyText.source_269")}{filterSummary.role}</p>
+              <p>{translate("adminUsers.copyText.source_270")}{filterSummary.active}</p>
+              <p>{translate("adminUsers.copyText.source_271")}{filterSummary.emby}</p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_272")}</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.copyText.source_272")}</Label>
             <div className="space-y-1.5">
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -761,7 +696,7 @@ export function BulkEnableDialog({
                   onChange={(e) => onIncludeAdminChange(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded"
                 />
-                <span>{translate("adminUsers.i18nText.source_285")}</span>
+                <span>{translate("adminUsers.copyText.source_285")}</span>
               </label>
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -770,22 +705,22 @@ export function BulkEnableDialog({
                   onChange={(e) => onIncludeWhitelistChange(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded"
                 />
-                <span>{translate("adminUsers.i18nText.source_286")}</span>
+                <span>{translate("adminUsers.copyText.source_286")}</span>
               </label>
               <p className="rounded-md border border-muted-foreground/20 bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-                {translate("adminUsers.i18nText.source_287")}</p>
+                {translate("adminUsers.copyText.source_287")}</p>
             </div>
           </div>
 
           <div className="space-y-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
             <Label className="text-xs uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              {translate("adminUsers.i18nText.source_278")}</Label>
+              {translate("adminUsers.copyText.source_278")}</Label>
             <p className="text-xs text-muted-foreground">
-              {translate("adminUsers.i18nText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.i18nText.source_081")}</span> {translate("adminUsers.i18nText.source_280")}</p>
+              {translate("adminUsers.copyText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.copyText.source_081")}</span> {translate("adminUsers.copyText.source_280")}</p>
             <Input
               value={confirmText}
               onChange={(e) => onConfirmTextChange(e.target.value)}
-              placeholder={translate("adminUsers.i18nText.source_081")}
+              placeholder={translate("adminUsers.copyText.source_081")}
               className="h-9"
             />
           </div>
@@ -793,26 +728,20 @@ export function BulkEnableDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button
             onClick={onSubmit}
-            disabled={isLoading || confirmText.trim() !== translate("adminUsers.i18nText.source_081") || blocked}
+            disabled={isLoading || confirmText.trim() !== translate("adminUsers.copyText.source_081") || blocked}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_288")}</Button>
+            {translate("adminUsers.copyText.source_288")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-/**
- * 删除用户对话框（支持邀请树级联）。
- * - scope: with_emby（含 Emby）/ local_only（仅本地）/ emby_only（仅 Emby）
- *   只有目标已绑定 Emby 时才显示 with_emby / emby_only 选项
- * - cascadeDepth=1 仅本人；=-1 全子树；其他正整数表示向下 N 层
- * - emby_only + cascadeDepth!==1 时给出二次提醒（仅删 Emby，本地保留）
- */
+/** 删除单个用户的对话框，可分别选择本地账号和 Emby 账号的处理方式。 */
 export type DeleteScope = "with_emby" | "local_only" | "emby_only";
 
 export function DeleteUserDialog({
@@ -821,8 +750,6 @@ export function DeleteUserDialog({
   target,
   scope,
   onScopeChange,
-  cascadeDepth,
-  onCascadeDepthChange,
   onConfirm,
   isLoading,
 }: {
@@ -831,8 +758,6 @@ export function DeleteUserDialog({
   target: UserInfo | null;
   scope: DeleteScope;
   onScopeChange: (next: DeleteScope) => void;
-  cascadeDepth: number;
-  onCascadeDepthChange: (next: number) => void;
   onConfirm: () => void;
   isLoading: boolean;
 }) {
@@ -840,14 +765,14 @@ export function DeleteUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{translate("adminUsers.i18nText.source_289")}{target?.username}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.copyText.source_289")}{target?.username}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_290")}</DialogDescription>
+            {translate("adminUsers.copyText.source_290")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_291")}</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.copyText.source_291")}</Label>
             <Select
               value={scope}
               onValueChange={(v) => onScopeChange(v as DeleteScope)}
@@ -857,97 +782,25 @@ export function DeleteUserDialog({
               </SelectTrigger>
               <SelectContent>
                 {target?.emby_id && (
-                  <SelectItem value="with_emby">{translate("adminUsers.i18nText.source_292")}</SelectItem>
+                  <SelectItem value="with_emby">{translate("adminUsers.copyText.source_292")}</SelectItem>
                 )}
-                <SelectItem value="local_only">{translate("adminUsers.i18nText.source_293")}</SelectItem>
+                <SelectItem value="local_only">{translate("adminUsers.copyText.source_293")}</SelectItem>
                 {target?.emby_id && (
-                  <SelectItem value="emby_only">{translate("adminUsers.i18nText.source_294")}</SelectItem>
+                  <SelectItem value="emby_only">{translate("adminUsers.copyText.source_294")}</SelectItem>
                 )}
               </SelectContent>
             </Select>
           </div>
 
-          <div className="space-y-2 rounded-md border bg-muted/30 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-                {translate("adminUsers.i18nText.source_240")}</Label>
-              <span className="text-[10px] text-muted-foreground">
-                {translate("adminUsers.i18nText.source_241")}{cascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : translate("adminUsers.i18nText.dynamic.depth", { count: cascadeDepth })}
-              </span>
-            </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {[1, 2, 3, 5, -1].map((preset) => (
-                <Button
-                  key={preset}
-                  type="button"
-                  size="sm"
-                  variant={cascadeDepth === preset ? "default" : "outline"}
-                  className="h-7 px-2 text-[11px]"
-                  onClick={() => onCascadeDepthChange(preset)}
-                >
-                  {preset === -1 ? translate("adminUsers.i18nText.source_143") : translate("adminUsers.i18nText.dynamic.depth", { count: preset })}
-                </Button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={-1}
-                max={999}
-                value={cascadeDepth}
-                onChange={(e) => {
-                  const v = parseInt(e.target.value, 10);
-                  if (Number.isNaN(v)) {
-                    onCascadeDepthChange(1);
-                  } else {
-                    onCascadeDepthChange(Math.max(-1, Math.min(999, v)));
-                  }
-                }}
-                placeholder={translate("adminUsers.i18nText.source_242")}
-                className="h-9"
-              />
-            </div>
-
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              {cascadeDepth === 1 ? (
-                <>{translate("adminUsers.i18nText.source_295")}</>
-              ) : cascadeDepth === -1 ? (
-                <>
-                  {translate("adminUsers.i18nText.source_296")}<span className="font-semibold text-foreground"> {translate("adminUsers.i18nText.source_297")}</span>
-                  （
-                  {scope === "with_emby"
-                    ? translate("adminUsers.i18nText.source_298")
-                    : scope === "local_only"
-                      ? translate("adminUsers.i18nText.source_299")
-                      : translate("adminUsers.i18nText.source_300")}
-                  {translate("adminUsers.i18nText.source_301")}</>
-              ) : (
-                <>
-                  {translate("adminUsers.i18nText.source_302")}{cascadeDepth - 1} {translate("adminUsers.i18nText.source_303")}{scope === "with_emby"
-                    ? translate("adminUsers.i18nText.source_304")
-                    : scope === "local_only"
-                      ? translate("adminUsers.i18nText.source_305")
-                      : translate("adminUsers.i18nText.source_306")}
-                  ）。
-                </>
-              )}
-            </p>
-            {scope === "emby_only" && cascadeDepth !== 1 && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                {translate("adminUsers.i18nText.source_307")}</p>
-            )}
-          </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button variant="destructive" onClick={onConfirm} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_308")}</Button>
+            {translate("adminUsers.copyText.source_308")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -990,45 +843,45 @@ export function BindEmbyDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Link2 className="h-5 w-5" />
-            {translate("adminUsers.i18nText.source_309")}</DialogTitle>
+            {translate("adminUsers.copyText.source_309")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_310")}{target?.username}（UID {target?.uid}）。
+            {translate("adminUsers.copyText.source_310")}{target?.username}（UID {target?.uid}）。
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-2">
           <div className="space-y-2">
-            <Label htmlFor="bind-emby-name">{translate("adminUsers.i18nText.source_231")}</Label>
+            <Label htmlFor="bind-emby-name">{translate("adminUsers.copyText.source_231")}</Label>
             <Input
               id="bind-emby-name"
               value={embyName}
               onChange={(e) => onEmbyNameChange(e.target.value)}
-              placeholder={translate("adminUsers.i18nText.source_311")}
+              placeholder={translate("adminUsers.copyText.source_311")}
               disabled={isSubmitting}
             />
             <p className="text-xs text-muted-foreground">
-              {translate("adminUsers.i18nText.source_312")}</p>
+              {translate("adminUsers.copyText.source_312")}</p>
           </div>
 
           {conflict && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
               <div className="mb-1 flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="h-4 w-4" />
-                <span className="font-medium">{translate("adminUsers.i18nText.source_313")}</span>
+                <span className="font-medium">{translate("adminUsers.copyText.source_313")}</span>
               </div>
               <p>
-                {translate("adminUsers.i18nText.source_314")}<span className="font-mono">{conflict.emby_username}</span> {translate("adminUsers.i18nText.source_315")}<span className="font-mono">{conflict.conflict_username}</span>
+                {translate("adminUsers.copyText.source_314")}<span className="font-mono">{conflict.emby_username}</span> {translate("adminUsers.copyText.source_315")}<span className="font-mono">{conflict.conflict_username}</span>
                 （UID {conflict.conflict_uid}）。
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {translate("adminUsers.i18nText.source_316")}</p>
+                {translate("adminUsers.copyText.source_316")}</p>
             </div>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           {conflict ? (
             <Button
               variant="destructive"
@@ -1036,11 +889,11 @@ export function BindEmbyDialog({
               disabled={isSubmitting}
             >
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {translate("adminUsers.i18nText.source_317")}</Button>
+              {translate("adminUsers.copyText.source_317")}</Button>
           ) : (
             <Button onClick={() => onSubmit(false)} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {translate("adminUsers.i18nText.source_318")}</Button>
+              {translate("adminUsers.copyText.source_318")}</Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -1095,20 +948,20 @@ export function KickUnboundDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send className="h-5 w-5" />
-            {translate("adminUsers.i18nText.source_319")}</DialogTitle>
+            {translate("adminUsers.copyText.source_319")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_320")}</DialogDescription>
+            {translate("adminUsers.copyText.source_320")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
           {roster && (
             <div className="rounded-md border bg-muted/30 p-3 space-y-1 text-xs">
-              <p className="font-medium">{translate("adminUsers.i18nText.source_321")}{roster.chat_id || "—"}）</p>
-              <p>{translate("adminUsers.i18nText.source_322")}{roster.active ?? 0}　{translate("adminUsers.i18nText.source_323")}{roster.inactive ?? 0}　Bot: {roster.bots ?? 0}</p>
+              <p className="font-medium">{translate("adminUsers.copyText.source_321")}{roster.chat_id || "—"}）</p>
+              <p>{translate("adminUsers.copyText.source_322")}{roster.active ?? 0}　{translate("adminUsers.copyText.source_323")}{roster.inactive ?? 0}　Bot: {roster.bots ?? 0}</p>
               {roster.first_seen_at && (
                 <p className="text-muted-foreground">
-                  {translate("adminUsers.i18nText.source_324")}{formatDate(roster.first_seen_at)}
-                  　{translate("adminUsers.i18nText.source_325")}{formatDate(roster.last_seen_at || roster.first_seen_at)}
+                  {translate("adminUsers.copyText.source_324")}{formatDate(roster.first_seen_at)}
+                  　{translate("adminUsers.copyText.source_325")}{formatDate(roster.last_seen_at || roster.first_seen_at)}
                 </p>
               )}
             </div>
@@ -1117,23 +970,23 @@ export function KickUnboundDialog({
           {loading && !preview ? (
             <div className="flex items-center justify-center py-6">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_326")}</span>
+              <span className="ml-2 text-xs text-muted-foreground">{translate("adminUsers.copyText.source_326")}</span>
             </div>
           ) : preview ? (
             <div className="rounded-md border p-3 space-y-1 text-xs">
-              <p>{translate("adminUsers.i18nText.source_327")}<strong>{preview.roster_size}</strong>{translate("adminUsers.i18nText.source_328")}{preview.bots_in_roster}）</p>
-              <p>{translate("adminUsers.i18nText.source_329")}<strong>{preview.preserved_bound}</strong></p>
-              <p>{translate("adminUsers.i18nText.source_330")}<strong>{preview.admins_excluded}</strong></p>
-              <p>{translate("adminUsers.i18nText.source_331")}<strong>{preview.excluded_total}</strong></p>
+              <p>{translate("adminUsers.copyText.source_327")}<strong>{preview.roster_size}</strong>{translate("adminUsers.copyText.source_328")}{preview.bots_in_roster}）</p>
+              <p>{translate("adminUsers.copyText.source_329")}<strong>{preview.preserved_bound}</strong></p>
+              <p>{translate("adminUsers.copyText.source_330")}<strong>{preview.admins_excluded}</strong></p>
+              <p>{translate("adminUsers.copyText.source_331")}<strong>{preview.excluded_total}</strong></p>
               <p className="text-destructive">
-                {translate("adminUsers.i18nText.source_332")}<strong>{preview.targets}</strong>
+                {translate("adminUsers.copyText.source_332")}<strong>{preview.targets}</strong>
                 <span className="ml-2 text-muted-foreground font-normal">
-                  {translate("adminUsers.i18nText.source_333")}{preview.reason_no_account} {translate("adminUsers.i18nText.source_334")}{preview.reason_no_emby} {translate("adminUsers.i18nText.source_335")}{preview.reason_disabled}）
+                  {translate("adminUsers.copyText.source_333")}{preview.reason_no_account} {translate("adminUsers.copyText.source_334")}{preview.reason_no_emby} {translate("adminUsers.copyText.source_335")}{preview.reason_disabled}）
                 </span>
               </p>
               {preview.preview_targets && preview.preview_targets.length > 0 && (
                 <div className="pt-1">
-                  <p className="text-muted-foreground">{translate("adminUsers.i18nText.source_336")}{preview.preview_targets.length} {translate("adminUsers.i18nText.source_337")}</p>
+                  <p className="text-muted-foreground">{translate("adminUsers.copyText.source_336")}{preview.preview_targets.length} {translate("adminUsers.copyText.source_337")}</p>
                   <p className="break-all text-[10px] text-muted-foreground">
                     {preview.preview_targets
                       .map((t) => `${t.tg_id}(${t.reason})`)
@@ -1146,19 +999,19 @@ export function KickUnboundDialog({
 
           {result ? (
             <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 p-3 space-y-1 text-xs">
-              <p className="font-medium text-emerald-600 dark:text-emerald-400">{translate("adminUsers.i18nText.source_338")}</p>
-              <p>{translate("adminUsers.i18nText.source_339")}{result.kicked}　{translate("adminUsers.i18nText.source_340")}{result.skipped}</p>
-              <p>{translate("adminUsers.i18nText.source_341")}{result.not_in_group}　{translate("adminUsers.i18nText.source_342")}{result.failed}</p>
+              <p className="font-medium text-emerald-600 dark:text-emerald-400">{translate("adminUsers.copyText.source_338")}</p>
+              <p>{translate("adminUsers.copyText.source_339")}{result.kicked}　{translate("adminUsers.copyText.source_340")}{result.skipped}</p>
+              <p>{translate("adminUsers.copyText.source_341")}{result.not_in_group}　{translate("adminUsers.copyText.source_342")}{result.failed}</p>
             </div>
           ) : (
             <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 p-3">
-              <Label className="text-xs uppercase tracking-wider text-destructive">{translate("adminUsers.i18nText.source_278")}</Label>
+              <Label className="text-xs uppercase tracking-wider text-destructive">{translate("adminUsers.copyText.source_278")}</Label>
               <p className="text-xs text-muted-foreground">
-                {translate("adminUsers.i18nText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.i18nText.source_081")}</span> {translate("adminUsers.i18nText.source_343")}</p>
+                {translate("adminUsers.copyText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.copyText.source_081")}</span> {translate("adminUsers.copyText.source_343")}</p>
               <Input
                 value={confirmText}
                 onChange={(e) => onConfirmTextChange(e.target.value)}
-                placeholder={translate("adminUsers.i18nText.source_081")}
+                placeholder={translate("adminUsers.copyText.source_081")}
                 className="h-9"
                 disabled={loading}
               />
@@ -1168,20 +1021,20 @@ export function KickUnboundDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
-            {translate("adminUsers.i18nText.source_344")}</Button>
+            {translate("adminUsers.copyText.source_344")}</Button>
           {!result && (
             <Button
               variant="destructive"
               onClick={onConfirm}
               disabled={
                 loading ||
-                confirmText.trim() !== translate("adminUsers.i18nText.source_081") ||
+                confirmText.trim() !== translate("adminUsers.copyText.source_081") ||
                 !preview ||
                 (preview && preview.targets === 0)
               }
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {translate("adminUsers.i18nText.source_345")}{preview ? preview.targets : 0} {translate("adminUsers.i18nText.source_346")}</Button>
+              {translate("adminUsers.copyText.source_345")}{preview ? preview.targets : 0} {translate("adminUsers.copyText.source_346")}</Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -1227,34 +1080,34 @@ export function CleanupInvalidUsersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{translate("adminUsers.i18nText.source_122")}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.copyText.source_122")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_347")}</DialogDescription>
+            {translate("adminUsers.copyText.source_347")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>{translate("adminUsers.i18nText.source_348")}</Label>
+            <Label>{translate("adminUsers.copyText.source_348")}</Label>
             <Input
               type="number"
               min={1}
-              placeholder={translate("adminUsers.i18nText.source_349")}
+              placeholder={translate("adminUsers.copyText.source_349")}
               value={minDays}
               onChange={(e) => onMinDaysChange(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              {translate("adminUsers.i18nText.source_350")}{minDays || 7} {translate("adminUsers.i18nText.source_351")}</p>
+              {translate("adminUsers.copyText.source_350")}{minDays || 7} {translate("adminUsers.copyText.source_351")}</p>
           </div>
 
           {preview !== null && (
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_352")}{preview.length} {translate("adminUsers.i18nText.source_353")}</Label>
+              <Label>{translate("adminUsers.copyText.source_352")}{preview.length} {translate("adminUsers.copyText.source_353")}</Label>
               {preview.length > 0 ? (
                 <div className="custom-scrollbar max-h-[min(40dvh,12rem)] overflow-auto overscroll-contain rounded-md border">
                   <table className="w-full min-w-[28rem] text-sm">
                     <thead className="sticky top-0 z-10 bg-muted">
                       <tr className="border-b bg-muted/50">
-                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_224")}</th>
-                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_354")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.copyText.source_224")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.copyText.source_354")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1272,37 +1125,37 @@ export function CleanupInvalidUsersDialog({
                   </table>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">{translate("adminUsers.i18nText.source_355")}</p>
+                <p className="text-sm text-muted-foreground">{translate("adminUsers.copyText.source_355")}</p>
               )}
             </div>
           )}
 
           {preview !== null && preview.length > 0 && (
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_356")}</Label>
+              <Label>{translate("adminUsers.copyText.source_356")}</Label>
               <Input
                 value={confirmText}
                 onChange={(e) => onConfirmTextChange(e.target.value)}
-                placeholder={translate("adminUsers.i18nText.source_081")}
+                placeholder={translate("adminUsers.copyText.source_081")}
               />
               <p className="text-xs text-muted-foreground">
-                {translate("adminUsers.i18nText.source_357")}</p>
+                {translate("adminUsers.copyText.source_357")}</p>
             </div>
           )}
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button variant="outline" onClick={onPreview} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_358")}</Button>
+            {translate("adminUsers.copyText.source_358")}</Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
-            disabled={isLoading || !preview || preview.length === 0 || confirmText.trim() !== translate("adminUsers.i18nText.source_081")}
+            disabled={isLoading || !preview || preview.length === 0 || confirmText.trim() !== translate("adminUsers.copyText.source_081")}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_095")}</Button>
+            {translate("adminUsers.copyText.source_095")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1363,25 +1216,25 @@ export function NoEmbyKickDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{translate("adminUsers.i18nText.source_123")}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.copyText.source_123")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_359")}</DialogDescription>
+            {translate("adminUsers.copyText.source_359")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 text-sm">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_348")}</Label>
+              <Label>{translate("adminUsers.copyText.source_348")}</Label>
               <Input
                 type="number"
                 min={0}
                 value={minDays}
                 onChange={(e) => onMinDaysChange(e.target.value)}
-                placeholder={translate("adminUsers.i18nText.source_360")}
+                placeholder={translate("adminUsers.copyText.source_360")}
               />
               <p className="text-[11px] text-muted-foreground">
                 {minDaysParsed > 0
-                  ? translate("adminUsers.i18nText.dynamic.cleanupOlderThan", { days: minDaysParsed })
-                  : translate("adminUsers.i18nText.source_361")}
+                  ? translate("adminUsers.copyText.dynamic.cleanupOlderThan", { days: minDaysParsed })
+                  : translate("adminUsers.copyText.source_361")}
               </p>
             </div>
             <label className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2">
@@ -1392,28 +1245,28 @@ export function NoEmbyKickDialog({
                 className="h-4 w-4 rounded border-gray-300"
               />
               <span className="text-xs">
-                {translate("adminUsers.i18nText.source_362")}<span className="block text-[10px] text-muted-foreground">
-                  {translate("adminUsers.i18nText.source_363")}</span>
+                {translate("adminUsers.copyText.source_362")}<span className="block text-[10px] text-muted-foreground">
+                  {translate("adminUsers.copyText.source_363")}</span>
               </span>
             </label>
           </div>
 
           <p className="rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-amber-700 dark:text-amber-300">
-            {translate("adminUsers.i18nText.source_364")}</p>
+            {translate("adminUsers.copyText.source_364")}</p>
 
           {preview && (
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_352")}{preview.candidate_count} {translate("adminUsers.i18nText.source_365")}</Label>
+              <Label>{translate("adminUsers.copyText.source_352")}{preview.candidate_count} {translate("adminUsers.copyText.source_365")}</Label>
               <div className="flex flex-wrap gap-1.5 text-[10px]">
-                <Badge variant="outline">{translate("adminUsers.i18nText.source_135")}{preview.skipped_admins}</Badge>
-                <Badge variant="outline">{translate("adminUsers.i18nText.source_136")}{preview.skipped_whitelist}</Badge>
-                <Badge variant="outline">{translate("adminUsers.i18nText.source_366")}{preview.skipped_unrecognized}</Badge>
-                <Badge variant="outline">{translate("adminUsers.i18nText.source_367")}{preview.skipped_in_queue}</Badge>
+                <Badge variant="outline">{translate("adminUsers.copyText.source_135")}{preview.skipped_admins}</Badge>
+                <Badge variant="outline">{translate("adminUsers.copyText.source_136")}{preview.skipped_whitelist}</Badge>
+                <Badge variant="outline">{translate("adminUsers.copyText.source_366")}{preview.skipped_unrecognized}</Badge>
+                <Badge variant="outline">{translate("adminUsers.copyText.source_367")}{preview.skipped_in_queue}</Badge>
                 {preview.skipped_pending_register > 0 && (
-                  <Badge variant="outline">{translate("adminUsers.i18nText.source_368")}{preview.skipped_pending_register}</Badge>
+                  <Badge variant="outline">{translate("adminUsers.copyText.source_368")}{preview.skipped_pending_register}</Badge>
                 )}
                 {preview.skipped_too_recent > 0 && (
-                  <Badge variant="outline">{translate("adminUsers.i18nText.source_369")}{preview.skipped_too_recent}</Badge>
+                  <Badge variant="outline">{translate("adminUsers.copyText.source_369")}{preview.skipped_too_recent}</Badge>
                 )}
               </div>
               {preview.candidate_count > 0 ? (
@@ -1422,9 +1275,9 @@ export function NoEmbyKickDialog({
                     <thead className="sticky top-0 z-10 bg-muted">
                       <tr className="border-b bg-muted/50">
                         <th className="px-3 py-2 text-left">UID</th>
-                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_224")}</th>
-                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_354")}</th>
-                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_138")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.copyText.source_224")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.copyText.source_354")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.copyText.source_138")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1438,7 +1291,7 @@ export function NoEmbyKickDialog({
                               : "-"}
                           </td>
                           <td className="px-3 py-1.5 text-xs">
-                            {u.pending_emby ? translate("adminUsers.i18nText.source_370") : translate("adminUsers.i18nText.source_199")}
+                            {u.pending_emby ? translate("adminUsers.copyText.source_370") : translate("adminUsers.copyText.source_199")}
                           </td>
                         </tr>
                       ))}
@@ -1446,32 +1299,32 @@ export function NoEmbyKickDialog({
                   </table>
                   {preview.candidates.length > 200 && (
                     <p className="px-3 py-1.5 text-xs text-muted-foreground">
-                      {translate("adminUsers.i18nText.source_371")}</p>
+                      {translate("adminUsers.copyText.source_371")}</p>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">{translate("adminUsers.i18nText.source_372")}</p>
+                <p className="text-sm text-muted-foreground">{translate("adminUsers.copyText.source_372")}</p>
               )}
             </div>
           )}
 
           {preview && preview.candidate_count > 0 && (
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_356")}</Label>
+              <Label>{translate("adminUsers.copyText.source_356")}</Label>
               <Input
                 value={confirmText}
                 onChange={(e) => onConfirmTextChange(e.target.value)}
-                placeholder={translate("adminUsers.i18nText.source_081")}
+                placeholder={translate("adminUsers.copyText.source_081")}
               />
             </div>
           )}
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {translate("adminUsers.i18nText.source_209")}</Button>
+            {translate("adminUsers.copyText.source_209")}</Button>
           <Button variant="outline" onClick={onPreview} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_358")}</Button>
+            {translate("adminUsers.copyText.source_358")}</Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
@@ -1479,11 +1332,11 @@ export function NoEmbyKickDialog({
               isLoading ||
               !preview ||
               preview.candidate_count === 0 ||
-              confirmText.trim() !== translate("adminUsers.i18nText.source_081")
+              confirmText.trim() !== translate("adminUsers.copyText.source_081")
             }
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {translate("adminUsers.i18nText.source_345")}</Button>
+            {translate("adminUsers.copyText.source_345")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1534,57 +1387,57 @@ export function ResetPasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{translate("adminUsers.i18nText.source_373")}{user?.username}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.copyText.source_373")}{user?.username}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_374")}</DialogDescription>
+            {translate("adminUsers.copyText.source_374")}</DialogDescription>
         </DialogHeader>
 
         {result ? (
           <div className="space-y-3">
             <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
               <p className="text-sm">
-                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_375")}</span>
+                <span className="text-muted-foreground">{translate("adminUsers.copyText.source_375")}</span>
                 <span className="font-medium">
                   {result.scope === "system"
-                    ? translate("adminUsers.i18nText.source_376")
+                    ? translate("adminUsers.copyText.source_376")
                     : result.scope === "emby"
-                      ? translate("adminUsers.i18nText.source_377")
-                      : translate("adminUsers.i18nText.source_378")}
+                      ? translate("adminUsers.copyText.source_377")
+                      : translate("adminUsers.copyText.source_378")}
                 </span>
               </p>
               <p className="text-sm text-muted-foreground">
-                {result.auto_generated ? translate("adminUsers.i18nText.source_379") : translate("adminUsers.i18nText.source_380")}{translate("adminUsers.i18nText.source_381")}</p>
+                {result.auto_generated ? translate("adminUsers.copyText.source_379") : translate("adminUsers.copyText.source_380")}{translate("adminUsers.copyText.source_381")}</p>
               <code className="block break-all rounded bg-background px-2 py-1.5 text-base font-mono">
                 {result.new_password}
               </code>
               <p className="text-xs text-muted-foreground">
-                {translate("adminUsers.i18nText.source_382")}</p>
+                {translate("adminUsers.copyText.source_382")}</p>
             </div>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => onCopyPassword(result.new_password)}>
-                {translate("adminUsers.i18nText.source_383")}</Button>
-              <Button onClick={() => onOpenChange(false)}>{translate("adminUsers.i18nText.source_384")}</Button>
+                {translate("adminUsers.copyText.source_383")}</Button>
+              <Button onClick={() => onOpenChange(false)}>{translate("adminUsers.copyText.source_384")}</Button>
             </DialogFooter>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_385")}</Label>
+              <Label>{translate("adminUsers.copyText.source_385")}</Label>
               <Select value={scope} onValueChange={(v) => onScopeChange(v as "system" | "emby" | "both")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="both" disabled={!user?.emby_bound}>
-                    {translate("adminUsers.i18nText.source_386")}</SelectItem>
-                  <SelectItem value="system">{translate("adminUsers.i18nText.source_387")}</SelectItem>
+                    {translate("adminUsers.copyText.source_386")}</SelectItem>
+                  <SelectItem value="system">{translate("adminUsers.copyText.source_387")}</SelectItem>
                   <SelectItem value="emby" disabled={!user?.emby_bound}>
-                    {translate("adminUsers.i18nText.source_377")}</SelectItem>
+                    {translate("adminUsers.copyText.source_377")}</SelectItem>
                 </SelectContent>
               </Select>
               {!user?.emby_bound && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                  {translate("adminUsers.i18nText.source_388")}</p>
+                  {translate("adminUsers.copyText.source_388")}</p>
               )}
             </div>
 
@@ -1595,21 +1448,21 @@ export function ResetPasswordDialog({
                 onChange={(e) => onAutoChange(e.target.checked)}
                 className="h-4 w-4 rounded border-gray-300"
               />
-              <span>{translate("adminUsers.i18nText.source_389")}</span>
+              <span>{translate("adminUsers.copyText.source_389")}</span>
             </label>
 
             {!auto && (
               <div className="space-y-2">
-                <Label>{translate("adminUsers.i18nText.source_390")}</Label>
+                <Label>{translate("adminUsers.copyText.source_390")}</Label>
                 <Input
                   type="text"
                   value={custom}
                   onChange={(e) => onCustomChange(e.target.value)}
-                  placeholder={translate("adminUsers.i18nText.source_391")}
+                  placeholder={translate("adminUsers.copyText.source_391")}
                   autoComplete="new-password"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  {translate("adminUsers.i18nText.source_392")}</p>
+                  {translate("adminUsers.copyText.source_392")}</p>
               </div>
             )}
           </div>
@@ -1618,10 +1471,10 @@ export function ResetPasswordDialog({
         {!result && (
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              {translate("adminUsers.i18nText.source_209")}</Button>
+              {translate("adminUsers.copyText.source_209")}</Button>
             <Button onClick={onSubmit} disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {translate("adminUsers.i18nText.source_393")}</Button>
+              {translate("adminUsers.copyText.source_393")}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -1670,41 +1523,41 @@ export function ForceEmbyPasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{translate("adminUsers.i18nText.source_394")}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.copyText.source_394")}</DialogTitle>
           <DialogDescription>
-            {translate("adminUsers.i18nText.source_395")}</DialogDescription>
+            {translate("adminUsers.copyText.source_395")}</DialogDescription>
         </DialogHeader>
         {result ? (
           <div className="space-y-3">
             <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
               <p className="text-sm">
-                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_396")}</span>
+                <span className="text-muted-foreground">{translate("adminUsers.copyText.source_396")}</span>
                 <span className="font-medium break-all">{result.emby_username}</span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_397")}</span>
-                <span className="font-medium">{result.linked_local_user ? translate("adminUsers.i18nText.source_398") : translate("adminUsers.i18nText.source_399")}</span>
+                <span className="text-muted-foreground">{translate("adminUsers.copyText.source_397")}</span>
+                <span className="font-medium">{result.linked_local_user ? translate("adminUsers.copyText.source_398") : translate("adminUsers.copyText.source_399")}</span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_400")}</span>
+                <span className="text-muted-foreground">{translate("adminUsers.copyText.source_400")}</span>
               </p>
               <code className="block break-all rounded bg-background px-2 py-1.5 text-base font-mono">
                 {result.new_password}
               </code>
-              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_401")}</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_401")}</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => onCopyPassword(result.new_password)}>
-                {translate("adminUsers.i18nText.source_383")}</Button>
-              <Button onClick={() => onOpenChange(false)}>{translate("adminUsers.i18nText.source_384")}</Button>
+                {translate("adminUsers.copyText.source_383")}</Button>
+              <Button onClick={() => onOpenChange(false)}>{translate("adminUsers.copyText.source_384")}</Button>
             </DialogFooter>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>{translate("adminUsers.i18nText.source_231")}</Label>
+              <Label>{translate("adminUsers.copyText.source_231")}</Label>
               <Input
-                placeholder={translate("adminUsers.i18nText.source_402")}
+                placeholder={translate("adminUsers.copyText.source_402")}
                 value={embyName}
                 onChange={(e) => onEmbyNameChange(e.target.value)}
               />
@@ -1718,26 +1571,26 @@ export function ForceEmbyPasswordDialog({
                 className="h-4 w-4 rounded"
               />
               <Label htmlFor="forcePwdAuto" className="cursor-pointer">
-                {translate("adminUsers.i18nText.source_403")}</Label>
+                {translate("adminUsers.copyText.source_403")}</Label>
             </div>
             {!auto && (
               <div className="space-y-2">
-                <Label>{translate("adminUsers.i18nText.source_390")}</Label>
+                <Label>{translate("adminUsers.copyText.source_390")}</Label>
                 <Input
                   type="text"
                   value={newPwd}
                   onChange={(e) => onNewPwdChange(e.target.value)}
-                  placeholder={translate("adminUsers.i18nText.source_391")}
+                  placeholder={translate("adminUsers.copyText.source_391")}
                   autoComplete="new-password"
                 />
               </div>
             )}
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                {translate("adminUsers.i18nText.source_209")}</Button>
+                {translate("adminUsers.copyText.source_209")}</Button>
               <Button onClick={onSubmit} disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {translate("adminUsers.i18nText.source_404")}</Button>
+                {translate("adminUsers.copyText.source_404")}</Button>
             </DialogFooter>
           </div>
         )}

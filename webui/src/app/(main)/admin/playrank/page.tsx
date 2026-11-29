@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api, type PlayRankGroupBy, type PlayRankRange, type PlayRankResponse, type PlayRankSortBy } from "@/lib/api";
 import { PlayRankMediaLabel } from "@/components/play-rank-media-label";
 import { PlayRankImage } from "@/components/play-rank-image";
@@ -42,7 +42,7 @@ function formatDay(unix: number): string {
 }
 
 export default function AdminPlayRankPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
 
   const [range, setRange] = useState<PlayRankRange>("day");

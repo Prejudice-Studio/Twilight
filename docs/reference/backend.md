@@ -19,7 +19,7 @@ Emby 活动日志同步 `/System/ActivityLog/Entries` 后，会按 `playback.sta
 | `internal/redis` | 无第三方依赖的 Redis RESP 客户端，用于会话和限流跨进程共享。 |
 | `internal/security` | Token 生成、PBKDF2-SHA256 密码哈希与旧 SHA256 密码兼容校验。 |
 
-`internal/api` 已按维护边界拆分。常见文件包括：`emby_client.go`、`emby_inventory.go`、`emby_url_probe.go` 负责 Emby；`telegram_bot.go`、`telegram_commands.go`、`telegram_transport.go` 分别负责 Bot 生命周期、指令分发和 Telegram 类型化 HTTP/JSON 协议；`tmdb_client.go`、`bangumi_client.go` 负责外部媒体源（求片搜索/详情）；`media_service.go` 负责搜索/详情聚合；`media_request_handlers.go` 负责求片 HTTP；`code_use_handlers.go`、`regcode_handlers.go`、`invite_handlers.go` 负责卡码和邀请；`scheduler_handlers.go`、`scheduler_runner.go` 负责调度；`database_admin.go`、`system_update.go`、`runtime_logs.go` 负责数据库运维、Git 更新、运行状态与实时日志。
+`internal/api` 已按维护边界拆分。常见文件包括：`emby_client.go`、`emby_inventory.go`、`emby_url_probe.go` 负责 Emby；`telegram_bot.go`、`telegram_commands.go`、`telegram_transport.go` 分别负责 Bot 生命周期、指令分发和 Telegram 类型化 HTTP/JSON 协议；`tmdb_client.go`、`bangumi_client.go` 负责外部媒体源（求片搜索/详情）；`media_service.go` 负责搜索/详情聚合；`media_request_handlers.go` 负责求片 HTTP；`code_use_handlers.go`、`regcode_handlers.go` 负责注册码；`scheduler_handlers.go`、`scheduler_runner.go` 负责调度；`database_admin.go`、`system_update.go`、`runtime_logs.go` 负责数据库运维、Git 更新、运行状态与实时日志。
 
 相关文档：路由清单见 [API 路由索引](./api-index.md)，接口字段见 [后端 API 详参](./backend-api.md)，安全加固见 [安全加固](../guides/security.md)，部署步骤见 [安装部署](../guides/install.md)。
 
@@ -215,7 +215,7 @@ API、Scheduler 与 Bot 都会检测配置文件签名并支持热重载；签�
 | `TWILIGHT_EMAIL_VALIDATION_MODE` / `TWILIGHT_EMAIL_WHITELIST` / `TWILIGHT_EMAIL_BLACKLIST` | 邮箱域名校验模式与黑白名单（与注册共用，逗号分隔）。 |
 | `TWILIGHT_RATE_LIMIT_EMAIL_CODE_IP_PER_10M` / `TWILIGHT_RATE_LIMIT_EMAIL_CODE_ADDR_PER_10M` / `TWILIGHT_RATE_LIMIT_EMAIL_CODE_UID_PER_10M` | 发码限流（每 IP / 每收件地址 / 每登录账号）。 |
 
-更多按业务划分的配置项见各功能文档：[签到与积分续期](../features/signin.md)、[注册码与卡码](../features/regcodes.md)、[邮箱验证与找回密码](../features/email.md)、[邀请树](../features/invite.md)、[求片系统](../features/media-requests.md)、[工单系统](../features/tickets.md)、[Telegram Bot 命令](../features/telegram-bot.md)、[背景与头像](../features/background.md)。
+更多按业务划分的配置项见各功能文档：[签到与积分续期](../features/signin.md)、[注册码与卡码](../features/regcodes.md)、[邮箱验证与找回密码](../features/email.md)、[求片系统](../features/media-requests.md)、[工单系统](../features/tickets.md)、[Telegram Bot 命令](../features/telegram-bot.md)、[背景与头像](../features/background.md)。
 
 ## Redis 优化
 
@@ -235,7 +235,7 @@ Go 后端按统一的业务状态与前端响应形状实现，主要模块：
 | ---- | ---- |
 | 用户 / 鉴权 | 注册、首个管理员、登录/刷新/登出、Cookie 会话、API Key 与多 Key 管理、密码修改、头像/背景上传。 |
 | 求片 | TMDB/Bangumi 搜索与详情入口、库存检查、求片创建（`require_key`）、状态流转、外部密钥更新、用户/管理员列表、所有者/管理员权限校验。 |
-| 邀请树 | 邀请码生成/撤销/检查/使用、父子关系、深度计算、管理员森林视图、detach、前端 `nodes`/`edges`/`roots`。 |
+| 历史邀请数据 | 旧邀请码与关系字段保存在状态文档中，仅用于兼容导入、导出和历史用户授权判断；邀请功能入口已移除。 |
 | 注册码 / 卡码 | 注册码/续期码/白名单码创建、随机码生成、有效期、使用次数、诱饵码隐藏、预览不消费、消费后更新用户权益。 |
 | 公告 | 公告创建/编辑/可见性/置顶/分级/到期。 |
 | 管理端 | 用户筛选/分页/排序、启用/禁用/删除级联、续期、强制解绑、Telegram 绑定、待补建 Emby 资格、批量操作、导出。 |
@@ -247,7 +247,7 @@ Go 后端按统一的业务状态与前端响应形状实现，主要模块：
 
 ## 数据库与状态模型
 
-后端把**主要持久业务状态保存在单一状态文档**里（`internal/store/store.go` 的 `State` 结构）。该文档包含用户、API Key、求片、公告、邀请码、邀请关系（`invite_relations`）、注册码、签到、调度记录、设备、登录日志、IP 黑名单、播放记录、改绑申请、Telegram 花名册、违规日志等实体——它们都是同一份 `State` 里的字段（map / slice），而**不是各自独立的数据库或表**。高频追加的操作审计和运行日志例外，分别落在 `twilight_audit_logs` 与 `twilight_runtime_logs`。Telegram 注册/绑定挑战存入独立 `twilight_telegram_challenges` 表，API/Bot 共享；旧 `bind_codes` 字段只作历史兼容并在启动清理，不用于新挑战。
+后端把**主要持久业务状态保存在单一状态文档**里（`internal/store/store.go` 的 `State` 结构）。该文档包含用户、API Key、求片、公告、历史邀请码与邀请关系（`invite_relations`）、注册码、签到、调度记录、设备、登录日志、IP 黑名单、播放记录、改绑申请、Telegram 花名册、违规日志等实体——它们都是同一份 `State` 里的字段（map / slice），而**不是各自独立的数据库或表**。高频追加的操作审计和运行日志例外，分别落在 `twilight_audit_logs` 与 `twilight_runtime_logs`。Telegram 注册/绑定挑战存入独立 `twilight_telegram_challenges` 表，API/Bot 共享；旧 `bind_codes` 字段只作历史兼容并在启动清理，不用于新挑战。
 
 绑定码状态的 WebSocket 与 HTTP 长轮询共用 `bindStatusHub` 事件通知。HTTP 长轮询注册 watcher 后会立即复查一次状态以关闭订阅竞态，并只在状态变化、绑定码到期、请求超时或客户端取消时唤醒；不再为每个等待请求运行 500ms 周期轮询。
 

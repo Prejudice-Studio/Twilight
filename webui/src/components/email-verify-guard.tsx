@@ -11,7 +11,7 @@ import { useCountdownState } from "@/hooks/use-countdown-state";
 import { useToast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/store/auth";
 import { useSystemStore } from "@/store/system";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api } from "@/lib/api";
 import { validateEmailOptional, friendlyError, isThrottleErrorCode, throttleCooldownSeconds } from "@/lib/validators";
 
@@ -22,7 +22,7 @@ import { validateEmailOptional, friendlyError, isThrottleErrorCode, throttleCool
 // 单一挂载点（(main)/layout.tsx）内部按角色自决模式，保持与 RebindGuard /
 // EmbyPendingModal 一致的"守卫组件读 store 自行判定"风格。
 export default function EmailVerifyGuard() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const router = useRouter();
   const { user, fetchUser } = useAuthStore();

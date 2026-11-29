@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Server,
   Loader2,
@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAsyncResource } from "@/hooks/use-async-resource";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api } from "@/lib/api";
 import {
   Dialog,
@@ -99,11 +99,18 @@ interface EmbyUsersData {
   total_emby: number;
   total_linked: number;
   total_orphans: number;
+  total: number;
+  page: number;
+  per_page: number;
+  pages: number;
+  orphan_page: number;
+  orphan_per_page: number;
+  orphan_pages: number;
 }
 
 export default function AdminEmbyPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [activeTab, setActiveTab] = useState("accounts");
   const [deviceAuditVisited, setDeviceAuditVisited] = useState(false);
 
@@ -120,16 +127,26 @@ export default function AdminEmbyPage() {
 
   // Emby 用户表筛选：name 关键字 + 关联状态 + 属性
   const [userSearch, setUserSearch] = useState("");
+  const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
   const [linkFilter, setLinkFilter] = useState<"all" | "linked" | "unlinked" | "name_mismatch">("all");
   const [attrFilter, setAttrFilter] = useState<"all" | "admin" | "disabled" | "hidden">("all");
-  const [userRowLimit, setUserRowLimit] = useState(EMBY_TABLE_BATCH_SIZE);
-  const [orphanRowLimit, setOrphanRowLimit] = useState(EMBY_TABLE_BATCH_SIZE);
+  const [userPage, setUserPage] = useState(1);
+  const [orphanPage, setOrphanPage] = useState(1);
+  const [usersRequested, setUsersRequested] = useState(false);
 
   const loadEmbyUsers = useCallback(async (signal?: AbortSignal): Promise<EmbyUsersData> => {
-    const res = await api.listEmbyUsers(signal);
+    const res = await api.listEmbyUsers({
+      page: userPage,
+      per_page: EMBY_TABLE_BATCH_SIZE,
+      search: debouncedUserSearch,
+      link: linkFilter,
+      attribute: attrFilter,
+      orphan_page: orphanPage,
+      orphan_per_page: EMBY_TABLE_BATCH_SIZE,
+    }, signal);
     if (res.success && res.data) return res.data;
     throw new Error(res.message || t("adminEmby.loadFailed"));
-  }, [t]);
+  }, [t, userPage, orphanPage, debouncedUserSearch, linkFilter, attrFilter]);
 
   const {
     data: embyData,
@@ -138,52 +155,22 @@ export default function AdminEmbyPage() {
     execute: reloadEmbyUsers,
   } = useAsyncResource(loadEmbyUsers, { immediate: false });
 
-  const filteredEmbyUsers = useMemo<EmbyUserItem[]>(() => {
-    if (!embyData) return [];
-    const q = userSearch.trim().toLowerCase();
-    return embyData.emby_users.filter((eu) => {
-      // 关键字匹配 emby_name / emby_id / 本地 username / 本地 UID
-      if (q) {
-        const haystacks = [
-          eu.emby_name,
-          eu.emby_id,
-          eu.local_user?.username || "",
-          eu.local_user ? String(eu.local_user.uid) : "",
-          eu.local_user?.telegram_id ? String(eu.local_user.telegram_id) : "",
-        ];
-        if (!haystacks.some((h) => h.toLowerCase().includes(q))) return false;
-      }
-
-      // 关联状态
-      if (linkFilter === "linked" && !eu.local_user) return false;
-      if (linkFilter === "unlinked" && eu.local_user) return false;
-      if (linkFilter === "name_mismatch" && eu.sync_status !== "name_mismatch") return false;
-
-      // 属性
-      if (attrFilter === "admin" && !eu.is_admin) return false;
-      if (attrFilter === "disabled" && !eu.is_disabled) return false;
-      if (attrFilter === "hidden" && !eu.is_hidden) return false;
-
-      return true;
-    });
-  }, [embyData, userSearch, linkFilter, attrFilter]);
-
-  const visibleEmbyUsers = useMemo(
-    () => filteredEmbyUsers.slice(0, userRowLimit),
-    [filteredEmbyUsers, userRowLimit],
-  );
-  const visibleOrphans = useMemo(
-    () => (embyData?.orphans || []).slice(0, orphanRowLimit),
-    [embyData, orphanRowLimit],
-  );
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedUserSearch(userSearch.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [userSearch]);
 
   useEffect(() => {
-    setUserRowLimit(EMBY_TABLE_BATCH_SIZE);
-  }, [embyData, userSearch, linkFilter, attrFilter]);
+    setUserPage(1);
+  }, [debouncedUserSearch, linkFilter, attrFilter]);
 
   useEffect(() => {
-    setOrphanRowLimit(EMBY_TABLE_BATCH_SIZE);
-  }, [embyData]);
+    if (usersRequested) void reloadEmbyUsers({ throwOnError: false });
+  }, [usersRequested, loadEmbyUsers, reloadEmbyUsers]);
+
+  const filteredEmbyUsers = embyData?.emby_users ?? [];
+  const visibleEmbyUsers = filteredEmbyUsers;
+  const visibleOrphans = embyData?.orphans ?? [];
 
   // Action loading states
   const [busyAction, setBusyAction] = useState<"sync" | "import" | "delete-unlinked" | "cleanup" | "reset" | null>(null);
@@ -218,12 +205,16 @@ export default function AdminEmbyPage() {
 
   // Load Emby users
   const handleLoadUsers = useCallback(async () => {
+    if (!usersRequested) {
+      setUsersRequested(true);
+      return;
+    }
     try {
       await reloadEmbyUsers();
     } catch (err: any) {
       toast({ title: t("adminEmby.loadError"), description: err.message, variant: "destructive" });
     }
-  }, [reloadEmbyUsers, toast, t]);
+  }, [usersRequested, reloadEmbyUsers, toast, t]);
 
   // Sync all
   const handleSync = useCallback(async () => {
@@ -375,7 +366,7 @@ export default function AdminEmbyPage() {
         className="space-y-5"
       >
         <div className="custom-scrollbar overflow-x-auto overscroll-x-contain pb-1">
-        <TabsList className="i18n-stable-tabs grid h-auto w-full grid-cols-3 sm:w-fit">
+        <TabsList className="stable-tabs grid h-auto w-full grid-cols-3 sm:w-fit">
           <TabsTrigger value="accounts" className="gap-2">
             <Server className="h-4 w-4" />
             {t("adminEmby.accountsTab")}
@@ -511,7 +502,7 @@ export default function AdminEmbyPage() {
                   {t("adminEmby.userMgmtDesc")}
                 </CardDescription>
               </div>
-              <div className="i18n-toolbar grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+              <div className="stable-toolbar grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                 <Button className="w-full sm:w-auto" variant="outline" onClick={handleLoadUsers} disabled={isLoadingUsers || mutationBusy}>
                   {isLoadingUsers ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -584,7 +575,7 @@ export default function AdminEmbyPage() {
                 <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                   <h3 className="text-sm font-medium">{t("adminEmby.userListTitle")}</h3>
                   <Badge variant="outline" className="w-fit text-xs">
-                    {t("adminEmby.showingCount", { shown: filteredEmbyUsers.length, total: embyData.emby_users.length })}
+                    {t("adminEmby.showingCount", { shown: filteredEmbyUsers.length, total: embyData.total })}
                   </Badge>
                 </div>
 
@@ -668,7 +659,7 @@ export default function AdminEmbyPage() {
                             <td className="p-3">{syncStatusBadge(eu.sync_status)}</td>
                           </tr>
                         ))}
-                        {filteredEmbyUsers.length === 0 && (
+                        {embyData.total === 0 && (
                           <tr>
                             <td colSpan={4} className="p-6 text-center text-muted-foreground">
                               {t("adminEmby.noFilterMatch")}
@@ -678,14 +669,13 @@ export default function AdminEmbyPage() {
                       </tbody>
                     </table>
                   </div>
-                  {filteredEmbyUsers.length > 0 && (
+                  {embyData.total > 0 && (
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-3 py-2 text-xs text-muted-foreground">
-                      <span>{t("adminEmby.renderedRows", { shown: visibleEmbyUsers.length, total: filteredEmbyUsers.length })}</span>
-                      {visibleEmbyUsers.length < filteredEmbyUsers.length && (
-                        <Button variant="outline" size="sm" onClick={() => setUserRowLimit((current) => current + EMBY_TABLE_BATCH_SIZE)}>
-                          {t("adminEmby.loadMoreRows")}
-                        </Button>
-                      )}
+                      <span>{t("common.pageStatus", { page: embyData.page, pages: Math.max(embyData.pages, 1) })} · {t("adminEmby.showingCount", { shown: visibleEmbyUsers.length, total: embyData.total })}</span>
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" disabled={isLoadingUsers || embyData.page <= 1} onClick={() => setUserPage((page) => Math.max(1, page - 1))}>{t("common.previousPage")}</Button>
+                        <Button variant="outline" size="sm" disabled={isLoadingUsers || embyData.page >= embyData.pages} onClick={() => setUserPage((page) => page + 1)}>{t("common.nextPage")}</Button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -712,7 +702,7 @@ export default function AdminEmbyPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y">
-                          {visibleOrphans.map((o) => (
+                  {visibleOrphans.map((o) => (
                             <tr key={o.uid} className="hover:bg-muted/30">
                               <td className="p-3 font-medium">{o.username}</td>
                               <td className="p-3">{o.uid}</td>
@@ -725,12 +715,11 @@ export default function AdminEmbyPage() {
                       </table>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-3 py-2 text-xs text-muted-foreground">
-                      <span>{t("adminEmby.renderedRows", { shown: visibleOrphans.length, total: embyData.orphans.length })}</span>
-                      {visibleOrphans.length < embyData.orphans.length && (
-                        <Button variant="outline" size="sm" onClick={() => setOrphanRowLimit((current) => current + EMBY_TABLE_BATCH_SIZE)}>
-                          {t("adminEmby.loadMoreRows")}
-                        </Button>
-                      )}
+                      <span>{t("common.pageStatus", { page: embyData.orphan_page, pages: Math.max(embyData.orphan_pages, 1) })} · {t("adminEmby.showingCount", { shown: visibleOrphans.length, total: embyData.total_orphans })}</span>
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" disabled={isLoadingUsers || embyData.orphan_page <= 1} onClick={() => setOrphanPage((page) => Math.max(1, page - 1))}>{t("common.previousPage")}</Button>
+                        <Button variant="outline" size="sm" disabled={isLoadingUsers || embyData.orphan_page >= embyData.orphan_pages} onClick={() => setOrphanPage((page) => page + 1)}>{t("common.nextPage")}</Button>
+                      </div>
                     </div>
                   </div>
                 </div>

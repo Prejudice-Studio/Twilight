@@ -34,7 +34,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError } from "@/components/layout/page-state";
 import { api, type ViolationLog } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 
 const CODE_TYPE_LABELS: Record<string, MessageKey> = {
   regcode_decoy: "adminViolations.typeDecoy",
@@ -49,7 +49,7 @@ const ACTION_LABELS: Record<string, MessageKey> = {
 
 export default function AdminViolationsPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [violations, setViolations] = useState<ViolationLog[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);

@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 export const useRecoveryDisplay = create<{ codes: string[]; show: (codes: string[]) => void; clear: () => void }>(set => ({ codes: [], show: codes => set({ codes }), clear: () => set({ codes: [] }) }));
 
 export function TwoFactorRecoveryDisplay() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { codes, clear } = useRecoveryDisplay();
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState("");

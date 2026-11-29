@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type RuntimeLogEntry, type RuntimeStatus } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 function formatTime(seconds: number | undefined, unknown: string) {
@@ -127,7 +127,7 @@ function RuntimeStat({
 
 export default function AdminRuntimeLogsPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const durationUnits = useMemo(() => ({
     second: t("adminLogs.seconds", { value: "{value}" }),
     minute: t("adminLogs.minutes", { value: "{value}" }),

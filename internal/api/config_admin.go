@@ -969,11 +969,6 @@ func regCodeRandomAlgorithmOptions() []map[string]any {
 	}
 }
 
-func inviteCodeRandomAlgorithmOptions() []map[string]any {
-	options := []map[string]any{{"label": "hex10（邀请码旧默认）", "value": "hex10"}}
-	return append(options, regCodeRandomAlgorithmOptions()...)
-}
-
 func regcodeDecoyActionOptions() []map[string]any {
 	return []map[string]any{
 		{"label": "仅记录违规审计", "value": "log_only"},
@@ -1033,7 +1028,6 @@ func configSectionDefs() []configSectionDef {
 	selectDriver := []map[string]any{{"label": "PostgreSQL（推荐）", "value": "postgres"}, {"label": "Go JSON 文件（兼容）", "value": "json"}}
 	selectUpdate := []map[string]any{{"label": "按间隔", "value": "interval"}, {"label": "每日固定时间", "value": "daily"}, {"label": "手动", "value": "manual"}}
 	selectRegCodeRandom := regCodeRandomAlgorithmOptions()
-	selectInviteCodeRandom := inviteCodeRandomAlgorithmOptions()
 	selectRegcodeDecoyAction := regcodeDecoyActionOptions()
 	return []configSectionDef{
 		{Key: "Global", Title: "全局", Description: "基础运行参数", Category: "runtime", Collapsed: true, Fields: []configFieldDef{
@@ -1112,7 +1106,7 @@ func configSectionDefs() []configSectionDef {
 			{Key: "disabled_commands", Label: "禁用内置指令", Type: "list", Description: "被禁用的内置 Telegram 指令列表（如 /ping、/version），禁用的指令不会出现在 Bot 响应中"},
 			{Key: "bot_custom_commands", Label: "Bot 自定义指令回复", Type: "command_map", Description: "自定义 /command 与回复内容的映射；以 js: 开头时进入受控 JS 沙箱，建议先在开发者模式预检"},
 		}},
-		{Key: "SAR", Title: "注册/邀请", Description: "注册、卡码、邀请关系和求片\n推荐在「注册码管理」和「邀请系统管理」页面操作", Category: "policy", Collapsed: true, Fields: []configFieldDef{
+		{Key: "SAR", Title: "注册与求片", Description: "注册、卡码与求片配置", Category: "policy", Collapsed: true, Fields: []configFieldDef{
 			{Key: "register_mode", Label: "开放注册", Type: "bool", Description: "是否允许注册系统账号"},
 			{Key: "register_code_limit", Label: "注册必须用码", Type: "bool", Description: "注册时必须提供注册码"},
 			{Key: "allow_pending_register", Label: "允许待补建", Type: "bool", Description: "允许无 Emby 账号先注册"},
@@ -1121,22 +1115,13 @@ func configSectionDefs() []configSectionDef {
 			{Key: "user_limit", Label: "系统用户上限", Type: "int", Description: "-1 表示不限；达到上限后禁止新注册"},
 			{Key: "regcode_format", Label: "默认卡码格式（兼容旧配置）", Type: "string", Description: "注册/续期/白名单未配置专用格式时使用；支持 {random}/{type}/{days}/{index}/{validity}/{limit}"},
 			{Key: "register_code_format", Label: "注册码专用格式", Type: "string", Description: "仅 type=1 注册码使用；留空则回退到 regcode_format"},
-			{Key: "renew_code_format", Label: "续期码专用格式", Type: "string", Description: "type=2 续期码使用；留空则回退到 regcode_format，邀请中心专属续期码留空时保持 REN-{random} 旧格式"},
-			{Key: "invite_code_format", Label: "邀请码格式", Type: "string", Description: "邀请树邀请码使用；默认 INV{random} 兼容旧码风格，支持 {random}/{type}/{days}/{index}"},
+			{Key: "renew_code_format", Label: "续期码专用格式", Type: "string", Description: "type=2 续期码使用；留空则回退到 regcode_format"},
 			{Key: "regcode_random_algorithm", Label: "默认注册码随机算法", Type: "select", Description: "创建注册码未指定算法时使用；包含易抄写、URL 安全和特殊字符预设", Options: selectRegCodeRandom},
-			{Key: "invite_code_random_algorithm", Label: "默认邀请码随机算法", Type: "select", Description: "生成邀请码时使用；独立于注册码随机算法，hex10 为旧默认", Options: selectInviteCodeRandom},
 			{Key: "regcode_decoy_action", Label: "诱饵/指名码误用动作", Type: "select", Description: "登录用户触碰诱饵注册码或误用指名码时执行的动作；所有选项都会写入违规审计", Options: selectRegcodeDecoyAction},
 			{Key: "emby_user_limit", Label: "Emby 用户上限", Type: "int", Description: "-1 表示不限"},
 			{Key: "media_request_enabled", Label: "启用求片", Type: "bool", Description: "允许用户提交媒体请求"},
 			{Key: "max_concurrent_requests_per_user", Label: "每用户并发求片", Type: "int", Description: "-1 表示不限"},
 			{Key: "max_concurrent_requests_global", Label: "全局并发求片", Type: "int", Description: "-1 表示不限；达到上限后所有用户的新求片都会被拒绝"},
-			{Key: "invite_enabled", Label: "启用邀请树", Type: "bool", Description: "允许用户生成邀请码或续期码"},
-			{Key: "invite_limit", Label: "邀请码数量", Type: "int", Description: "每个用户可持有的邀请码数量"},
-			{Key: "invite_root_user_limit", Label: "根邀请上限", Type: "int", Description: "单棵邀请树最多成功邀请人数"},
-			{Key: "invite_max_depth", Label: "邀请最大深度", Type: "int", Description: "邀请关系最大层级"},
-			{Key: "invite_require_emby", Label: "邀请要求 Emby", Type: "bool", Description: "已绑定 Emby 才能邀请"},
-			{Key: "invite_code_default_days", Label: "邀请码默认天数", Type: "int", Description: "新邀请码默认续期或开通天数"},
-			{Key: "permanent_invite_max_days", Label: "永久码最大天数", Type: "int", Description: "永久邀请可授予的最大天数"},
 			{Key: "auto_cleanup_no_emby", Label: "清理无 Emby 用户", Type: "bool", Description: "定期清理长期未绑定 Emby 的用户"},
 			{Key: "auto_cleanup_no_emby_days", Label: "无 Emby 清理天数", Type: "int", Description: "超过该天数后可清理"},
 			{Key: "auto_cleanup_pending_emby", Label: "清理 Emby 开通资格", Type: "bool", Description: "定期收回长期未使用的 Emby 开通资格，不删除 Web 账号"},
@@ -1322,10 +1307,8 @@ func configValues(cfg config.Config) map[string]map[string]any {
 		"SAR": {
 			"register_mode": cfg.RegisterEnabled, "register_code_limit": cfg.RegisterCodeLimit, "allow_pending_register": cfg.AllowPendingRegister,
 			"emby_direct_register_enabled": cfg.EmbyDirectRegisterEnabled, "emby_direct_register_days": cfg.EmbyDirectRegisterDays, "emby_user_limit": cfg.EmbyUserLimit,
-			"user_limit": cfg.UserLimit, "regcode_format": cfg.RegCodeFormat, "register_code_format": cfg.RegisterCodeFormat, "renew_code_format": cfg.RenewCodeFormat, "invite_code_format": cfg.InviteCodeFormat, "regcode_random_algorithm": cfg.RegCodeRandomAlgorithm, "invite_code_random_algorithm": cfg.InviteCodeRandomAlgorithm, "regcode_decoy_action": firstNonEmpty(cfg.DecoyAction, "log_only"),
-			"media_request_enabled": cfg.MediaRequestEnabled, "max_concurrent_requests_per_user": cfg.MaxConcurrentRequestsPerUser, "max_concurrent_requests_global": cfg.MaxConcurrentRequestsGlobal, "invite_enabled": cfg.InviteEnabled,
-			"invite_limit": cfg.InviteLimit, "invite_root_user_limit": cfg.InviteRootUserLimit, "invite_max_depth": cfg.InviteMaxDepth, "invite_require_emby": cfg.InviteRequireEmby,
-			"invite_code_default_days": cfg.InviteDefaultDays, "permanent_invite_max_days": cfg.PermanentInviteMaxDays, "auto_cleanup_no_emby": cfg.AutoCleanupNoEmby,
+			"user_limit": cfg.UserLimit, "regcode_format": cfg.RegCodeFormat, "register_code_format": cfg.RegisterCodeFormat, "renew_code_format": cfg.RenewCodeFormat, "regcode_random_algorithm": cfg.RegCodeRandomAlgorithm, "regcode_decoy_action": firstNonEmpty(cfg.DecoyAction, "log_only"),
+			"media_request_enabled": cfg.MediaRequestEnabled, "max_concurrent_requests_per_user": cfg.MaxConcurrentRequestsPerUser, "max_concurrent_requests_global": cfg.MaxConcurrentRequestsGlobal, "auto_cleanup_no_emby": cfg.AutoCleanupNoEmby,
 			"auto_cleanup_no_emby_days": cfg.AutoCleanupNoEmbyDays, "auto_cleanup_pending_emby": cfg.AutoCleanupPendingEmby,
 			"auto_cleanup_pending_emby_days": cfg.AutoCleanupPendingEmbyDays,
 			"signin_enabled":                 cfg.SigninEnabled, "currency_name": cfg.SigninCurrencyName, "daily_min": cfg.SigninDailyMin, "daily_max": cfg.SigninDailyMax,

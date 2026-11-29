@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { TwoFactorChallenge, twoFactorErrorKey } from "@/lib/two-factor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function TwoFactorLogin({ challenge, onSuccess, onCancel }: { challenge: TwoFactorChallenge; onSuccess: () => void; onCancel: () => void }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [code, setCode] = useState("");
   const [recovery, setRecovery] = useState(false);
   const [busy, setBusy] = useState(false);

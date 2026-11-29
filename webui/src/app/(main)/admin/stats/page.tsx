@@ -18,7 +18,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError, PageLoading } from "@/components/layout/page-state";
 import { api, type SystemStats } from "@/lib/api";
 import { formatNumber } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 const formatBytes = (bytes: number | undefined, unknown: string) => {
   if (bytes == null) return unknown;
@@ -27,7 +27,7 @@ const formatBytes = (bytes: number | undefined, unknown: string) => {
 };
 
 export default function AdminStatsPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [stats, setStats] = useState<SystemStats | null>(null);
 
   const loadStatsResource = useCallback(async (signal?: AbortSignal) => {

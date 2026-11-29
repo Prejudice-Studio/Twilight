@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useCountdownState } from "@/hooks/use-countdown-state";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api } from "@/lib/api";
 import { friendlyError, isThrottleErrorCode, throttleCooldownSeconds } from "@/lib/validators";
 
@@ -25,7 +25,7 @@ interface EmailCodeInputProps {
 // EmailCodeInput 封装「获取验证码 + 输入验证码」的复用 UI（含重发冷却）。
 // 绑定邮箱与强制改密两条链路共用：父组件保存 verification_id + code，提交时使用。
 export function EmailCodeInput({ purpose, email, code, onCodeChange, onSent, disabled }: EmailCodeInputProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
   const [cooldown, setCooldown] = useCountdownState(0);

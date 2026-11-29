@@ -50,9 +50,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError } from "@/components/layout/page-state";
-import { api, type InviteCodeItem, type Regcode, type UserInfo } from "@/lib/api";
+import { api, type Regcode, type UserInfo } from "@/lib/api";
 import { formatDate, readStoredPerPage, storePerPage } from "@/lib/utils";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 
 const REGCODES_PER_PAGE_OPTIONS = [20, 50, 100];
@@ -61,7 +61,7 @@ const REGCODES_PER_PAGE_STORAGE_KEY = "twilight.admin.regcodes.perPage";
 export default function AdminRegcodesPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
   const [regcodes, setRegcodes] = useState<Regcode[]>([]);
   const [total, setTotal] = useState(0);
@@ -91,19 +91,6 @@ export default function AdminRegcodesPage() {
   const [usageUsers, setUsageUsers] = useState<Array<Partial<UserInfo> & { found: boolean; source: "uid" | "telegram" }>>([]);
   const [usageTelegramOnly, setUsageTelegramOnly] = useState<Array<{ telegram_id: number; found: false; source: "telegram" }>>([]);
   const [clearingUsage, setClearingUsage] = useState(false);
-
-  // Invite codes section
-  const [viewMode, setViewMode] = useState<"regcodes" | "invitecodes">("regcodes");
-  const [inviteCodes, setInviteCodes] = useState<InviteCodeItem[]>([]);
-  const [inviteCodesLoading, setInviteCodesLoading] = useState(false);
-  const [inviteCodesTotal, setInviteCodesTotal] = useState(0);
-  const [inviteCodesLoaded, setInviteCodesLoaded] = useState(false);
-  const [inviteSearch, setInviteSearch] = useState("");
-  const [inviteRegcodes, setInviteRegcodes] = useState<Regcode[]>([]);
-  const [inviteRegcodesLoading, setInviteRegcodesLoading] = useState(false);
-  const [inviteRegcodesLoaded, setInviteRegcodesLoaded] = useState(false);
-  const inviteLoadAbortRef = useRef<AbortController | null>(null);
-  const inviteLoadSequenceRef = useRef(0);
 
   // Create dialog
   const [createOpen, setCreateOpen] = useState(false);
@@ -505,52 +492,6 @@ export default function AdminRegcodesPage() {
     }
   };
 
-  const loadInviteData = useCallback(async () => {
-    inviteLoadAbortRef.current?.abort();
-    const controller = new AbortController();
-    inviteLoadAbortRef.current = controller;
-    const sequence = ++inviteLoadSequenceRef.current;
-    setInviteCodesLoading(true);
-    setInviteRegcodesLoading(true);
-    try {
-      const [codesResult, regcodesResult] = await Promise.allSettled([
-        api.getAdminInviteCodes(controller.signal),
-        api.getRegcodes(1, { source: "invite", per_page: 500 }, controller.signal),
-      ]);
-      if (controller.signal.aborted || sequence !== inviteLoadSequenceRef.current) return;
-
-      if (codesResult.status === "fulfilled" && codesResult.value.success && codesResult.value.data) {
-        setInviteCodes(codesResult.value.data.codes || []);
-        setInviteCodesTotal(codesResult.value.data.total || 0);
-      } else {
-        const description = codesResult.status === "rejected"
-          ? (codesResult.reason instanceof Error ? codesResult.reason.message : t("common.networkError"))
-          : codesResult.value.message;
-        toast({ title: t("adminRegcodes.loadInviteFailed"), description, variant: "destructive" });
-      }
-      if (regcodesResult.status === "fulfilled" && regcodesResult.value.success && regcodesResult.value.data) {
-        setInviteRegcodes(regcodesResult.value.data.regcodes || []);
-      }
-      // "Loaded" means that the initial attempt completed. A partial outage must
-      // not turn the effect into an unbounded automatic retry loop.
-      setInviteCodesLoaded(true);
-      setInviteRegcodesLoaded(true);
-    } finally {
-      if (sequence === inviteLoadSequenceRef.current) {
-        setInviteCodesLoading(false);
-        setInviteRegcodesLoading(false);
-      }
-      if (inviteLoadAbortRef.current === controller) inviteLoadAbortRef.current = null;
-    }
-  }, [toast, t]);
-
-  useEffect(() => {
-    if (viewMode === "invitecodes" && (!inviteCodesLoaded || !inviteRegcodesLoaded)) {
-      void loadInviteData();
-    }
-    return () => inviteLoadAbortRef.current?.abort();
-  }, [viewMode, inviteCodesLoaded, inviteRegcodesLoaded, loadInviteData]);
-
   const selectedRegcodes = regcodes.filter((item) => selectedCodes.has(item.code));
 
   // 选中全部匹配时，命中数 = 当前筛选总数 - 已取消勾选数。
@@ -684,9 +625,6 @@ export default function AdminRegcodesPage() {
   };
 
   const getSourceBadge = (code: Regcode) => {
-    if (code.source === "invite") {
-      return <Badge variant="outline" className="text-xs">{t("adminRegcodes.badgeSourceInvite")}</Badge>;
-    }
     // admin source or legacy (empty) — only show badge for "admin" to match backend behavior
     if (code.source === "admin" || !code.source) {
       return null; // admin codes are the default, no badge needed or show subtle
@@ -770,28 +708,7 @@ export default function AdminRegcodesPage() {
           <p className="text-sm text-muted-foreground">{t("adminRegcodes.pageSubtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="grid min-w-0 grid-cols-2 rounded-lg border bg-muted/30 p-0.5">
-            <Button
-              variant={viewMode === "regcodes" ? "default" : "ghost"}
-              size="sm"
-              className="rounded-md px-3"
-              onClick={() => setViewMode("regcodes")}
-            >
-              <FileText className="mr-1.5 h-3.5 w-3.5" />
-              {t("adminRegcodes.tabRegcodes")}
-            </Button>
-            <Button
-              variant={viewMode === "invitecodes" ? "default" : "ghost"}
-              size="sm"
-              className="rounded-md px-3"
-              onClick={() => setViewMode("invitecodes")}
-            >
-              <Link2 className="mr-1.5 h-3.5 w-3.5" />
-              {t("adminRegcodes.tabInviteCodes")}
-            </Button>
-          </div>
-          {viewMode === "regcodes" && (
-            <Dialog open={createOpen} onOpenChange={(open) => {
+          <Dialog open={createOpen} onOpenChange={(open) => {
               setCreateOpen(open);
               if (!open) {
                 setCreatedCodes([]);
@@ -810,7 +727,7 @@ export default function AdminRegcodesPage() {
             </DialogHeader>
             
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="i18n-stable-tabs grid h-auto w-full grid-cols-3 mb-4">
+              <TabsList className="stable-tabs grid h-auto w-full grid-cols-3 mb-4">
                 <TabsTrigger value="1">{t("adminRegcodes.tabRegister")}</TabsTrigger>
                 <TabsTrigger value="2">{t("adminRegcodes.tabRenew")}</TabsTrigger>
                 <TabsTrigger value="3">{t("adminRegcodes.tabWhitelist")}</TabsTrigger>
@@ -1051,254 +968,9 @@ export default function AdminRegcodesPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-          )}
         </div>
       </div>
 
-      {viewMode === "invitecodes" ? (
-        <>
-        <Card>
-          <CardHeader className="flex flex-col items-stretch gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle className="text-lg">{t("adminRegcodes.inviteListTitle")}</CardTitle>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="relative w-full sm:w-48">
-                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder={t("adminRegcodes.inviteSearchPlaceholder")}
-                  value={inviteSearch}
-                  onChange={(e) => setInviteSearch(e.target.value)}
-                  className="h-8 w-full pl-8 text-xs"
-                />
-              </div>
-              <Button className="w-full sm:w-auto" variant="outline" size="sm" onClick={() => void loadInviteData()} disabled={inviteCodesLoading || inviteRegcodesLoading}>
-                {(inviteCodesLoading || inviteRegcodesLoading) ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
-                {t("adminRegcodes.refresh")}
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {inviteCodesLoading && !inviteCodesLoaded ? (
-              <div className="flex h-64 items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
-            ) : inviteCodes.length === 0 && inviteRegcodes.length === 0 ? (
-              <div className="flex h-64 items-center justify-center text-muted-foreground">
-                {t("adminRegcodes.noInviteCodes")}
-              </div>
-            ) : (() => {
-              const lowerSearch = inviteSearch.toLowerCase().trim();
-              // Merge invite codes and invite-sourced regcodes into one list
-              interface UnifiedInviteRow {
-                _kind: "invite" | "regcode";
-                code: string;
-                type?: number;
-                days: number;
-                use_count: number;
-                use_count_limit: number;
-                active: boolean;
-                status?: string;
-                note?: string;
-                inviter_uid?: number;
-                inviter_username?: string;
-                target_username?: string;
-                target_uid?: number;
-                used_by_uid?: number | null;
-                used_by_username?: string;
-                creator_username?: string;
-                creator_uid?: number;
-                created_at: string | number;
-                created_time?: number;
-                expires_at?: number | string | null;
-                validity_time?: number;
-              }
-              const unified: UnifiedInviteRow[] = [
-                ...inviteCodes.map((c): UnifiedInviteRow => ({
-                  _kind: "invite", code: c.code, days: c.days, use_count: c.use_count,
-                  use_count_limit: c.use_count_limit, active: c.active,
-                  inviter_uid: c.inviter_uid, inviter_username: c.inviter_username,
-                  target_username: c.target_username, target_uid: c.target_uid,
-                  used_by_uid: c.used_by_uid, used_by_username: c.used_by_username,
-                  created_at: c.created_at, expires_at: c.expires_at,
-                })),
-                ...inviteRegcodes.map((c): UnifiedInviteRow => ({
-                  _kind: "regcode", code: c.code, type: c.type, days: c.days,
-                  use_count: c.use_count || 0, use_count_limit: c.use_count_limit || 0,
-                  active: c.active !== false, status: c.status,
-                  target_username: c.target_username,
-                  creator_username: c.creator_username, creator_uid: c.creator_uid,
-                  created_at: c.created_time || c.created_at, created_time: c.created_time,
-                  validity_time: c.validity_time,
-                })),
-              ];
-              const filtered = lowerSearch
-                ? unified.filter((u) =>
-                    u.code.toLowerCase().includes(lowerSearch) ||
-                    String(u.inviter_uid || "").includes(lowerSearch) ||
-                    (u.inviter_username && u.inviter_username.toLowerCase().includes(lowerSearch)) ||
-                    (u.target_username && u.target_username.toLowerCase().includes(lowerSearch)) ||
-                    (u.target_uid && String(u.target_uid).includes(lowerSearch)) ||
-                    (u.used_by_uid && String(u.used_by_uid).includes(lowerSearch)) ||
-                    (u.used_by_username && u.used_by_username.toLowerCase().includes(lowerSearch)) ||
-                    (u.creator_username && u.creator_username.toLowerCase().includes(lowerSearch))
-                  )
-                : unified;
-              if (filtered.length === 0) {
-                return (
-                  <div className="flex h-40 items-center justify-center text-muted-foreground">
-                    {t("adminRegcodes.noMatchInviteCodes")}
-                  </div>
-                );
-              }
-              return (
-              <>
-                <div className="space-y-3 p-3 xl:hidden">
-                  {filtered.map((u) => (
-                    <div key={u.code + u._kind} className="rounded-xl border bg-background p-4 shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-sm">{u.code}</code>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={t("adminRegcodes.copyCodes")} onClick={() => copyToClipboard(u.code)}>
-                          <Copy className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {u._kind === "invite" && <Badge variant="secondary" className="bg-info/10 text-info border-info/20">{t("adminRegcodes.badgeRegcode")}</Badge>}
-                        {u._kind === "regcode" && u.type && getTypeBadge(u.type)}
-                        {u._kind === "invite" && (
-                          u.active ? <Badge variant="success">{t("adminRegcodes.statusAvailable")}</Badge> : <Badge variant="destructive">{t("adminRegcodes.statusDisabled")}</Badge>
-                        )}
-                        {u._kind === "regcode" && u.status && (
-                          u.status === "disabled" ? <Badge variant="destructive">{t("adminRegcodes.statusDisabled")}</Badge> :
-                          u.status === "used_up" ? <Badge variant="warning">{t("adminRegcodes.badgeUsedUp")}</Badge> :
-                          u.status === "expired" ? <Badge variant="secondary">{t("adminRegcodes.badgeExpired")}</Badge> :
-                          <Badge variant="success">{t("adminRegcodes.badgeAvailable")}</Badge>
-                        )}
-                      </div>
-                      <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                        {u.inviter_uid ? (
-                          <div>
-                            <p className="text-xs text-muted-foreground">{t("adminRegcodes.colInviter")}</p>
-                            <p className="mt-1">{userLabel(u.inviter_username, u.inviter_uid)}</p>
-                          </div>
-                        ) : null}
-                        <div>
-                          <p className="text-xs text-muted-foreground">{t("adminRegcodes.colDays")}</p>
-                          <p className="mt-1">{formatRegcodeDays(u.days)}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">{t("adminRegcodes.colUseCount")}</p>
-                          <p className="mt-1">{u.use_count} / {u.use_count_limit === -1 ? "∞" : u.use_count_limit}</p>
-                        </div>
-                        {u.target_username && (
-                          <div className="col-span-2">
-                            <p className="text-xs text-muted-foreground">{t("adminRegcodes.colTargetUser")}</p>
-                            <p className="mt-1">{userLabel(u.target_username, u.target_uid || null)}</p>
-                          </div>
-                        )}
-                        {u.used_by_uid && (
-                          <div>
-                            <p className="text-xs text-muted-foreground">{t("adminRegcodes.colUsedBy")}</p>
-                            <p className="mt-1">{userLabel(u.used_by_username, u.used_by_uid)}</p>
-                          </div>
-                        )}
-                        {u.creator_username && (
-                          <div className="col-span-2">
-                            <p className="text-xs text-muted-foreground">{t("adminRegcodes.colCreatedBy")}</p>
-                            <p className="mt-1">{u.creator_username}{u.creator_uid ? ` · UID ${u.creator_uid}` : ""}</p>
-                          </div>
-                        )}
-                        <div>
-                          <p className="text-xs text-muted-foreground">{t("adminRegcodes.createdAt")}</p>
-                          <p className="mt-1">{formatDate(u.created_at)}</p>
-                        </div>
-                        {u.expires_at && !(u._kind === "regcode") && (
-                          <div>
-                            <p className="text-xs text-muted-foreground">{t("adminRegcodes.colExpiresAt")}</p>
-                            <p className="mt-1">{formatDate(u.expires_at as string | number)}</p>
-                          </div>
-                        )}
-                        {u._kind === "regcode" && u.validity_time != null && (
-                          <div>
-                            <p className="text-xs text-muted-foreground">{t("adminRegcodes.colCodeValidity")}</p>
-                            <p className="mt-1">{u.validity_time === -1 ? t("adminRegcodes.permanentValid") : t("adminRegcodes.hoursValue", { hours: u.validity_time })}</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="custom-scrollbar hidden max-h-[70dvh] overflow-auto overscroll-contain xl:block">
-                  <table className="w-full min-w-[1000px]">
-                    <thead>
-                      <tr className="border-b bg-muted/50">
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colInviteCode")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colTypeNote")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colInviter")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colDays")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colUseCount")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colTargetUser")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colUsedBy")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colStatus")}</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium">{t("adminRegcodes.colCreatedAt")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filtered.map((u) => (
-                        <tr key={u.code + u._kind} className="border-b hover:bg-muted/30">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <code className="rounded bg-muted px-2 py-1 text-sm">{u.code}</code>
-                              <Button size="icon" variant="ghost" className="h-6 w-6" aria-label={t("adminRegcodes.copyCodes")} onClick={() => copyToClipboard(u.code)}>
-                                <Copy className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap gap-1">
-                              {u._kind === "invite" && <Badge variant="secondary" className="bg-info/10 text-info border-info/20">{t("adminRegcodes.badgeRegcode")}</Badge>}
-                              {u._kind === "regcode" && u.type && getTypeBadge(u.type)}
-                              {u._kind === "invite" && (
-                                u.active ? <Badge variant="success">{t("adminRegcodes.statusAvailable")}</Badge> : <Badge variant="destructive">{t("adminRegcodes.statusDisabled")}</Badge>
-                              )}
-                              {u._kind === "regcode" && u.status && (
-                                u.status === "disabled" ? <Badge variant="destructive">{t("adminRegcodes.statusDisabled")}</Badge> :
-                                u.status === "used_up" ? <Badge variant="warning">{t("adminRegcodes.badgeUsedUp")}</Badge> :
-                                u.status === "expired" ? <Badge variant="secondary">{t("adminRegcodes.badgeExpired")}</Badge> :
-                                <Badge variant="success">{t("adminRegcodes.badgeAvailable")}</Badge>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-sm">{u.inviter_uid ? userLabel(u.inviter_username, u.inviter_uid) : (u.creator_username ? `${u.creator_username} · UID ${u.creator_uid}` : "-")}</td>
-                          <td className="px-4 py-3 text-sm">{formatRegcodeDays(u.days)}</td>
-                          <td className="px-4 py-3 text-sm">{u.use_count} / {u.use_count_limit === -1 ? "∞" : u.use_count_limit}</td>
-                          <td className="px-4 py-3 text-sm">{u.target_username ? userLabel(u.target_username, u.target_uid || null) : "-"}</td>
-                          <td className="px-4 py-3 text-sm">{u.used_by_uid ? userLabel(u.used_by_username, u.used_by_uid) : "-"}</td>
-                          <td className="px-4 py-3">
-                            {u._kind === "invite" && (
-                              u.active ? <Badge variant="success">{t("adminRegcodes.statusAvailable")}</Badge> : <Badge variant="destructive">{t("adminRegcodes.statusDisabled")}</Badge>
-                            )}
-                            {u._kind === "regcode" && u.status && (
-                              u.status === "disabled" ? <Badge variant="destructive">{t("adminRegcodes.statusDisabled")}</Badge> :
-                              u.status === "used_up" ? <Badge variant="warning">{t("adminRegcodes.badgeUsedUp")}</Badge> :
-                              u.status === "expired" ? <Badge variant="secondary">{t("adminRegcodes.badgeExpired")}</Badge> :
-                              <Badge variant="success">{t("adminRegcodes.badgeAvailable")}</Badge>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(u.created_at)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="p-3 text-center text-sm text-muted-foreground">
-                  {lowerSearch ? t("adminRegcodes.matchInviteCount", { count: filtered.length, total: unified.length }) : t("adminRegcodes.totalInviteCount", { total: unified.length })}
-                </div>
-              </>
-              );
-            })()}
-          </CardContent>
-        </Card>
-        </>
-      ) : (
       <>
           <div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <span className="text-muted-foreground">
@@ -1390,8 +1062,7 @@ export default function AdminRegcodesPage() {
             <SelectContent>
               <SelectItem value="all">{t("adminRegcodes.allSources")}</SelectItem>
               <SelectItem value="admin">{t("adminRegcodes.sourceAdmin")}</SelectItem>
-              <SelectItem value="invite">{t("adminRegcodes.sourceInvite")}</SelectItem>
-            </SelectContent>
+                    </SelectContent>
           </Select>
           <Select value={filterStatus} onValueChange={(v) => { setFilterStatus(v); setPage(1); }}>
             <SelectTrigger><SelectValue placeholder={t("adminRegcodes.filterStatusPlaceholder")} /></SelectTrigger>
@@ -1775,7 +1446,6 @@ export default function AdminRegcodesPage() {
         )}
       </div>
       </>
-      )}
 
       <Dialog open={usageOpen} onOpenChange={setUsageOpen}>
         <DialogContent className="max-w-2xl">

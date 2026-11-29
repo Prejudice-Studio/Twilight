@@ -19,7 +19,6 @@ func (a *App) handleV2SystemInfo(w http.ResponseWriter, _ *http.Request, _ Param
 		"force_bind_channel":            cfg.TelegramForceBindChannel,
 		"media_request":                 cfg.MediaRequestEnabled,
 		"signin":                        cfg.SigninEnabled,
-		"invite":                        cfg.InviteEnabled,
 		"email_enabled":                 emailConfigured(cfg),
 		"force_bind_email":              cfg.EmailForceBind,
 		"forgot_password_enabled":       cfg.ForgotPasswordEnabled,

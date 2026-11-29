@@ -146,7 +146,7 @@ API Key 记录上带有一个 `permissions` 字段（字符串数组），可取
 | POST | `/api/v2/apikey/key/enable` | `/api/v1/apikey/key/enable` | 仅认证 | 启用当前 Key |
 | GET | `/api/v2/apikey/emby/status` | `/api/v1/apikey/emby/status` | `emby:read` | 查看 Emby 服务状态 |
 | POST | `/api/v2/apikey/emby/kick` | `/api/v1/apikey/emby/kick` | `emby:write` | 踢出当前账号的 Emby 会话 |
-| POST | `/api/v2/apikey/use-code` | `/api/v1/apikey/use-code` | `account:write` | 使用注册码 / 邀请码 / 续期码 |
+| POST | `/api/v2/apikey/use-code` | `/api/v1/apikey/use-code` | `account:write` | 使用注册码 / 续期码 / 白名单码 |
 
 ### 5.1 账号信息与状态
 
@@ -329,13 +329,13 @@ curl -X POST "https://your-domain.com/api/v1/apikey/emby/kick" \
   -H "X-API-Key: key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
-### 5.5 注册码 / 邀请码 / 续期码
+### 5.5 注册码与续期码
 
 #### 使用卡码
 
-`POST /api/v1/apikey/use-code`
+`POST /api/v1/apikey/use-code` 兼容外部 API Key 集成，可使用注册码、续期码或白名单码。邀请码签发与兑换已移除；历史邀请码不能通过此接口兑换。
 
-通用「用码」入口（`handleUseCode`），可消费注册码、邀请码或续期码。请求体接受 `reg_code` 或 `code`（二选一）：
+请求体接受 `reg_code` 或 `code`（二选一）：
 
 ```json
 {
@@ -347,26 +347,14 @@ curl -X POST "https://your-domain.com/api/v1/apikey/emby/kick" \
 
 | 字段 | 必填 | 说明 |
 | ---- | ---- | ---- |
-| `reg_code` / `code` | 是 | 要使用的卡码（注册码 / 邀请码 / 续期码） |
-| `emby_username` | 视情况 | 当该码会触发「为账号创建 Emby 用户」时需要 |
+| `reg_code` / `code` | 是 | 注册码、续期码或白名单码 |
+| `emby_username` | 视情况 | 当卡码需要开通 Emby 账号时使用 |
 | `emby_password` | 视情况 | 同上 |
-| `check_only` | 否 | 传 `true` 时只预览该码（不消费），返回校验结果 |
+| `check_only` | 否 | 传 `true` 时只预览卡码，不消费 |
 
-行为要点：
+已绑定 Emby 的账号不能重复使用注册类资格。开通 Emby 用户前会检查容量；超限返回 `409 EMBY_CAPACITY_REACHED`。WebUI 使用 V2 路径 `/api/v2/apikey/use-code`。
 
-- 先 `previewCode` 校验该码是否有效；无效 → 400；
-- 若该码会授予 Emby 注册而账号已绑定 Emby，则返回 400（提示改用续期码）；
-- 创建 Emby 用户前会检查 Emby 容量上限，超限返回 409（`EMBY_CAPACITY_REACHED`）；
-- 邀请码还会校验「不能用自己的码、不能重复加入邀请树、目标用户匹配、邀请人可用」等约束。
-
-```bash
-curl -X POST "https://your-domain.com/api/v1/apikey/use-code" \
-  -H "X-API-Key: key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
-  -H "Content-Type: application/json" \
-  -d '{"reg_code":"code-xxxxxxxx"}'
-```
-
-注册码、邀请码、续期码的语义与区别详见 [注册码与卡码](../features/regcodes.md) 与 [邀请树](../features/invite.md)。
+详见[注册码与卡码](../features/regcodes.md)。
 
 ## 6. 错误码
 
@@ -380,7 +368,7 @@ curl -X POST "https://your-domain.com/api/v1/apikey/use-code" \
 | 403 | `AUTH_ACCOUNT_EXPIRED` | 账号有效期已到期 |
 | 403 | `API_KEY_SELF_PERMISSION_FORBIDDEN` | 试图用 Key 修改自身权限（`PUT /permissions`） |
 | 403 | `API_KEY_PERMISSION_DENIED` | 当前 Key 缺少端点要求的 `account:*` 或 `emby:*` 权限 |
-| 404 | `NOT_FOUND` / `INVITE_NOT_FOUND` 等 | 资源不存在 |
+| 404 | `NOT_FOUND` | 资源不存在 |
 | 409 | `EMBY_CAPACITY_REACHED` | 用码创建 Emby 用户时容量已满 |
 | 500 | `INTERNAL` | 服务器内部错误 |
 
@@ -392,7 +380,6 @@ curl -X POST "https://your-domain.com/api/v1/apikey/use-code" \
 | `CODE_EMPTY` / `CODE_INVALID` | 卡码为空 / 无效 |
 | `CODE_ALREADY_EMBY_BOUND` | 账号已绑定 Emby，应改用续期码 |
 | `RENEW_REQUIRES_EMBY` | 续期只适用于已经绑定的 Emby 账号 |
-| `INVITE_*` | 邀请码相关约束（自用、已有上级、目标不符等） |
 
 ## 7. 调用示例
 

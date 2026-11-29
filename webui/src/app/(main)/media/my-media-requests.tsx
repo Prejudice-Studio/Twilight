@@ -7,7 +7,7 @@ import type { MediaRequest } from "@/lib/api";
 import { mediaRequestExternalUrl } from "@/lib/media-external-url";
 import { sanitizeMediaPosterUrl } from "@/lib/media-poster-url";
 import { formatRelativeTime } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { MediaPoster } from "./media-poster";
 
 interface MyMediaRequestsProps {
@@ -22,7 +22,7 @@ interface MyMediaRequestsProps {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   switch (status) {
     case "UNHANDLED": return <Badge variant="secondary">{t("media.statusUnhandled")}</Badge>;
     case "ACCEPTED": return <Badge variant="info">{t("media.statusAccepted")}</Badge>;
@@ -34,7 +34,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export function MyMediaRequests(props: MyMediaRequestsProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   return (
     <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">

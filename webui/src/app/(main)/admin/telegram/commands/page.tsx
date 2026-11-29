@@ -17,7 +17,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api } from "@/lib/api";
 import type { DeveloperJSPreset, TelegramCommandCatalogItem } from "@/lib/api-types";
 import { deepClone } from "@/lib/deep-clone";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 type CommandType = "text" | "js";
 
@@ -101,7 +101,7 @@ function rowsToConfig(rows: CommandRow[], presets: DeveloperJSPreset[]) {
 }
 
 export default function AdminTelegramCommandsPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const [presets, setPresets] = useState<DeveloperJSPreset[]>([]);
   const [catalog, setCatalog] = useState<TelegramCommandCatalogItem[]>([]);

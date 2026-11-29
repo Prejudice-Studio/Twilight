@@ -177,10 +177,10 @@ go run ./cmd/twilight api --host 127.0.0.1 --port 5000 --debug
 | `SESSION_COOKIE_NAME` | 后端 | `twilight_session` | 后端会话 Cookie 名称，只有改名时才需要同步 |
 
 
-### 前端文案与多语言
+### 前端文案
 
-- 所有文案走 `webui/src/locales/`，不要在页面里内联硬编码中文或英文。
-- 新增文案、翻译或语言时，按 [前端多语言开发与翻译指南](./i18n.md) 操作。
+- WebUI 固定使用简体中文，文案集中维护在 `webui/src/copy.json`，通过 `webui/src/lib/copy.ts` 读取。
+- 不要添加语言切换、浏览器语言检测、本地语言设置或其它语言目录。新增文案时按 [WebUI 文案资源](./webui-copy.md) 操作。
 
 ### 前端契约
 
@@ -212,7 +212,7 @@ go run ./cmd/twilight api --host 127.0.0.1 --port 5000 --debug
 - 新路由统一在 `internal/api/routes.go` 注册，通过 `a.add(method, pattern, auth, handler)` 声明方法、路径、鉴权级别和 handler；按功能域分布在 `registerAdminRoutes` / `registerAPIKeyRoutes` / `registerSecurityRoutes` / `registerBatchRoutes` 等分组函数中。
 - handler 只负责参数校验、鉴权、调用服务和整理响应；可复用的业务逻辑放到对应功能域文件，外部服务调用必须走独立 client/helper（Emby、TMDB、Bangumi、Telegram），不要散落在 handler 内。
 - JSON 请求体必须经统一解码器读取，限制为单个 JSON 值、256 KiB 和 32 层嵌套；不得只解码第一个值后忽略尾随第二份 JSON 文档。
-- 公开接口、登录接口，以及验证码 / 绑定码 / 邀请码 / 注册码检查类接口必须考虑限流。
+- 公开接口、登录接口，以及验证码 / 绑定码 / 注册码检查类接口必须考虑限流。
 - 管理员的破坏性操作必须有明确权限边界，并尽量返回结构化的 `skipped`、`failed`、`details` 等字段，便于前端展示处理结果。
 - 涉及鉴权、文件、路径、密钥、迁移或共享行为的改动，必须补充聚焦测试。
 
@@ -286,7 +286,7 @@ Twilight 不对 Cookie 鉴权的变更类请求做 CSRF 令牌校验，也不做
 
 ### 单一状态文档
 
-全部业务状态都保存在「单一状态文档」（`internal/store` 中的 `State` 结构体）里，包括用户、注册码、邀请码 `invite_codes`、邀请关系 `invite_relations`、公告 `announcements`、求片、签到、设备、登录日志、IP 黑名单、调度计划等。它们以 `State` 结构体的字段（多为 `map`）形式存在，并非独立数据库或独立表。
+全部业务状态都保存在「单一状态文档」（`internal/store` 中的 `State` 结构体）里，包括用户、注册码、历史邀请数据 `invite_codes` / `invite_relations`、公告 `announcements`、求片、签到、设备、登录日志、IP 黑名单、调度计划等。它们以 `State` 结构体的字段（多为 `map`）形式存在，并非独立数据库或独立表。
 
 唯一运行后端是 **PostgreSQL**：
 
@@ -294,14 +294,14 @@ Twilight 不对 Cookie 鉴权的变更类请求做 CSRF 令牌校验，也不做
 - `twilight_state.version` 是跨进程一致性的必要部分。Store 刷新会先比较版本，版本未变化时不会传回整份 JSONB；调试或人工维护数据库时，修改 `state` 必须同时执行 `version = version + 1`，正式代码不得绕过 `internal/store` 直接写这行。
 - `Store` 仅能经 `store.OpenPostgres` 构造，`database.driver` 设为非 postgres 值时后端启动即报错。JSON 仅作为迁移面板的一次性导出目标与 `twilight migrate-json` 的导入源保留，不再是可运行后端；已无 JSON 文件后端、文件锁、`.bak` 影子文件或旁路日志文件。
 
-> 不存在旧 Python 时代的 `db/invites.db`、`invite_relations` 单表，也没有「新增 xx.db / 新增表 / `ALTER TABLE announcements 增列` / 启动时自动建表」这类邀请或公告相关的迁移说法。新增邀请 / 公告字段，是在 `State` 结构体上加字段，并在加载时补默认值（见 `store.go` 中对 nil map 的初始化），不要引入独立表或单独的 SQLite 文件。
+> 不存在旧 Python 时代的 `db/invites.db`、`invite_relations` 单表，也没有「新增 xx.db / 新增表 / `ALTER TABLE announcements 增列` / 启动时自动建表」这类邀请或公告相关的迁移说法。新增业务字段，是在 `State` 结构体上加字段，并在加载时补默认值（见 `store.go` 中对 nil map 的初始化），不要引入独立表或单独的 SQLite 文件。
 
 ### 数据库性能与接口一致性
 
 - 性能优化优先从现有访问模式入手：分页 / 游标、批量读取、索引、短超时、限流、前端按需加载和必要缓存；不要为了局部慢查询把业务实体拆成独立表，除非先更新架构文档并明确快照一致性、迁移、备份恢复方案。
 - 管理员用户列表在大规模数据下必须先用轻量用户结构完成筛选、排序和分页，再为当前页构造公开 DTO；不得为页外用户提前创建 `map[string]any`。`/api/v2/admin/users` 是 WebUI 的正式资源边界，`/api/v1/admin/users` 只保留兼容用途；`per_page` 继续使用有上限的服务端参数，避免请求通过扩大页面大小制造内存峰值。
 - 管理员用户列表的前端查询缓存必须同时设置条目数和行数上限，并在命中时更新最近使用顺序；筛选、排序和分页组合不能无限保留用户对象。
-- 邀请森林读取只需要关系两端用户和（启用邀请时）邀请码持有人；应使用 Store 的 UID 范围快照，不要为一次树展示复制全量用户或完整邀请码列表。
+- 历史邀请字段仅用于兼容读取、导入和导出；不要为已移除的功能增加新的查询或写入路径。
 - 批量 `select_all` 只需要目标 UID 时应使用 Store 的 UID-only 匹配方法；它必须返回完整匹配计数，同时只保留请求上限内的 UID，避免用空回调触发全量 `[]User` 分配。
 - 有明确目标 UID 的批量处理应通过 Store 一次性读取目标用户，不要用 `ListUsers()` 构建全量 UID map；远端逐用户副作用仍按原有顺序和错误降级语义执行。
 - 过滤用户的统一批量本地变更应使用带完整匹配计数的 Store 读取和一次 `UpdateUsers` 落盘；只有本地批量更新成功的 UID 才能进入后续远端副作用。
@@ -407,7 +407,7 @@ pnpm dev --hostname 127.0.0.1 --port 3100
 pnpm test:responsive-firefox
 ```
 
-浏览器回归使用合成接口数据，不连接真实用户或执行写操作。覆盖登录页、主页和注册码管理，简中/繁中/英文，以及 360、768、1024、1280、1536px 视口；检查长用户名、注册码、绑定目标、统计数值、侧栏、线路弹窗、生成弹窗、筛选下拉与背景图片请求。截图写入已忽略的 `webui/test-results/responsive/`。可通过 `WEBUI_TEST_URL` 指定本地测试地址，或通过 `PLAYWRIGHT_MODULE` 指向测试环境已有的 Playwright 模块。
+浏览器回归使用合成接口数据，不连接真实用户或执行写操作。覆盖登录页、主页和注册码管理的简体中文布局，以及 360、768、1024、1280、1536px 视口；检查长用户名、注册码、绑定目标、统计数值、侧栏、线路弹窗、生成弹窗、筛选下拉与背景图片请求。截图写入已忽略的 `webui/test-results/responsive/`。可通过 `WEBUI_TEST_URL` 指定本地测试地址，或通过 `PLAYWRIGHT_MODULE` 指向测试环境已有的 Playwright 模块。
 
 这些测试验证 Firefox 引擎下的模拟视口，不代表 iOS/Android 真机验证；后端集成测试仍需独立的 `TWILIGHT_TEST_DSN`。
 

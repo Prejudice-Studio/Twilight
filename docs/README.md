@@ -16,7 +16,7 @@
 | [安装部署](./guides/install.md) | 后端构建、PostgreSQL、HTTPS 反代、systemd 一键脚本、运行数据与密钥 |
 | [开发指南](./guides/development.md) | 目录结构、后端/前端命令、API 与安全规范、Git 分支与发布流程 |
 | [模块化架构与解耦指南](./guides/modular-architecture.md) | 后端/前端分层边界、依赖方向、大文件拆分顺序与 review 清单 |
-| [前端多语言开发](./guides/i18n.md) | WebUI locale 命名、语言文件、翻译接入与新增语言流程 |
+| [WebUI 文案资源](./guides/webui-copy.md) | 简体中文文案目录与固定语言规则 |
 | [安全加固](./guides/security.md) | 生产安全基线：CORS、SSRF、限流、密钥、上传、自动更新检查清单 |
 
 ## 参考 reference
@@ -37,8 +37,7 @@
 | [注册码与卡码](./features/regcodes.md) | 注册码 / 续期码 / 白名单码 / 诱饵码规则、生成格式与随机算法 |
 | [签到与积分续期](./features/signin.md) | 每日签到、积分余额、手动续期与两级开关自动续期 |
 | [邮箱验证与找回密码](./features/email.md) | SMTP 发信、验证码格式/有效期、强制绑定门、改密二次校验、邮箱找回、域名黑白名单、管理员邮箱管理区 |
-| [邀请树](./features/invite.md) | 邀请关系管理、配置、用户/管理员接口、删除与启停级联语义 |
-| [邀请历史脏数据修复](./features/invite-data-repair.md) | 防止断开上下级后被旧关系或旧邀请码占用记录恢复 |
+| [邀请系统移除说明](./features/invite.md) | 邀请入口已移除；保留旧状态字段用于数据兼容 |
 | [求片系统](./features/media-requests.md) | 状态流转、活跃队列、管理员审核与外部回调语义 |
 | [工单系统](./features/tickets.md) | 双方回复、状态流转、并发限额与类型管理 |
 | [公告系统](./features/announcements.md) | 公告渲染模式（plain / markdown / bbcode）与前端安全清洗 |

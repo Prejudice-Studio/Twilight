@@ -63,7 +63,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError, PageLoading } from "@/components/layout/page-state";
 import { api, type UserInfo } from "@/lib/api";
 import { ApiError } from "@/lib/api-request";
-import { translate, useI18n } from "@/lib/i18n";
+import { translate, useCopy } from "@/lib/copy";
 import { ErrCodes } from "@/lib/errcode";
 import { formatDate, readStoredPerPage, storePerPage } from "@/lib/utils";
 
@@ -128,7 +128,7 @@ type UserSelectionScope = "manual" | "emby" | "all";
 export default function AdminUsersPage() {
   const { toast } = useToast();
   const { confirmAction } = useConfirm();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [users, setUsers] = useState<UserInfo[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -196,18 +196,16 @@ export default function AdminUsersPage() {
   const [webUserRole, setWebUserRole] = useState(1);
   const [webUserSubmitting, setWebUserSubmitting] = useState(false);
 
-  // 删除（含邀请树级联）对话框
+  // 删除用户对话框
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<UserInfo | null>(null);
   const [deleteScope, setDeleteScope] = useState<"with_emby" | "local_only" | "emby_only">("with_emby");
-  const [cascadeDepth, setCascadeDepth] = useState<number>(1);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // 禁用/启用对话框（支持邀请树级联）
+  // 禁用/启用用户对话框
   const [toggleOpen, setToggleOpen] = useState(false);
   const [toggleTarget, setToggleTarget] = useState<UserInfo | null>(null);
   const [isToggling, setIsToggling] = useState(false);
-  const [toggleCascadeDepth, setToggleCascadeDepth] = useState<number>(1);
   const [toggleReason, setToggleReason] = useState<string>("");
 
   // 单独禁用 Emby 对话框（带可选理由，记入操作日志）
@@ -536,7 +534,7 @@ export default function AdminUsersPage() {
       const count = res.success && res.data ? res.data.total : users.filter((user) => Boolean(user.emby_id)).length;
       if (count <= 0) {
         clearUserSelection();
-        toast({ title: translate("adminUsers.i18nText.source_001"), description: translate("adminUsers.i18nText.source_002") });
+        toast({ title: translate("adminUsers.copyText.source_001"), description: translate("adminUsers.copyText.source_002") });
         return;
       }
       setSelectedUserIds(new Set());
@@ -544,7 +542,7 @@ export default function AdminUsersPage() {
       setSelectionScope("emby");
       setSelectionScopeCount(count);
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_003"), description: error.message || translate("adminUsers.i18nText.source_004"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_003"), description: error.message || translate("adminUsers.copyText.source_004"), variant: "destructive" });
     } finally {
       setSelectEmbyLoading(false);
     }
@@ -589,15 +587,15 @@ export default function AdminUsersPage() {
   const handleForceSetEmbyPassword = async () => {
     const emby = forcePwdEmbyName.trim();
     if (!emby) {
-      toast({ title: translate("adminUsers.i18nText.source_005"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_005"), variant: "destructive" });
       return;
     }
     if (!forcePwdAuto) {
       const pwd = forcePwdNewPwd;
       if (!hasStrongAdminPassword(pwd)) {
         toast({
-          title: translate("adminUsers.i18nText.source_006"),
-          description: translate("adminUsers.i18nText.source_007"),
+          title: translate("adminUsers.copyText.source_006"),
+          description: translate("adminUsers.copyText.source_007"),
           variant: "destructive",
         });
         return;
@@ -616,17 +614,17 @@ export default function AdminUsersPage() {
           new_password: res.data.new_password,
         });
         toast({
-          title: translate("adminUsers.i18nText.source_008"),
+          title: translate("adminUsers.copyText.source_008"),
           description: res.data.linked_local_user
-            ? translate("adminUsers.i18nText.source_009")
-            : translate("adminUsers.i18nText.source_010"),
+            ? translate("adminUsers.copyText.source_009")
+            : translate("adminUsers.copyText.source_010"),
           variant: "success",
         });
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_011"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_011"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_011"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_011"), description: error.message, variant: "destructive" });
     } finally {
       setForcePwdLoading(false);
     }
@@ -647,10 +645,10 @@ export default function AdminUsersPage() {
         toast({
           title:
             renewMode === "cancelPermanent"
-              ? translate("adminUsers.i18nText.source_012")
+              ? translate("adminUsers.copyText.source_012")
               : renewMode === "setExact"
-                ? translate("adminUsers.i18nText.source_013")
-                : translate("adminUsers.i18nText.source_014"),
+                ? translate("adminUsers.copyText.source_013")
+                : translate("adminUsers.copyText.source_014"),
           variant: "success",
         });
         setRenewOpen(false);
@@ -658,10 +656,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_015"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_015"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_015"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_015"), description: error.message, variant: "destructive" });
     } finally {
       setIsActionLoading(false);
     }
@@ -681,7 +679,7 @@ export default function AdminUsersPage() {
   const handleResetPasswordSubmit = async () => {
     if (!resetPwdUser) return;
     if (!resetPwdAuto && !resetPwdCustom.trim()) {
-      toast({ title: translate("adminUsers.i18nText.source_016"), description: translate("adminUsers.i18nText.source_017"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_016"), description: translate("adminUsers.copyText.source_017"), variant: "destructive" });
       return;
     }
     setResetPwdLoading(true);
@@ -692,12 +690,12 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         setResetPwdResult(res.data);
-        toast({ title: translate("adminUsers.i18nText.source_018"), variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_018"), variant: "success" });
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_011"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_011"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_011"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_011"), description: error.message, variant: "destructive" });
     } finally {
       setResetPwdLoading(false);
     }
@@ -705,7 +703,7 @@ export default function AdminUsersPage() {
 
   const handleCreateStandaloneEmby = async () => {
     if (!standaloneName.trim() || !standalonePwd) {
-      toast({ title: translate("adminUsers.i18nText.source_019"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_019"), variant: "destructive" });
       return;
     }
     setStandaloneSubmitting(true);
@@ -717,8 +715,8 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.source_020"),
-          description: translate("adminUsers.i18nText.dynamic.createdStandalone", { username: res.data.emby_username }),
+          title: translate("adminUsers.copyText.source_020"),
+          description: translate("adminUsers.copyText.dynamic.createdStandalone", { username: res.data.emby_username }),
           variant: "success",
         });
         setStandaloneOpen(false);
@@ -726,10 +724,10 @@ export default function AdminUsersPage() {
         setStandalonePwd("");
         setStandaloneEmail("");
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_021"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_021"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_022"), description: err?.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_022"), description: err?.message, variant: "destructive" });
     } finally {
       setStandaloneSubmitting(false);
     }
@@ -737,7 +735,7 @@ export default function AdminUsersPage() {
 
   const handleCreateWebUser = async () => {
     if (!webUserName.trim()) {
-      toast({ title: translate("adminUsers.i18nText.source_023"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_023"), variant: "destructive" });
       return;
     }
     setWebUserSubmitting(true);
@@ -750,8 +748,8 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.source_024"),
-          description: translate("adminUsers.i18nText.dynamic.createdWebUser", { username: res.data.user.username, password: res.data.password }),
+          title: translate("adminUsers.copyText.source_024"),
+          description: translate("adminUsers.copyText.dynamic.createdWebUser", { username: res.data.user.username, password: res.data.password }),
           variant: "success",
         });
         setWebUserOpen(false);
@@ -762,10 +760,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_021"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_021"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_022"), description: err?.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_022"), description: err?.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setWebUserSubmitting(false);
     }
@@ -782,16 +780,16 @@ export default function AdminUsersPage() {
     if (!bindTarget) return;
     const name = bindEmbyName.trim();
     if (!name) {
-      toast({ title: translate("adminUsers.i18nText.source_005"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_005"), variant: "destructive" });
       return;
     }
     setBindSubmitting(true);
     try {
       const res = await api.adminBindEmbyToUser(bindTarget.uid, { emby_username: name, force });
       if (res.success && res.data) {
-        const takeOver = res.data.force_taken ? translate("adminUsers.i18nText.dynamic.bindingTakenOver", { uid: res.data.previous_uid }) : "";
+        const takeOver = res.data.force_taken ? translate("adminUsers.copyText.dynamic.bindingTakenOver", { uid: res.data.previous_uid }) : "";
         toast({
-          title: translate("adminUsers.i18nText.source_026"),
+          title: translate("adminUsers.copyText.source_026"),
           description: `${bindTarget.username} → ${res.data.emby_username} ${takeOver}`,
           variant: "success",
         });
@@ -800,7 +798,7 @@ export default function AdminUsersPage() {
         setBindOpen(false);
         setBindConflict(null);
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_027"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_027"), description: res.message, variant: "destructive" });
       }
     } catch (error: unknown) {
       // 后端把"目标 emby 账号已被其它用户绑定"从 200+data.conflict 改为
@@ -832,8 +830,8 @@ export default function AdminUsersPage() {
           return;
         }
       }
-      const message = error instanceof Error ? error.message : translate("adminUsers.i18nText.source_027");
-      toast({ title: translate("adminUsers.i18nText.source_027"), description: message, variant: "destructive" });
+      const message = error instanceof Error ? error.message : translate("adminUsers.copyText.source_027");
+      toast({ title: translate("adminUsers.copyText.source_027"), description: message, variant: "destructive" });
     } finally {
       setBindSubmitting(false);
     }
@@ -849,7 +847,7 @@ export default function AdminUsersPage() {
     if (!bindTgTarget) return;
     const tgId = parseInt(bindTgId.trim(), 10);
     if (!tgId || tgId <= 0) {
-      toast({ title: translate("adminUsers.i18nText.source_028"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_028"), variant: "destructive" });
       return;
     }
     setBindTgSubmitting(true);
@@ -857,7 +855,7 @@ export default function AdminUsersPage() {
       const res = await api.adminBindTelegramToUser(bindTgTarget.uid, tgId);
       if (res.success) {
         toast({
-          title: translate("adminUsers.i18nText.source_026"),
+          title: translate("adminUsers.copyText.source_026"),
           description: `${bindTgTarget.username} → Telegram ID ${res.data?.telegram_id}`,
           variant: "success",
         });
@@ -865,15 +863,15 @@ export default function AdminUsersPage() {
         loadUsers();
         setBindTgOpen(false);
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_027"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_027"), description: res.message, variant: "destructive" });
       }
     } catch (error: unknown) {
       if (error instanceof ApiError && error.errorCode === ErrCodes.TGIDTaken) {
-        toast({ title: translate("adminUsers.i18nText.source_027"), description: translate("adminUsers.i18nText.source_029"), variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_027"), description: translate("adminUsers.copyText.source_029"), variant: "destructive" });
         return;
       }
-      const message = error instanceof Error ? error.message : translate("adminUsers.i18nText.source_027");
-      toast({ title: translate("adminUsers.i18nText.source_027"), description: message, variant: "destructive" });
+      const message = error instanceof Error ? error.message : translate("adminUsers.copyText.source_027");
+      toast({ title: translate("adminUsers.copyText.source_027"), description: message, variant: "destructive" });
     } finally {
       setBindTgSubmitting(false);
     }
@@ -881,60 +879,60 @@ export default function AdminUsersPage() {
 
   const handleForceUnbind = async (user: UserInfo) => {
     const scope = await confirmAction({
-      title: translate("adminUsers.i18nText.dynamic.forceUnbindTitle", { username: user.username }),
-      description: translate("adminUsers.i18nText.source_030"),
+      title: translate("adminUsers.copyText.dynamic.forceUnbindTitle", { username: user.username }),
+      description: translate("adminUsers.copyText.source_030"),
       tone: "warning",
       actions: [
-        { label: translate("adminUsers.i18nText.source_031"), value: "telegram", variant: "outline" },
-        { label: translate("adminUsers.i18nText.source_032"), value: "emby", variant: "outline" },
-        { label: translate("adminUsers.i18nText.source_033"), value: "both", variant: "destructive" },
+        { label: translate("adminUsers.copyText.source_031"), value: "telegram", variant: "outline" },
+        { label: translate("adminUsers.copyText.source_032"), value: "emby", variant: "outline" },
+        { label: translate("adminUsers.copyText.source_033"), value: "both", variant: "destructive" },
       ],
     });
     if (!scope) return;
     try {
       const res = await api.forceUnbindUser(user.uid, scope as "telegram" | "emby" | "both");
       if (res.success) {
-        toast({ title: translate("adminUsers.i18nText.source_034"), description: res.message, variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_034"), description: res.message, variant: "success" });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_035"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_035"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_035"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_035"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     }
   };
 
   const handleClearRegistrationQueue = async (user: UserInfo) => {
     const ok = await confirmAction({
-      title: translate("adminUsers.i18nText.dynamic.clearQueueTitle", { username: user.username }),
-      description: translate("adminUsers.i18nText.source_036"),
+      title: translate("adminUsers.copyText.dynamic.clearQueueTitle", { username: user.username }),
+      description: translate("adminUsers.copyText.source_036"),
       tone: "warning",
-      confirmLabel: translate("adminUsers.i18nText.source_037"),
+      confirmLabel: translate("adminUsers.copyText.source_037"),
     });
     if (!ok) return;
     try {
       const res = await api.clearUserRegistrationQueue(user.uid);
       if (res.success) {
-        toast({ title: translate("adminUsers.i18nText.source_038"), description: res.message, variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_038"), description: res.message, variant: "success" });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_039"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_039"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     }
   };
 
   const handleGrantRegistrationEntitlement = async (user: UserInfo) => {
     const action = await confirmAction({
-      title: translate("adminUsers.i18nText.dynamic.grantEntitlementTitle", { username: user.username }),
-      description: translate("adminUsers.i18nText.source_040"),
+      title: translate("adminUsers.copyText.dynamic.grantEntitlementTitle", { username: user.username }),
+      description: translate("adminUsers.copyText.source_040"),
       tone: "warning",
       actions: [
-        { label: translate("adminUsers.i18nText.source_041"), value: "default", variant: "default" },
-        { label: translate("adminUsers.i18nText.source_042"), value: "permanent", variant: "outline" },
+        { label: translate("adminUsers.copyText.source_041"), value: "default", variant: "default" },
+        { label: translate("adminUsers.copyText.source_042"), value: "permanent", variant: "outline" },
       ],
     });
     if (!action) return;
@@ -942,23 +940,23 @@ export default function AdminUsersPage() {
       const days = action === "permanent" ? -1 : undefined;
       const res = await api.grantUserRegistrationEntitlement(user.uid, days);
       if (res.success) {
-        toast({ title: translate("adminUsers.i18nText.source_043"), description: res.message, variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_043"), description: res.message, variant: "success" });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_044"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_044"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_044"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_044"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     }
   };
 
   const handleSyncBindings = async (options: { uid?: number; currentFilter?: boolean } = {}) => {
     const ok = await confirmAction({
-      title: options.uid ? translate("adminUsers.i18nText.source_045") : options.currentFilter ? translate("adminUsers.i18nText.source_046") : translate("adminUsers.i18nText.source_047"),
-      description: translate("adminUsers.i18nText.source_048"),
+      title: options.uid ? translate("adminUsers.copyText.source_045") : options.currentFilter ? translate("adminUsers.copyText.source_046") : translate("adminUsers.copyText.source_047"),
+      description: translate("adminUsers.copyText.source_048"),
       tone: "warning",
-      confirmLabel: translate("adminUsers.i18nText.source_049"),
+      confirmLabel: translate("adminUsers.copyText.source_049"),
     });
     if (!ok) return;
     const filter: { role?: number; active?: boolean; emby?: "bound" | "unbound"; email_status?: "verified" | "unverified" | "bound" | "none"; search?: string } = {};
@@ -979,17 +977,17 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.source_050"),
-          description: translate("adminUsers.i18nText.dynamic.bindingSyncSummary", { matched: res.data.matched, telegram: res.data.telegram_repaired, emby: res.data.emby_repaired, failed: res.data.failed.length }),
+          title: translate("adminUsers.copyText.source_050"),
+          description: translate("adminUsers.copyText.dynamic.bindingSyncSummary", { matched: res.data.matched, telegram: res.data.telegram_repaired, emby: res.data.emby_repaired, failed: res.data.failed.length }),
           variant: res.data.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_051"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_051"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_051"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_051"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     }
   };
 
@@ -1022,7 +1020,7 @@ export default function AdminUsersPage() {
         toast({ title: t("adminUsers.refreshStatusFail"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: t("adminUsers.refreshStatusFail"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: t("adminUsers.refreshStatusFail"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     }
   };
 
@@ -1052,7 +1050,7 @@ export default function AdminUsersPage() {
         toast({ title: t("adminUsers.embyToggleFail"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     }
   };
 
@@ -1071,7 +1069,7 @@ export default function AdminUsersPage() {
         toast({ title: t("adminUsers.embyToggleFail"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setEmbyDisableLoading(false);
     }
@@ -1079,7 +1077,6 @@ export default function AdminUsersPage() {
 
   const handleToggleActive = (user: UserInfo) => {
     setToggleTarget(user);
-    setToggleCascadeDepth(1);
     setToggleReason("");
     setToggleOpen(true);
   };
@@ -1090,17 +1087,16 @@ export default function AdminUsersPage() {
     try {
       const res = await api.toggleUserActive(toggleTarget.uid, {
         enable: !toggleTarget.active,
-        cascadeDepth: toggleCascadeDepth,
         reason: toggleReason.trim() || undefined,
       });
       if (res.success) {
-        const action = toggleTarget.active ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053");
+        const action = toggleTarget.active ? translate("adminUsers.copyText.source_052") : translate("adminUsers.copyText.source_053");
         const affected = res.data?.affected?.length ?? 0;
         const skipped = res.data?.skipped?.length ?? 0;
-        const desc = toggleCascadeDepth !== 1
-          ? translate("adminUsers.i18nText.dynamic.toggleSummary", { affected, skipped, depth: toggleCascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : toggleCascadeDepth })
+        const desc = affected > 1 || skipped > 0
+          ? translate("adminUsers.copyText.dynamic.toggleSummary", { affected, skipped, depth: 1 })
           : undefined;
-        toast({ title: translate("adminUsers.i18nText.dynamic.toggleSuccess", { action }), description: desc, variant: "success" });
+        toast({ title: translate("adminUsers.copyText.dynamic.toggleSuccess", { action }), description: desc, variant: "success" });
         // 本地禁用成功但 Emby 远端关停失败时，后端会返回 emby_failed 让管理员知晓
         // 「Web 已禁用、Emby 可能仍可登录」，需要手动复核而不是以为已彻底禁用。
         const embyFailed = res.data?.emby_failed;
@@ -1115,10 +1111,10 @@ export default function AdminUsersPage() {
         loadUsers();
         setToggleOpen(false);
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_055"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_055"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_055"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_055"), description: error.message, variant: "destructive" });
     } finally {
       setIsToggling(false);
     }
@@ -1127,7 +1123,6 @@ export default function AdminUsersPage() {
   const handleDelete = (user: UserInfo) => {
     setDeleteTarget(user);
     setDeleteScope(user.emby_id ? "with_emby" : "local_only");
-    setCascadeDepth(1);
     setDeleteOpen(true);
   };
 
@@ -1137,21 +1132,20 @@ export default function AdminUsersPage() {
     try {
       const res = await api.deleteUserScoped(deleteTarget.uid, {
         mode: deleteScope,
-        cascadeDepth, // -1 表示整棵子树
       });
 
       if (res.success) {
         const summary =
           res.data && (res.data.deleted?.length ?? 0) > 1
-            ? translate("adminUsers.i18nText.dynamic.deleteSummary", { deleted: res.data.deleted.length, skipped: res.data.skipped?.length ?? 0 })
+            ? translate("adminUsers.copyText.dynamic.deleteSummary", { deleted: res.data.deleted.length, skipped: res.data.skipped?.length ?? 0 })
             : undefined;
         const titles: Record<string, string> = {
-          with_emby: translate("adminUsers.i18nText.source_056"),
-          local_only: translate("adminUsers.i18nText.source_057"),
-          emby_only: translate("adminUsers.i18nText.source_058"),
+          with_emby: translate("adminUsers.copyText.source_056"),
+          local_only: translate("adminUsers.copyText.source_057"),
+          emby_only: translate("adminUsers.copyText.source_058"),
         };
         toast({
-          title: cascadeDepth !== 1 ? translate("adminUsers.i18nText.dynamic.cascadeComplete", { depth: cascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : cascadeDepth }) : titles[deleteScope],
+          title: titles[deleteScope],
           description: summary,
           variant: "success",
         });
@@ -1159,10 +1153,10 @@ export default function AdminUsersPage() {
         loadUsers();
         setDeleteOpen(false);
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_055"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_055"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_055"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_055"), description: error.message, variant: "destructive" });
     } finally {
       setIsDeleting(false);
     }
@@ -1185,7 +1179,7 @@ export default function AdminUsersPage() {
     try {
       const res = await api.updateUser(selectedUser.uid, editForm);
       if (res.success) {
-        toast({ title: translate("adminUsers.i18nText.source_059"), variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_059"), variant: "success" });
         // 改成禁用时若 Emby 远端关停失败，后端返回 emby_sync_failed，提示管理员复核。
         if (res.data?.emby_sync_failed) {
           toast({
@@ -1199,10 +1193,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_060"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_060"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_060"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_060"), description: error.message, variant: "destructive" });
     } finally {
       setIsActionLoading(false);
     }
@@ -1223,16 +1217,16 @@ export default function AdminUsersPage() {
       const res = await api.batchToggleUsers(selectedBatchTarget(), enable);
       if (res.success && res.data) {
         toast({
-          title: enable ? translate("adminUsers.i18nText.source_061") : translate("adminUsers.i18nText.source_062"),
-          description: translate("adminUsers.i18nText.dynamic.batchSummary", { success: res.data.success, failed: res.data.failed }),
+          title: enable ? translate("adminUsers.copyText.source_061") : translate("adminUsers.copyText.source_062"),
+          description: translate("adminUsers.copyText.dynamic.batchSummary", { success: res.data.success, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1248,16 +1242,16 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         const skippedNoEmby = res.data.skipped_no_emby || 0;
         toast({
-          title: translate("adminUsers.i18nText.source_064"),
-          description: translate("adminUsers.i18nText.dynamic.batchSkipUnboundSummary", { success: res.data.success, skipped: skippedNoEmby, failed: res.data.failed }),
+          title: translate("adminUsers.copyText.source_064"),
+          description: translate("adminUsers.copyText.dynamic.batchSkipUnboundSummary", { success: res.data.success, skipped: skippedNoEmby, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1275,16 +1269,16 @@ export default function AdminUsersPage() {
         const skippedHasEmby = res.data.skipped_has_emby || 0;
         const skippedPending = res.data.skipped_pending || 0;
         toast({
-          title: translate("adminUsers.i18nText.source_065"),
-          description: translate("adminUsers.i18nText.dynamic.queueCleanupSummary", { cleared, linked: skippedHasEmby, pending: skippedPending, failed: res.data.failed }),
+          title: translate("adminUsers.copyText.source_065"),
+          description: translate("adminUsers.copyText.dynamic.queueCleanupSummary", { cleared, linked: skippedHasEmby, pending: skippedPending, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1294,10 +1288,10 @@ export default function AdminUsersPage() {
   const handleSelectedEmbyToggle = async (enable: boolean) => {
     if (selectedCount === 0) return;
     const confirmed = await confirmAction({
-      title: enable ? translate("adminUsers.i18nText.source_066") : translate("adminUsers.i18nText.source_067"),
-      description: translate("adminUsers.i18nText.dynamic.batchEmbyToggleConfirm", { count: selectedCount, action: enable ? translate("adminUsers.i18nText.source_053") : translate("adminUsers.i18nText.source_052") }),
+      title: enable ? translate("adminUsers.copyText.source_066") : translate("adminUsers.copyText.source_067"),
+      description: translate("adminUsers.copyText.dynamic.batchEmbyToggleConfirm", { count: selectedCount, action: enable ? translate("adminUsers.copyText.source_053") : translate("adminUsers.copyText.source_052") }),
       tone: "warning",
-      confirmLabel: enable ? translate("adminUsers.i18nText.source_068") : translate("adminUsers.i18nText.source_069"),
+      confirmLabel: enable ? translate("adminUsers.copyText.source_068") : translate("adminUsers.copyText.source_069"),
     });
     if (!confirmed) return;
     setBatchUserLoading(true);
@@ -1306,16 +1300,16 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         const skippedNoEmby = res.data.skipped_no_emby || 0;
         toast({
-          title: enable ? translate("adminUsers.i18nText.source_070") : translate("adminUsers.i18nText.source_071"),
-          description: translate("adminUsers.i18nText.dynamic.batchSkipUnboundSummary", { success: res.data.success, skipped: skippedNoEmby, failed: res.data.failed }),
+          title: enable ? translate("adminUsers.copyText.source_070") : translate("adminUsers.copyText.source_071"),
+          description: translate("adminUsers.copyText.dynamic.batchSkipUnboundSummary", { success: res.data.success, skipped: skippedNoEmby, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1361,33 +1355,33 @@ export default function AdminUsersPage() {
   // 不限制数量，对所选全部用户处理；顺序外发，目标较多时耗时较长。
   const handleSelectedRefreshStatus = async (scope: "telegram" | "emby") => {
     if (selectedCount === 0) return;
-    const label = scope === "telegram" ? translate("adminUsers.i18nText.source_072") : translate("adminUsers.i18nText.source_073");
+    const label = scope === "telegram" ? translate("adminUsers.copyText.source_072") : translate("adminUsers.copyText.source_073");
     const confirmed = await confirmAction({
-      title: scope === "telegram" ? translate("adminUsers.i18nText.source_074") : translate("adminUsers.i18nText.source_075"),
-      description: translate("adminUsers.i18nText.dynamic.batchRefreshConfirm", { count: selectedCount, label }),
+      title: scope === "telegram" ? translate("adminUsers.copyText.source_074") : translate("adminUsers.copyText.source_075"),
+      description: translate("adminUsers.copyText.dynamic.batchRefreshConfirm", { count: selectedCount, label }),
       tone: "warning",
-      confirmLabel: translate("adminUsers.i18nText.source_076"),
+      confirmLabel: translate("adminUsers.copyText.source_076"),
     });
     if (!confirmed) return;
     setBatchUserLoading(true);
     try {
       const res = await api.batchRefreshStatus(selectedBatchTarget(), scope);
       if (res.success && res.data) {
-        const parts = [translate("adminUsers.i18nText.dynamic.refreshProcessed", { count: res.data.success })];
-        if (scope !== "emby") parts.push(translate("adminUsers.i18nText.dynamic.refreshTelegram", { count: res.data.telegram_updated ?? 0 }));
-        if (scope !== "telegram") parts.push(translate("adminUsers.i18nText.dynamic.refreshEmby", { count: res.data.emby_disabled ?? 0 }));
-        parts.push(translate("adminUsers.i18nText.dynamic.refreshFailed", { count: res.data.failed }));
+        const parts = [translate("adminUsers.copyText.dynamic.refreshProcessed", { count: res.data.success })];
+        if (scope !== "emby") parts.push(translate("adminUsers.copyText.dynamic.refreshTelegram", { count: res.data.telegram_updated ?? 0 }));
+        if (scope !== "telegram") parts.push(translate("adminUsers.copyText.dynamic.refreshEmby", { count: res.data.emby_disabled ?? 0 }));
+        parts.push(translate("adminUsers.copyText.dynamic.refreshFailed", { count: res.data.failed }));
         toast({
-          title: translate("adminUsers.i18nText.source_077"),
+          title: translate("adminUsers.copyText.source_077"),
           description: parts.join("，"),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_078"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_078"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_078"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_078"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1407,24 +1401,24 @@ export default function AdminUsersPage() {
       const res = await api.batchDeleteUsers(selectedBatchTarget(), deleteEmby);
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.source_079"),
-          description: translate("adminUsers.i18nText.dynamic.batchSummary", { success: res.data.success, failed: res.data.failed }),
+          title: translate("adminUsers.copyText.source_079"),
+          description: translate("adminUsers.copyText.dynamic.batchSummary", { success: res.data.success, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_080"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_080"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_080"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_080"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
   };
 
   const handleBulkExpire = async () => {
-    if (bulkExpireConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
-      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
+    if (bulkExpireConfirmText.trim() !== translate("adminUsers.copyText.source_081")) {
+      toast({ title: translate("adminUsers.copyText.source_082"), variant: "destructive" });
       return;
     }
     let payload: Parameters<typeof api.adminBulkSetExpire>[0];
@@ -1433,7 +1427,7 @@ export default function AdminUsersPage() {
     } else {
       const days = parseInt(bulkExpireDays, 10);
       if (!Number.isFinite(days) || days <= 0) {
-        toast({ title: translate("adminUsers.i18nText.source_083"), variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_083"), variant: "destructive" });
         return;
       }
       payload = { days };
@@ -1457,12 +1451,12 @@ export default function AdminUsersPage() {
         const d = res.data;
         const targetText =
           bulkExpireMode === "permanent"
-            ? translate("adminUsers.i18nText.source_084")
-            : translate("adminUsers.i18nText.dynamic.daysAfter", { count: bulkExpireDays });
+            ? translate("adminUsers.copyText.source_084")
+            : translate("adminUsers.copyText.dynamic.daysAfter", { count: bulkExpireDays });
         toast({
-          title: translate("adminUsers.i18nText.dynamic.bulkExpiryTitle", { count: d.updated, target: targetText }),
+          title: translate("adminUsers.copyText.dynamic.bulkExpiryTitle", { count: d.updated, target: targetText }),
           description:
-            translate("adminUsers.i18nText.dynamic.bulkExpirySummary", { matched: d.matched, admins: d.skipped_admins, whitelist: d.skipped_whitelist, pending: d.skipped_pending_emby }),
+            translate("adminUsers.copyText.dynamic.bulkExpirySummary", { matched: d.matched, admins: d.skipped_admins, whitelist: d.skipped_whitelist, pending: d.skipped_pending_emby }),
           variant: "success",
         });
         invalidateUsersCache();
@@ -1470,10 +1464,10 @@ export default function AdminUsersPage() {
         setBulkExpireOpen(false);
         setBulkExpireConfirmText("");
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_085"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_085"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_085"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_085"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setBulkExpireLoading(false);
     }
@@ -1481,11 +1475,11 @@ export default function AdminUsersPage() {
 
   const handleBulkEnableDisabled = async () => {
     if (activeFilter === "true") {
-      toast({ title: translate("adminUsers.i18nText.source_086"), description: translate("adminUsers.i18nText.source_087"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_086"), description: translate("adminUsers.copyText.source_087"), variant: "destructive" });
       return;
     }
-    if (bulkEnableConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
-      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
+    if (bulkEnableConfirmText.trim() !== translate("adminUsers.copyText.source_081")) {
+      toast({ title: translate("adminUsers.copyText.source_082"), variant: "destructive" });
       return;
     }
     const filter: NonNullable<Parameters<typeof api.adminBulkEnableDisabledUsers>[0]["filter"]> = {};
@@ -1506,8 +1500,8 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         const d = res.data;
         toast({
-          title: translate("adminUsers.i18nText.dynamic.bulkEnableTitle", { count: d.enabled }),
-          description: translate("adminUsers.i18nText.dynamic.bulkEnableSummary", { matched: d.matched, admins: d.skipped_admins, whitelist: d.skipped_whitelist, unrecognized: d.skipped_unrecognized }),
+          title: translate("adminUsers.copyText.dynamic.bulkEnableTitle", { count: d.enabled }),
+          description: translate("adminUsers.copyText.dynamic.bulkEnableSummary", { matched: d.matched, admins: d.skipped_admins, whitelist: d.skipped_whitelist, unrecognized: d.skipped_unrecognized }),
           variant: d.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
@@ -1515,10 +1509,10 @@ export default function AdminUsersPage() {
         setBulkEnableOpen(false);
         setBulkEnableConfirmText("");
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_088"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_088"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_088"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_088"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setBulkEnableLoading(false);
     }
@@ -1540,18 +1534,18 @@ export default function AdminUsersPage() {
       if (statsRes.success && statsRes.data) setKickRoster(statsRes.data);
       if (dryRes.success && dryRes.data) setKickPreview(dryRes.data);
       else if (!dryRes.success) {
-        toast({ title: translate("adminUsers.i18nText.source_089"), description: dryRes.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_089"), description: dryRes.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_090"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_090"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setKickLoading(false);
     }
   };
 
   const handleKickConfirm = async () => {
-    if (kickConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
-      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
+    if (kickConfirmText.trim() !== translate("adminUsers.copyText.source_081")) {
+      toast({ title: translate("adminUsers.copyText.source_082"), variant: "destructive" });
       return;
     }
     setKickLoading(true);
@@ -1560,15 +1554,15 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         setKickResult(res.data);
         toast({
-          title: translate("adminUsers.i18nText.dynamic.kickedTitle", { count: res.data.kicked }),
-          description: translate("adminUsers.i18nText.dynamic.kickedSummary", { failed: res.data.failed, absent: res.data.not_in_group }),
+          title: translate("adminUsers.copyText.dynamic.kickedTitle", { count: res.data.kicked }),
+          description: translate("adminUsers.copyText.dynamic.kickedSummary", { failed: res.data.failed, absent: res.data.not_in_group }),
           variant: "success",
         });
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_091"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_091"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_091"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_091"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setKickLoading(false);
     }
@@ -1583,18 +1577,18 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         setCleanupPreview(res.data.users || []);
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_090"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_090"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_090"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_090"), description: error.message, variant: "destructive" });
     } finally {
       setCleanupLoading(false);
     }
   };
 
   const handleCleanupConfirm = async () => {
-    if (cleanupConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
-      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
+    if (cleanupConfirmText.trim() !== translate("adminUsers.copyText.source_081")) {
+      toast({ title: translate("adminUsers.copyText.source_082"), variant: "destructive" });
       return;
     }
     setCleanupLoading(true);
@@ -1602,8 +1596,8 @@ export default function AdminUsersPage() {
       const res = await api.cleanupInvalidUsers(parseInt(cleanupMinDays) || 7, false);
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.source_038"),
-          description: translate("adminUsers.i18nText.dynamic.invalidUsersDeleted", { count: res.data.count }),
+          title: translate("adminUsers.copyText.source_038"),
+          description: translate("adminUsers.copyText.dynamic.invalidUsersDeleted", { count: res.data.count }),
           variant: "success",
         });
         setCleanupOpen(false);
@@ -1612,10 +1606,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_039"), description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_039"), description: error.message, variant: "destructive" });
     } finally {
       setCleanupLoading(false);
     }
@@ -1626,36 +1620,36 @@ export default function AdminUsersPage() {
     try {
       const preview = await api.clearStalePendingEmbyUsers({ dryRun: true });
       if (!preview.success || !preview.data) {
-        toast({ title: translate("adminUsers.i18nText.source_090"), description: preview.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_090"), description: preview.message, variant: "destructive" });
         return;
       }
       if (preview.data.count === 0) {
-        toast({ title: translate("adminUsers.i18nText.source_092"), description: translate("adminUsers.i18nText.source_093"), variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_092"), description: translate("adminUsers.copyText.source_093"), variant: "success" });
         return;
       }
 
       const ok = await confirmAction({
-        title: translate("adminUsers.i18nText.source_094"),
-        description: translate("adminUsers.i18nText.dynamic.staleEntitlementConfirm", { count: preview.data.count }),
+        title: translate("adminUsers.copyText.source_094"),
+        description: translate("adminUsers.copyText.dynamic.staleEntitlementConfirm", { count: preview.data.count }),
         tone: "warning",
-        confirmLabel: translate("adminUsers.i18nText.source_095"),
+        confirmLabel: translate("adminUsers.copyText.source_095"),
       });
       if (!ok) return;
 
       const res = await api.clearStalePendingEmbyUsers({ dryRun: false });
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.dynamic.staleEntitlementsCleared", { count: res.data.cleared }),
-          description: res.data.failed.length ? translate("adminUsers.i18nText.dynamic.failedCount", { count: res.data.failed.length }) : translate("adminUsers.i18nText.source_096"),
+          title: translate("adminUsers.copyText.dynamic.staleEntitlementsCleared", { count: res.data.cleared }),
+          description: res.data.failed.length ? translate("adminUsers.copyText.dynamic.failedCount", { count: res.data.failed.length }) : translate("adminUsers.copyText.source_096"),
           variant: res.data.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_039"), description: error.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_039"), description: error.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setStalePendingLoading(false);
     }
@@ -1704,34 +1698,34 @@ export default function AdminUsersPage() {
     try {
       const preview = await api.previewRegistrationQueueUsers();
       if (!preview.success || !preview.data) {
-        toast({ title: translate("adminUsers.i18nText.source_090"), description: preview.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_090"), description: preview.message, variant: "destructive" });
         return;
       }
       if (preview.data.count === 0) {
-        toast({ title: translate("adminUsers.i18nText.source_092"), description: translate("adminUsers.i18nText.source_097"), variant: "success" });
+        toast({ title: translate("adminUsers.copyText.source_092"), description: translate("adminUsers.copyText.source_097"), variant: "success" });
         return;
       }
       const ok = await confirmAction({
-        title: translate("adminUsers.i18nText.source_098"),
-        description: translate("adminUsers.i18nText.dynamic.registrationQueueConfirm", { count: preview.data.count }),
+        title: translate("adminUsers.copyText.source_098"),
+        description: translate("adminUsers.copyText.dynamic.registrationQueueConfirm", { count: preview.data.count }),
         tone: "warning",
-        confirmLabel: translate("adminUsers.i18nText.source_095"),
+        confirmLabel: translate("adminUsers.copyText.source_095"),
       });
       if (!ok) return;
       const res = await api.clearRegistrationQueueUsers();
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.dynamic.queueItemsCleared", { count: res.data.cleared }),
-          description: res.data.blocked ? translate("adminUsers.i18nText.dynamic.queueItemsBlocked", { count: res.data.blocked }) : undefined,
+          title: translate("adminUsers.copyText.dynamic.queueItemsCleared", { count: res.data.cleared }),
+          description: res.data.blocked ? translate("adminUsers.copyText.dynamic.queueItemsBlocked", { count: res.data.blocked }) : undefined,
           variant: res.data.blocked ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_039"), description: error.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_039"), description: error.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setRegistrationQueueLoading(false);
     }
@@ -1739,12 +1733,12 @@ export default function AdminUsersPage() {
 
   const handleGrantRegistrationQueueUsersEntitlementAndClear = async () => {
     const action = await confirmAction({
-      title: translate("adminUsers.i18nText.source_099"),
-      description: translate("adminUsers.i18nText.source_100"),
+      title: translate("adminUsers.copyText.source_099"),
+      description: translate("adminUsers.copyText.source_100"),
       tone: "warning",
       actions: [
-        { label: translate("adminUsers.i18nText.source_101"), value: "default", variant: "default" },
-        { label: translate("adminUsers.i18nText.source_084"), value: "permanent", variant: "outline" },
+        { label: translate("adminUsers.copyText.source_101"), value: "default", variant: "default" },
+        { label: translate("adminUsers.copyText.source_084"), value: "permanent", variant: "outline" },
       ],
     });
     if (!action) return;
@@ -1753,34 +1747,34 @@ export default function AdminUsersPage() {
     try {
       const preview = await api.previewGrantRegistrationQueueUsersEntitlement(days);
       if (!preview.success || !preview.data) {
-        toast({ title: translate("adminUsers.i18nText.source_090"), description: preview.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_090"), description: preview.message, variant: "destructive" });
         return;
       }
       if (preview.data.eligible === 0) {
-        toast({ title: translate("adminUsers.i18nText.source_102"), description: translate("adminUsers.i18nText.dynamic.queueEntitlementPreview", { matched: preview.data.matched, eligible: 0 }), variant: "default" });
+        toast({ title: translate("adminUsers.copyText.source_102"), description: translate("adminUsers.copyText.dynamic.queueEntitlementPreview", { matched: preview.data.matched, eligible: 0 }), variant: "default" });
         return;
       }
       const ok = await confirmAction({
-        title: translate("adminUsers.i18nText.dynamic.queueEntitlementTitle", { count: preview.data.eligible }),
-        description: translate("adminUsers.i18nText.dynamic.queueEntitlementConfirm", { matched: preview.data.matched, days: preview.data.days === -1 ? translate("adminUsers.i18nText.source_084") : translate("adminUsers.i18nText.dynamic.days", { count: preview.data.days }) }),
+        title: translate("adminUsers.copyText.dynamic.queueEntitlementTitle", { count: preview.data.eligible }),
+        description: translate("adminUsers.copyText.dynamic.queueEntitlementConfirm", { matched: preview.data.matched, days: preview.data.days === -1 ? translate("adminUsers.copyText.source_084") : translate("adminUsers.copyText.dynamic.days", { count: preview.data.days }) }),
         tone: "warning",
-        confirmLabel: translate("adminUsers.i18nText.source_103"),
+        confirmLabel: translate("adminUsers.copyText.source_103"),
       });
       if (!ok) return;
       const res = await api.grantRegistrationQueueUsersEntitlementAndClear(days);
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.dynamic.entitlementsGranted", { count: res.data.granted }),
-          description: translate("adminUsers.i18nText.dynamic.entitlementGrantSummary", { dequeued: res.data.dequeued, blocked: res.data.blocked, failed: res.data.failed.length }),
+          title: translate("adminUsers.copyText.dynamic.entitlementsGranted", { count: res.data.granted }),
+          description: translate("adminUsers.copyText.dynamic.entitlementGrantSummary", { dequeued: res.data.dequeued, blocked: res.data.blocked, failed: res.data.failed.length }),
           variant: res.data.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_055"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_055"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: translate("adminUsers.i18nText.source_055"), description: error.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_055"), description: error.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setRegistrationQueueLoading(false);
     }
@@ -1803,18 +1797,18 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         setNoEmbyPreview(res.data);
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_090"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_090"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_090"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_090"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setNoEmbyLoading(false);
     }
   };
 
   const handleNoEmbyConfirm = async () => {
-    if (noEmbyConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
-      toast({ title: translate("adminUsers.i18nText.source_104"), variant: "destructive" });
+    if (noEmbyConfirmText.trim() !== translate("adminUsers.copyText.source_081")) {
+      toast({ title: translate("adminUsers.copyText.source_104"), variant: "destructive" });
       return;
     }
     setNoEmbyLoading(true);
@@ -1826,8 +1820,8 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: translate("adminUsers.i18nText.source_038"),
-          description: translate("adminUsers.i18nText.dynamic.unboundEmbyDeleted", { deleted: res.data.deleted_count, failed: res.data.failed.length }),
+          title: translate("adminUsers.copyText.source_038"),
+          description: translate("adminUsers.copyText.dynamic.unboundEmbyDeleted", { deleted: res.data.deleted_count, failed: res.data.failed.length }),
           variant: "success",
         });
         setNoEmbyOpen(false);
@@ -1836,10 +1830,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.copyText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: translate("adminUsers.i18nText.source_039"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
+      toast({ title: translate("adminUsers.copyText.source_039"), description: err.message || translate("adminUsers.copyText.source_025"), variant: "destructive" });
     } finally {
       setNoEmbyLoading(false);
     }
@@ -1908,27 +1902,27 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">{translate("adminUsers.i18nText.source_105")}</h1>
-          <p className="text-sm text-muted-foreground">{translate("adminUsers.i18nText.source_106")}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">{translate("adminUsers.copyText.source_105")}</h1>
+          <p className="text-sm text-muted-foreground">{translate("adminUsers.copyText.source_106")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline" size="sm"
             onClick={() => { setWebUserName(""); setWebUserPwd(""); setWebUserEmail(""); setWebUserRole(1); setWebUserOpen(true); }}
-            title={translate("adminUsers.i18nText.source_107")}
+            title={translate("adminUsers.copyText.source_107")}
           >
-            <UserPlus className="mr-1.5 h-4 w-4" />{translate("adminUsers.i18nText.source_108")}</Button>
+            <UserPlus className="mr-1.5 h-4 w-4" />{translate("adminUsers.copyText.source_108")}</Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" title={translate("adminUsers.i18nText.source_109")}>
-                <MoreHorizontal className="mr-1.5 h-4 w-4" />{translate("adminUsers.i18nText.source_110")}</Button>
+              <Button variant="outline" size="sm" title={translate("adminUsers.copyText.source_109")}>
+                <MoreHorizontal className="mr-1.5 h-4 w-4" />{translate("adminUsers.copyText.source_110")}</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <Key className="mr-2 h-4 w-4" />
-                  {translate("adminUsers.i18nText.source_111")}</DropdownMenuSubTrigger>
+                  {translate("adminUsers.copyText.source_111")}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56">
                   <DropdownMenuItem
                     onClick={() => {
@@ -1940,7 +1934,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <Key className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_112")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_112")}</DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
                       setStandaloneName("");
@@ -1950,19 +1944,19 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserPlus className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_113")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_113")}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => void handleSyncBindings({ currentFilter: true })}>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_114")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_114")}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => void handleSyncBindings()}>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_115")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_115")}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <CalendarClock className="mr-2 h-4 w-4" />
-                  {translate("adminUsers.i18nText.source_116")}</DropdownMenuSubTrigger>
+                  {translate("adminUsers.copyText.source_116")}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56">
                   <DropdownMenuItem
                     onClick={() => {
@@ -1975,7 +1969,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <CalendarClock className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_117")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_117")}</DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={bulkEnableBlocked}
                     onClick={() => {
@@ -1986,7 +1980,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserCheck className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_118")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_118")}</DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={clearEmailLoading}
                     onClick={() => void handleClearAllEmails()}
@@ -2008,7 +2002,7 @@ export default function AdminUsersPage() {
                     ) : (
                       <CalendarClock className="mr-2 h-4 w-4" />
                     )}
-                    {translate("adminUsers.i18nText.source_119")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_119")}</DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={registrationQueueLoading}
                     onClick={() => void handleGrantRegistrationQueueUsersEntitlementAndClear()}
@@ -2018,14 +2012,14 @@ export default function AdminUsersPage() {
                     ) : (
                       <UserCheck className="mr-2 h-4 w-4" />
                     )}
-                    {translate("adminUsers.i18nText.source_120")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_120")}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSeparator />
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="text-destructive focus:text-destructive">
                   <UserX className="mr-2 h-4 w-4" />
-                  {translate("adminUsers.i18nText.source_121")}</DropdownMenuSubTrigger>
+                  {translate("adminUsers.copyText.source_121")}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-60">
                   <DropdownMenuItem
                     disabled={stalePendingLoading}
@@ -2036,7 +2030,7 @@ export default function AdminUsersPage() {
                     ) : (
                       <UserX className="mr-2 h-4 w-4" />
                     )}
-                    {translate("adminUsers.i18nText.source_094")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_094")}</DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
                     onClick={() => {
@@ -2046,7 +2040,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserX className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_122")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_122")}</DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
                     onClick={() => {
@@ -2056,16 +2050,16 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserX className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_123")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_123")}</DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={openKickDialog}>
                     <Send className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_124")}</DropdownMenuItem>
+                    {translate("adminUsers.copyText.source_124")}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             </DropdownMenuContent>
           </DropdownMenu>
           <Badge variant="outline" className="px-3 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-lg">
-            {translate("adminUsers.i18nText.source_125")}{total} {translate("adminUsers.i18nText.source_126")}</Badge>
+            {translate("adminUsers.copyText.source_125")}{total} {translate("adminUsers.copyText.source_126")}</Badge>
         </div>
       </div>
 
@@ -2076,7 +2070,7 @@ export default function AdminUsersPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder={translate("adminUsers.i18nText.source_127")}
+                placeholder={translate("adminUsers.copyText.source_127")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -2092,9 +2086,9 @@ export default function AdminUsersPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="20">{translate("adminUsers.i18nText.source_128")}</SelectItem>
-                  <SelectItem value="50">{translate("adminUsers.i18nText.source_129")}</SelectItem>
-                  <SelectItem value="100">{translate("adminUsers.i18nText.source_130")}</SelectItem>
+                  <SelectItem value="20">{translate("adminUsers.copyText.source_128")}</SelectItem>
+                  <SelectItem value="50">{translate("adminUsers.copyText.source_129")}</SelectItem>
+                  <SelectItem value="100">{translate("adminUsers.copyText.source_130")}</SelectItem>
                 </SelectContent>
               </Select>
               <Button onClick={handleSearch} disabled={isLoading} className="flex-1 md:flex-none">
@@ -2103,7 +2097,7 @@ export default function AdminUsersPage() {
                 ) : (
                   <Search className="mr-2 h-4 w-4" />
                 )}
-                {isLoading ? translate("adminUsers.i18nText.source_131") : translate("adminUsers.i18nText.source_132")}
+                {isLoading ? translate("adminUsers.copyText.source_131") : translate("adminUsers.copyText.source_132")}
               </Button>
             </div>
           </div>
@@ -2111,55 +2105,55 @@ export default function AdminUsersPage() {
           {/* 筛选 / 排序 */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_133")}</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_133")}</p>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder={translate("adminUsers.i18nText.source_134")} />
+                  <SelectValue placeholder={translate("adminUsers.copyText.source_134")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{translate("adminUsers.i18nText.source_134")}</SelectItem>
-                  <SelectItem value="0">{translate("adminUsers.i18nText.source_135")}</SelectItem>
-                  <SelectItem value="2">{translate("adminUsers.i18nText.source_136")}</SelectItem>
-                  <SelectItem value="1">{translate("adminUsers.i18nText.source_137")}</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.copyText.source_134")}</SelectItem>
+                  <SelectItem value="0">{translate("adminUsers.copyText.source_135")}</SelectItem>
+                  <SelectItem value="2">{translate("adminUsers.copyText.source_136")}</SelectItem>
+                  <SelectItem value="1">{translate("adminUsers.copyText.source_137")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_138")}</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_138")}</p>
               <Select value={activeFilter} onValueChange={setActiveFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder={translate("adminUsers.i18nText.source_139")} />
+                  <SelectValue placeholder={translate("adminUsers.copyText.source_139")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{translate("adminUsers.i18nText.source_139")}</SelectItem>
-                  <SelectItem value="true">{translate("adminUsers.i18nText.source_140")}</SelectItem>
-                  <SelectItem value="false">{translate("adminUsers.i18nText.source_141")}</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.copyText.source_139")}</SelectItem>
+                  <SelectItem value="true">{translate("adminUsers.copyText.source_140")}</SelectItem>
+                  <SelectItem value="false">{translate("adminUsers.copyText.source_141")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_142")}</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_142")}</p>
               <Select value={embyFilter} onValueChange={setEmbyFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder={translate("adminUsers.i18nText.source_143")} />
+                  <SelectValue placeholder={translate("adminUsers.copyText.source_143")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{translate("adminUsers.i18nText.source_143")}</SelectItem>
-                  <SelectItem value="bound">{translate("adminUsers.i18nText.source_144")}</SelectItem>
-                  <SelectItem value="unbound">{translate("adminUsers.i18nText.source_145")}</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.copyText.source_143")}</SelectItem>
+                  <SelectItem value="bound">{translate("adminUsers.copyText.source_144")}</SelectItem>
+                  <SelectItem value="unbound">{translate("adminUsers.copyText.source_145")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_146")}</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_146")}</p>
               <Select value={embyStatusFilter} onValueChange={setEmbyStatusFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder={translate("adminUsers.i18nText.source_143")} />
+                  <SelectValue placeholder={translate("adminUsers.copyText.source_143")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{translate("adminUsers.i18nText.source_143")}</SelectItem>
-                  <SelectItem value="active">{translate("adminUsers.i18nText.source_147")}</SelectItem>
-                  <SelectItem value="disabled">{translate("adminUsers.i18nText.source_148")}</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.copyText.source_143")}</SelectItem>
+                  <SelectItem value="active">{translate("adminUsers.copyText.source_147")}</SelectItem>
+                  <SelectItem value="disabled">{translate("adminUsers.copyText.source_148")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -2181,23 +2175,23 @@ export default function AdminUsersPage() {
               </div>
             )}
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_149")}</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_149")}</p>
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger>
-                  <SelectValue placeholder={translate("adminUsers.i18nText.source_149")} />
+                  <SelectValue placeholder={translate("adminUsers.copyText.source_149")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="uid_asc">{translate("adminUsers.i18nText.source_150")}</SelectItem>
-                  <SelectItem value="uid_desc">{translate("adminUsers.i18nText.source_151")}</SelectItem>
-                  <SelectItem value="username_asc">{translate("adminUsers.i18nText.source_152")}</SelectItem>
-                  <SelectItem value="username_desc">{translate("adminUsers.i18nText.source_153")}</SelectItem>
-                  <SelectItem value="register_time_desc">{translate("adminUsers.i18nText.source_154")}</SelectItem>
-                  <SelectItem value="register_time_asc">{translate("adminUsers.i18nText.source_155")}</SelectItem>
-                  <SelectItem value="expired_at_asc">{translate("adminUsers.i18nText.source_156")}</SelectItem>
-                  <SelectItem value="expired_at_desc">{translate("adminUsers.i18nText.source_157")}</SelectItem>
-                  <SelectItem value="role_asc">{translate("adminUsers.i18nText.source_158")}</SelectItem>
-                  <SelectItem value="active_desc">{translate("adminUsers.i18nText.source_159")}</SelectItem>
-                  <SelectItem value="active_asc">{translate("adminUsers.i18nText.source_160")}</SelectItem>
+                  <SelectItem value="uid_asc">{translate("adminUsers.copyText.source_150")}</SelectItem>
+                  <SelectItem value="uid_desc">{translate("adminUsers.copyText.source_151")}</SelectItem>
+                  <SelectItem value="username_asc">{translate("adminUsers.copyText.source_152")}</SelectItem>
+                  <SelectItem value="username_desc">{translate("adminUsers.copyText.source_153")}</SelectItem>
+                  <SelectItem value="register_time_desc">{translate("adminUsers.copyText.source_154")}</SelectItem>
+                  <SelectItem value="register_time_asc">{translate("adminUsers.copyText.source_155")}</SelectItem>
+                  <SelectItem value="expired_at_asc">{translate("adminUsers.copyText.source_156")}</SelectItem>
+                  <SelectItem value="expired_at_desc">{translate("adminUsers.copyText.source_157")}</SelectItem>
+                  <SelectItem value="role_asc">{translate("adminUsers.copyText.source_158")}</SelectItem>
+                  <SelectItem value="active_desc">{translate("adminUsers.copyText.source_159")}</SelectItem>
+                  <SelectItem value="active_asc">{translate("adminUsers.copyText.source_160")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -2205,7 +2199,7 @@ export default function AdminUsersPage() {
 
           {(roleFilter !== "all" || activeFilter !== "all" || embyFilter !== "all" || embyStatusFilter !== "all" || emailStatusFilter !== "all" || sortBy !== "uid_asc") && (
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{translate("adminUsers.i18nText.source_161")}</span>
+              <span>{translate("adminUsers.copyText.source_161")}</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -2218,7 +2212,7 @@ export default function AdminUsersPage() {
                   setSortBy("uid_asc");
                 }}
               >
-                {translate("adminUsers.i18nText.source_162")}</Button>
+                {translate("adminUsers.copyText.source_162")}</Button>
             </div>
           )}
         </CardContent>
@@ -2229,20 +2223,20 @@ export default function AdminUsersPage() {
         <Card>
           <CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
-              <p className="text-sm font-medium whitespace-nowrap">{translate("adminUsers.i18nText.source_163")}</p>
+              <p className="text-sm font-medium whitespace-nowrap">{translate("adminUsers.copyText.source_163")}</p>
               {selectedCount > 0 && (
-                <Badge variant="outline" className="text-[10px]">{translate("adminUsers.i18nText.source_164")}{selectedCount} {translate("adminUsers.i18nText.source_165")}{selectionScope !== "manual" ? ` · ${selectionScope === "all" ? translate("adminUsers.i18nText.source_166") : "Emby"}` : ""}</Badge>
+                <Badge variant="outline" className="text-[10px]">{translate("adminUsers.copyText.source_164")}{selectedCount} {translate("adminUsers.copyText.source_165")}{selectionScope !== "manual" ? ` · ${selectionScope === "all" ? translate("adminUsers.copyText.source_166") : "Emby"}` : ""}</Badge>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Button variant="ghost" size="sm" onClick={selectCurrentPageUsers} disabled={users.length === 0}>{translate("adminUsers.i18nText.source_167")}</Button>
+              <Button variant="ghost" size="sm" onClick={selectCurrentPageUsers} disabled={users.length === 0}>{translate("adminUsers.copyText.source_167")}</Button>
               <Button variant="ghost" size="sm" onClick={() => void selectEmbyMatchingUsers()} disabled={selectEmbyLoading || total === 0}>
-                {selectEmbyLoading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}{translate("adminUsers.i18nText.source_168")}</Button>
-              <Button variant="ghost" size="sm" onClick={selectAllMatchingUsers} disabled={total === 0}>{translate("adminUsers.i18nText.source_169")}{total})</Button>
+                {selectEmbyLoading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}{translate("adminUsers.copyText.source_168")}</Button>
+              <Button variant="ghost" size="sm" onClick={selectAllMatchingUsers} disabled={total === 0}>{translate("adminUsers.copyText.source_169")}{total})</Button>
               <Button variant="ghost" size="sm" onClick={invertPageSelection} disabled={users.length === 0}>
-                <FlipHorizontal2 className="mr-1 h-3.5 w-3.5" />{translate("adminUsers.i18nText.source_170")}</Button>
-              <Button variant="ghost" size="sm" onClick={invertAllSelection} disabled={total === 0 || selectionScope === "emby"}>{translate("adminUsers.i18nText.source_171")}</Button>
-              <Button variant="ghost" size="sm" onClick={clearUserSelection} disabled={selectedCount === 0} className="text-muted-foreground">{translate("adminUsers.i18nText.source_172")}</Button>
+                <FlipHorizontal2 className="mr-1 h-3.5 w-3.5" />{translate("adminUsers.copyText.source_170")}</Button>
+              <Button variant="ghost" size="sm" onClick={invertAllSelection} disabled={total === 0 || selectionScope === "emby"}>{translate("adminUsers.copyText.source_171")}</Button>
+              <Button variant="ghost" size="sm" onClick={clearUserSelection} disabled={selectedCount === 0} className="text-muted-foreground">{translate("adminUsers.copyText.source_172")}</Button>
             </div>
 
             <div className="flex-1 hidden sm:block" />
@@ -2250,65 +2244,65 @@ export default function AdminUsersPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={selectedCount === 0} title={translate("adminUsers.i18nText.source_173")}>
+                  <Button variant="outline" size="sm" disabled={selectedCount === 0} title={translate("adminUsers.copyText.source_173")}>
                     <MoreHorizontal className="mr-1.5 h-3.5 w-3.5" />
-                    {translate("adminUsers.i18nText.source_174")}<ChevronDown className="ml-1 h-3.5 w-3.5" />
+                    {translate("adminUsers.copyText.source_174")}<ChevronDown className="ml-1 h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <UserCheck className="mr-2 h-4 w-4" />
-                      {translate("adminUsers.i18nText.source_175")}</DropdownMenuSubTrigger>
+                      {translate("adminUsers.copyText.source_175")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-56">
                       <DropdownMenuItem onClick={() => void handleSelectedToggleActive(true)}>
                         <UserCheck className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_176")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_176")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedToggleActive(false)}>
                         <Ban className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_177")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_177")}</DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <MonitorCheck className="mr-2 h-4 w-4" />
-                      {translate("adminUsers.i18nText.source_178")}</DropdownMenuSubTrigger>
+                      {translate("adminUsers.copyText.source_178")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-60">
                       <DropdownMenuItem onClick={() => void handleSelectedEmbyToggle(true)}>
                         <MonitorCheck className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_068")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_068")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedEmbyToggle(false)}>
                         <MonitorX className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_069")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_069")}</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => void handleSelectedGrantAllLibraries()}>
                         <BookOpen className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_179")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_179")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedLockEmbyUnbind()}>
                         <LockKeyhole className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_180")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_180")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedClearEmbyGrant()}>
                         <Eraser className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_181")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_181")}</DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <RefreshCcw className="mr-2 h-4 w-4" />
-                      {translate("adminUsers.i18nText.source_182")}</DropdownMenuSubTrigger>
+                      {translate("adminUsers.copyText.source_182")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-56">
                       <DropdownMenuItem onClick={() => void handleSelectedRefreshStatus("telegram")}>
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_183")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_183")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedRefreshStatus("emby")}>
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        {translate("adminUsers.i18nText.source_184")}</DropdownMenuItem>
+                        {translate("adminUsers.copyText.source_184")}</DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void handleSelectedDelete()}>
                     <Trash2 className="mr-2 h-4 w-4" />
-                    {translate("adminUsers.i18nText.source_185")}{selectedCount})
+                    {translate("adminUsers.copyText.source_185")}{selectedCount})
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -2335,7 +2329,7 @@ export default function AdminUsersPage() {
                         checked={isUserSelected(user)}
                         onChange={() => toggleSelectedUser(user.uid)}
                         className="mt-1 h-4 w-4"
-                        aria-label={translate("adminUsers.i18nText.dynamic.selectUser", { username: user.username })}
+                        aria-label={translate("adminUsers.copyText.dynamic.selectUser", { username: user.username })}
                       />
                       <Avatar className="h-10 w-10 shrink-0 ring-1 ring-border/50">
                               <AvatarImage src={normalizeAssetUrl(user.avatar)} />
@@ -2347,8 +2341,8 @@ export default function AdminUsersPage() {
                         <p className="truncate text-base font-medium">{user.username}</p>
                         <p className="mt-1 text-xs text-muted-foreground">UID: {user.uid}</p>
                         <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className="truncate text-xs text-muted-foreground" title={user.email || translate("adminUsers.i18nText.source_186")}>
-                            {translate("adminUsers.i18nText.source_187")}{user.email || translate("adminUsers.i18nText.source_186")}
+                          <span className="truncate text-xs text-muted-foreground" title={user.email || translate("adminUsers.copyText.source_186")}>
+                            {translate("adminUsers.copyText.source_187")}{user.email || translate("adminUsers.copyText.source_186")}
                           </span>
                           {emailEnabled && user.email && (
                             <Badge variant="outline" className={`shrink-0 px-1.5 py-0 text-[10px] ${user.email_verified ? "border-emerald-500/40 text-emerald-600" : "border-amber-500/40 text-amber-600"}`}>
@@ -2363,19 +2357,19 @@ export default function AdminUsersPage() {
 
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_133")}</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_133")}</p>
                       <div className="mt-1">{getRoleBadge(user.role)}</div>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_188")}</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_188")}</p>
                       <div className="mt-1">{renderWebStatusBadge(user)}</div>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_189")}</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_189")}</p>
                       <div className="mt-1 flex min-w-0 flex-col gap-0.5">{renderEmbyStatusCell(user)}</div>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_190")}</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_190")}</p>
                       <p className="mt-1">{renderExpireCell(user, t)}</p>
                     </div>
                   </div>
@@ -2404,15 +2398,15 @@ export default function AdminUsersPage() {
                         checked={allPageSelected}
                         onChange={toggleSelectCurrentPage}
                         className="h-4 w-4"
-                        aria-label={translate("adminUsers.i18nText.source_191")}
+                        aria-label={translate("adminUsers.copyText.source_191")}
                       />
                     </th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_126")}</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_133")}</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_188")}</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_189")}</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_190")}</th>
-                    <th className="px-4 py-3 text-right text-sm font-medium">{translate("adminUsers.i18nText.source_192")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.copyText.source_126")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.copyText.source_133")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.copyText.source_188")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.copyText.source_189")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.copyText.source_190")}</th>
+                    <th className="px-4 py-3 text-right text-sm font-medium">{translate("adminUsers.copyText.source_192")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2425,7 +2419,7 @@ export default function AdminUsersPage() {
                           checked={isUserSelected(user)}
                           onChange={() => toggleSelectedUser(user.uid)}
                           className="h-4 w-4"
-                          aria-label={translate("adminUsers.i18nText.dynamic.selectUser", { username: user.username })}
+                          aria-label={translate("adminUsers.copyText.dynamic.selectUser", { username: user.username })}
                         />
                       </td>
                       <td className="px-4 py-3">
@@ -2455,8 +2449,8 @@ export default function AdminUsersPage() {
                               )}
                             </p>
                             <div className="flex items-center gap-1.5">
-                              <span className="max-w-[260px] truncate text-xs text-muted-foreground" title={user.email || translate("adminUsers.i18nText.source_186")}>
-                                {translate("adminUsers.i18nText.source_187")}{user.email || translate("adminUsers.i18nText.source_186")}
+                              <span className="max-w-[260px] truncate text-xs text-muted-foreground" title={user.email || translate("adminUsers.copyText.source_186")}>
+                                {translate("adminUsers.copyText.source_187")}{user.email || translate("adminUsers.copyText.source_186")}
                               </span>
                               {emailEnabled && user.email && (
                                 <Badge variant="outline" className={`shrink-0 px-1.5 py-0 text-[10px] ${user.email_verified ? "border-emerald-500/40 text-emerald-600" : "border-amber-500/40 text-amber-600"}`}>
@@ -2489,14 +2483,14 @@ export default function AdminUsersPage() {
                         <td colSpan={7} className="px-4 py-3 text-sm text-muted-foreground">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <div>
-                              <p className="font-medium">{translate("adminUsers.i18nText.source_193")}</p>
-                              <p>{translate("adminUsers.i18nText.source_187")}{user.email || translate("adminUsers.i18nText.source_186")}</p>
-                              <p>{translate("adminUsers.i18nText.source_194")}{user.register_time ? formatDate(user.register_time) : translate("adminUsers.i18nText.source_195")}</p>
-                              <p>{translate("adminUsers.i18nText.source_196")}{user.created_at ? formatDate(user.created_at) : translate("adminUsers.i18nText.source_197")}</p>
+                              <p className="font-medium">{translate("adminUsers.copyText.source_193")}</p>
+                              <p>{translate("adminUsers.copyText.source_187")}{user.email || translate("adminUsers.copyText.source_186")}</p>
+                              <p>{translate("adminUsers.copyText.source_194")}{user.register_time ? formatDate(user.register_time) : translate("adminUsers.copyText.source_195")}</p>
+                              <p>{translate("adminUsers.copyText.source_196")}{user.created_at ? formatDate(user.created_at) : translate("adminUsers.copyText.source_197")}</p>
                             </div>
                             <div>
-                              <p className="font-medium">{translate("adminUsers.i18nText.source_198")}</p>
-                              <p>Emby ID: {user.emby_id || translate("adminUsers.i18nText.source_199")}</p>
+                              <p className="font-medium">{translate("adminUsers.copyText.source_198")}</p>
+                              <p>Emby ID: {user.emby_id || translate("adminUsers.copyText.source_199")}</p>
                             </div>
                           </div>
                         </td>
@@ -2534,12 +2528,12 @@ export default function AdminUsersPage() {
             <Button variant="outline" size="icon" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="text-sm">{translate("adminUsers.i18nText.source_200")}{page} {translate("adminUsers.i18nText.source_201")}{pages} {translate("adminUsers.i18nText.source_202")}</span>
+            <span className="text-sm">{translate("adminUsers.copyText.source_200")}{page} {translate("adminUsers.copyText.source_201")}{pages} {translate("adminUsers.copyText.source_202")}</span>
             <Button variant="outline" size="icon" onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page === pages}>
               <ChevronRight className="h-4 w-4" />
             </Button>
             <div className="flex items-center gap-1 ml-2">
-              <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_203")}</span>
+              <span className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_203")}</span>
               <Input type="number" min={1} max={pages} className="h-8 w-16 text-xs"
                 onKeyDown={(e) => { if (e.key === "Enter") { const v = parseInt((e.target as HTMLInputElement).value, 10); if (v >= 1 && v <= pages) setPage(v); }}} />
             </div>
@@ -2633,7 +2627,7 @@ export default function AdminUsersPage() {
         onSubmit={handleResetPasswordSubmit}
         onCopyPassword={(pwd) => {
           void navigator.clipboard.writeText(pwd);
-          toast({ title: translate("adminUsers.i18nText.source_204"), variant: "success" });
+          toast({ title: translate("adminUsers.copyText.source_204"), variant: "success" });
         }}
         isLoading={resetPwdLoading}
       />
@@ -2660,7 +2654,7 @@ export default function AdminUsersPage() {
         onSubmit={handleForceSetEmbyPassword}
         onCopyPassword={(pwd) => {
           void navigator.clipboard.writeText(pwd);
-          toast({ title: translate("adminUsers.i18nText.source_204"), variant: "success" });
+          toast({ title: translate("adminUsers.copyText.source_204"), variant: "success" });
         }}
         isLoading={forcePwdLoading}
       />
@@ -2679,28 +2673,24 @@ export default function AdminUsersPage() {
         isLoading={isActionLoading}
       />
 
-      {/* 删除（含邀请树级联）对话框 */}
+      {/* 删除用户对话框 */}
       <DeleteUserDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         target={deleteTarget}
         scope={deleteScope}
         onScopeChange={setDeleteScope}
-        cascadeDepth={cascadeDepth}
-        onCascadeDepthChange={setCascadeDepth}
         onConfirm={confirmDelete}
         isLoading={isDeleting}
       />
 
-      {/* 启停（支持邀请树级联） */}
+      {/* 启停用户 */}
       <ToggleActiveDialog
         open={toggleOpen}
         onOpenChange={setToggleOpen}
         target={toggleTarget}
         reason={toggleReason}
         onReasonChange={setToggleReason}
-        cascadeDepth={toggleCascadeDepth}
-        onCascadeDepthChange={setToggleCascadeDepth}
         onConfirm={confirmToggleActive}
         isLoading={isToggling}
       />
@@ -2763,8 +2753,8 @@ export default function AdminUsersPage() {
       <Dialog open={bindTgOpen} onOpenChange={setBindTgOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{translate("adminUsers.i18nText.source_205")}{bindTgTarget?.username}</DialogTitle>
-            <DialogDescription>{translate("adminUsers.i18nText.source_206")}</DialogDescription>
+            <DialogTitle>{translate("adminUsers.copyText.source_205")}{bindTgTarget?.username}</DialogTitle>
+            <DialogDescription>{translate("adminUsers.copyText.source_206")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="bind-tg-id">Telegram ID</Label>
@@ -2773,16 +2763,16 @@ export default function AdminUsersPage() {
               type="number"
               value={bindTgId}
               onChange={(e) => setBindTgId(e.target.value)}
-              placeholder={translate("adminUsers.i18nText.source_207")}
+              placeholder={translate("adminUsers.copyText.source_207")}
             />
-            <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_208")}</p>
+            <p className="text-xs text-muted-foreground">{translate("adminUsers.copyText.source_208")}</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBindTgOpen(false)} disabled={bindTgSubmitting}>
-              {translate("adminUsers.i18nText.source_209")}</Button>
+              {translate("adminUsers.copyText.source_209")}</Button>
             <Button onClick={() => void submitBindTelegram()} disabled={bindTgSubmitting}>
               {bindTgSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {translate("adminUsers.i18nText.source_210")}</Button>
+              {translate("adminUsers.copyText.source_210")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2818,24 +2808,24 @@ export default function AdminUsersPage() {
         filterSummary={{
           role:
             roleFilter === "all"
-              ? translate("adminUsers.i18nText.source_143")
+              ? translate("adminUsers.copyText.source_143")
               : roleFilter === "0"
-                ? translate("adminUsers.i18nText.source_135")
+                ? translate("adminUsers.copyText.source_135")
                 : roleFilter === "1"
-                  ? translate("adminUsers.i18nText.source_137")
-                  : translate("adminUsers.i18nText.source_136"),
+                  ? translate("adminUsers.copyText.source_137")
+                  : translate("adminUsers.copyText.source_136"),
           active:
             activeFilter === "all"
-              ? translate("adminUsers.i18nText.source_143")
+              ? translate("adminUsers.copyText.source_143")
               : activeFilter === "true"
-                ? translate("adminUsers.i18nText.source_140")
-                : translate("adminUsers.i18nText.source_141"),
+                ? translate("adminUsers.copyText.source_140")
+                : translate("adminUsers.copyText.source_141"),
           emby:
             embyFilter === "all"
-              ? translate("adminUsers.i18nText.source_143")
+              ? translate("adminUsers.copyText.source_143")
               : embyFilter === "bound"
-                ? translate("adminUsers.i18nText.source_211")
-                : translate("adminUsers.i18nText.source_199"),
+                ? translate("adminUsers.copyText.source_211")
+                : translate("adminUsers.copyText.source_199"),
         }}
         onSubmit={handleBulkExpire}
         isLoading={bulkExpireLoading}
@@ -2852,27 +2842,27 @@ export default function AdminUsersPage() {
         confirmText={bulkEnableConfirmText}
         onConfirmTextChange={setBulkEnableConfirmText}
         filterSummary={{
-          search: search.trim() || translate("adminUsers.i18nText.source_212"),
+          search: search.trim() || translate("adminUsers.copyText.source_212"),
           role:
             roleFilter === "all"
-              ? translate("adminUsers.i18nText.source_143")
+              ? translate("adminUsers.copyText.source_143")
               : roleFilter === "0"
-                ? translate("adminUsers.i18nText.source_135")
+                ? translate("adminUsers.copyText.source_135")
                 : roleFilter === "1"
-                  ? translate("adminUsers.i18nText.source_137")
-                  : translate("adminUsers.i18nText.source_136"),
+                  ? translate("adminUsers.copyText.source_137")
+                  : translate("adminUsers.copyText.source_136"),
           active:
             activeFilter === "all"
-              ? translate("adminUsers.i18nText.source_213")
+              ? translate("adminUsers.copyText.source_213")
               : activeFilter === "true"
-                ? translate("adminUsers.i18nText.source_214")
-                : translate("adminUsers.i18nText.source_141"),
+                ? translate("adminUsers.copyText.source_214")
+                : translate("adminUsers.copyText.source_141"),
           emby:
             embyFilter === "all"
-              ? translate("adminUsers.i18nText.source_143")
+              ? translate("adminUsers.copyText.source_143")
               : embyFilter === "bound"
-                ? translate("adminUsers.i18nText.source_211")
-                : translate("adminUsers.i18nText.source_199"),
+                ? translate("adminUsers.copyText.source_211")
+                : translate("adminUsers.copyText.source_199"),
         }}
         blocked={bulkEnableBlocked}
         onSubmit={handleBulkEnableDisabled}

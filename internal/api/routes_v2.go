@@ -114,12 +114,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodPost, "/api/v2/signin", AuthUser, a.handleV2Signin)
 	a.add(http.MethodPost, "/api/v2/signin/renew", AuthUser, a.handleV2SigninRenew)
 	a.add(http.MethodPut, "/api/v2/signin/preferences", AuthUser, a.handleV2SigninPreferences)
-	a.add(http.MethodGet, "/api/v2/invite/summary", AuthUser, a.handleV2InviteSummary)
-	a.add(http.MethodPost, "/api/v2/invite/codes", AuthUser, a.handleV2CreateInviteCode)
-	a.add(http.MethodPost, "/api/v2/invite/renew-codes", AuthUser, a.handleV2CreateInviteCode)
-	a.add(http.MethodDelete, "/api/v2/invite/codes/:code", AuthUser, a.handleV2DeleteInviteCode)
-	a.add(http.MethodPost, "/api/v2/invite/children/:uid/detach-expired", AuthUser, a.handleV2DetachExpiredInviteChild)
-	a.add(http.MethodPost, "/api/v2/invite/me/detach-expired", AuthUser, a.handleV2DetachMyExpiredInvite)
 	a.add(http.MethodGet, "/api/v2/media/search", AuthUser, a.handleV2MediaSearch)
 	a.add(http.MethodGet, "/api/v2/media/search/:source", AuthUser, a.handleV2MediaSearch)
 	a.add(http.MethodGet, "/api/v2/media/detail", AuthUser, a.handleV2MediaDetail)
@@ -159,17 +153,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodPost, "/api/v2/admin/telegram/rebind-requests/:request_id/reject", AuthAdmin, a.handleV2ReviewRebindRequest)
 	a.add(http.MethodPost, "/api/v2/admin/telegram/rebind-requests/batch", AuthAdmin, a.handleV2BatchReviewRebindRequests)
 	a.add(http.MethodPost, "/api/v2/admin/telegram/rebind-requests/revoke-approved", AuthAdmin, a.handleV2RevokeAllRebindApprovals)
-	a.add(http.MethodGet, "/api/v2/admin/invite/tree", AuthAdmin, a.handleV2AdminInviteTree)
-	a.add(http.MethodGet, "/api/v2/admin/invite/codes", AuthAdmin, a.handleV2AdminInviteCodes)
-	a.add(http.MethodPost, "/api/v2/admin/invite/users/:uid/detach", AuthAdmin, a.handleV2AdminInviteDetach)
-	a.add(http.MethodPost, "/api/v2/admin/invite/users/:uid/detach-delete-emby", AuthAdmin, a.handleV2AdminInviteDetachDeleteEmby)
-	a.add(http.MethodPost, "/api/v2/admin/invite/users/detach-batch", AuthAdmin, a.handleV2AdminInviteDetachBatch)
-	a.add(http.MethodPost, "/api/v2/admin/invite/quick-maintenance", AuthAdmin, a.handleV2AdminInviteQuickMaintenance)
-	a.add(http.MethodPost, "/api/v2/admin/invite/users/:uid/disable", AuthAdmin, a.handleV2AdminInviteToggleUser)
-	a.add(http.MethodPost, "/api/v2/admin/invite/users/:uid/enable", AuthAdmin, a.handleV2AdminInviteToggleUser)
-	a.add(http.MethodPost, "/api/v2/admin/invite/users/:uid/delete", AuthAdmin, a.handleV2AdminInviteDeleteUser)
-	a.add(http.MethodGet, "/api/v2/admin/invite/config/schema", AuthAdmin, a.handleV2AdminInviteConfigSchema)
-	a.add(http.MethodPut, "/api/v2/admin/invite/config/schema", AuthAdmin, a.handleV2AdminInviteConfigSchema)
 	a.add(http.MethodGet, "/api/v2/admin/media-requests", AuthAdmin, a.handleV2AdminMediaRequests)
 	a.add(http.MethodPut, "/api/v2/admin/media-requests/:request_id", AuthAdmin, a.handleV2UpdateMediaRequestStatus)
 	a.add(http.MethodDelete, "/api/v2/admin/media-requests/:request_id", AuthAdmin, a.handleV2DeleteMediaRequest)
@@ -355,10 +338,7 @@ func (a *App) registerV2Routes() {
 
 	a.add(http.MethodPost, "/api/v2/media/requests/external/update", AuthPublic, a.handleV2ExternalMediaUpdate)
 
-	// Invite/signin extended endpoints
-	a.add(http.MethodGet, "/api/v2/invite/config", AuthPublic, a.handleV2InviteConfig)
-	a.add(http.MethodGet, "/api/v2/invite/check", AuthPublic, a.handleV2InviteCheck)
-	a.add(http.MethodPost, "/api/v2/invite/use", AuthUser, a.handleV2InviteUse)
+	// Sign-in extended endpoints
 	a.add(http.MethodGet, "/api/v2/signin/config", AuthPublic, a.handleV2SigninConfig)
 	a.add(http.MethodGet, "/api/v2/signin/history", AuthUser, a.handleV2SigninHistory)
 
@@ -429,10 +409,6 @@ func (a *App) registerV2CompletionRoutes() {
 	// Personalised announcement feed. The public /api/v2/announcements route
 	// is anonymous and cannot carry per-user force-read state.
 	a.add(http.MethodGet, "/api/v2/me/announcements", AuthUser, a.handleV2AnnouncementsMe)
-
-	// Invite code listing for the account page.
-	a.add(http.MethodGet, "/api/v2/invite/codes", AuthUser, a.handleInviteCodes)
-	a.add(http.MethodGet, "/api/v2/invite/me", AuthUser, a.handleInviteMe)
 
 	// Media detail aliases used by existing deep links.
 	a.add(http.MethodGet, "/api/v2/media/tmdb/:tmdb_id", AuthUser, a.handleMediaDetail)

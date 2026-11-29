@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import type { PlayRankGroupBy, PlayRankMediaItem } from "@/lib/api";
 import { PlayRankImage } from "@/components/play-rank-image";
 
@@ -34,7 +34,7 @@ function MediaLabel({
   groupBy: PlayRankGroupBy;
   showViewers?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   if (groupBy === "movie") {
     return (

@@ -21,14 +21,13 @@ import {
 } from "@/components/layout/sidebar";
 import { Menu, Sparkles } from "lucide-react";
 import { GithubProjectLink } from "@/components/github-project-link";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export function Header() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileNavRef = useRef<HTMLElement | null>(null);
@@ -88,7 +87,6 @@ export function Header() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      prefetch={false}
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
@@ -120,7 +118,6 @@ export function Header() {
                             <Link
                               key={item.href}
                               href={item.href}
-                              prefetch={false}
                               onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined}
                               className={cn(
@@ -139,22 +136,17 @@ export function Header() {
                 )}
               </nav>
 
-              <div className="mobile-nav-footer grid grid-cols-2 gap-2 border-t bg-background/95 px-4 pt-4 sm:grid-cols-3">
-                <GithubProjectLink className="col-span-2 sm:col-span-3" />
+              <div className="mobile-nav-footer grid grid-cols-2 gap-2 border-t bg-background/95 px-4 pt-4">
+                <GithubProjectLink className="col-span-2" />
                 <ThemeSwitcher
                   align="center"
                   showLabel
                   className="min-h-11 w-full min-w-0 justify-center"
                   onModeChange={() => setMobileOpen(false)}
                 />
-                <LocaleSwitcher
-                  align="center"
-                  className="min-h-11 w-full min-w-0 justify-center px-2"
-                  onLocaleChange={() => setMobileOpen(false)}
-                />
                 <Button
                   variant="outline"
-                  className="col-span-2 min-h-11 w-full min-w-0 sm:col-span-1"
+                  className="min-h-11 w-full min-w-0"
                   aria-label={t("common.logout")}
                   onClick={() => {
                     setMobileOpen(false);

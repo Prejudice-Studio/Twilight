@@ -47,13 +47,6 @@ import type {
   EmbyStatus,
   InventoryCheckRequest,
   InventoryCheckResult,
-  InviteCodeItem,
-  InviteConfig,
-  InviteForest,
-  InviteForestEdge,
-  InviteForestNode,
-  InviteMyStatus,
-  InviteTreeNode,
   MediaDetail,
   MediaItem,
   MediaRequest,
@@ -1941,11 +1934,16 @@ class ApiClient {
     }>("/admin/emby/test", { method: "POST" }, { apiVersion: "v2" });
   }
 
-  async listEmbyUsers(signal?: AbortSignal) {
-    return this.listEmbyUsersV2(signal);
+  async listEmbyUsers(params: { page?: number; per_page?: number; search?: string; link?: string; attribute?: string; orphan_page?: number; orphan_per_page?: number } = {}, signal?: AbortSignal) {
+    return this.listEmbyUsersV2(params, signal);
   }
 
-  async listEmbyUsersV2(signal?: AbortSignal) {
+  async listEmbyUsersV2(params: { page?: number; per_page?: number; search?: string; link?: string; attribute?: string; orphan_page?: number; orphan_per_page?: number } = {}, signal?: AbortSignal) {
+    const query = new URLSearchParams();
+    for (const key of ["page", "per_page", "search", "link", "attribute", "orphan_page", "orphan_per_page"] as const) {
+      const value = params[key];
+      if (value !== undefined && value !== "" && value !== "all") query.set(key, String(value));
+    }
     return this.request<{
       emby_users: Array<{
         emby_id: string; emby_name: string; has_password: boolean;
@@ -1956,17 +1954,27 @@ class ApiClient {
       }>;
       orphans: Array<{ uid: number; username: string; emby_id: string; telegram_id: number | null }>;
       total_emby: number; total_linked: number; total_orphans: number;
-    }>("/admin/emby/users", { signal, cache: "no-store" }, { cacheRead: false, dedupe: false, apiVersion: "v2" });
+      total: number; page: number; per_page: number; pages: number;
+      orphan_page: number; orphan_per_page: number; orphan_pages: number;
+    }>(`/admin/emby/users${query.size ? `?${query}` : ""}`, { signal, cache: "no-store" }, { cacheRead: false, dedupe: false, apiVersion: "v2" });
   }
 
   // Emby 登录用户的设备 / IP 审查（按用户聚合）：
   // /Devices 设备清单 + 实时 /Sessions IP + 活动日志历史登录 IP，映射完整本地账号。
-  async adminGetEmbyDeviceAudit(refresh = false, signal?: AbortSignal) {
-    return this.adminGetEmbyDeviceAuditV2(refresh, signal);
+  async adminGetEmbyDeviceAudit(refresh = false, signal?: AbortSignal, params: { page?: number; per_page?: number; search?: string; category?: string; client?: string; sort?: string } = {}) {
+    return this.adminGetEmbyDeviceAuditV2(refresh, signal, params);
   }
 
-  async adminGetEmbyDeviceAuditV2(refresh = false, signal?: AbortSignal) {
-    return this.request<EmbyDeviceAuditData>(`/admin/emby/device-audit${refresh ? "?refresh=1" : ""}`, { signal }, { apiVersion: "v2" });
+  async adminGetEmbyDeviceAuditV2(refresh = false, signal?: AbortSignal, params: { page?: number; per_page?: number; search?: string; category?: string; client?: string; sort?: string } = {}) {
+    const query = new URLSearchParams();
+    if (refresh) query.set("refresh", "1");
+    if (params.page) query.set("page", String(params.page));
+    if (params.per_page) query.set("per_page", String(params.per_page));
+    if (params.search?.trim()) query.set("search", params.search.trim());
+    if (params.category && params.category !== "all") query.set("category", params.category);
+    if (params.client !== undefined && params.client !== "all") query.set("client", params.client);
+    if (params.sort) query.set("sort", params.sort);
+    return this.request<EmbyDeviceAuditData>(`/admin/emby/device-audit${query.size ? `?${query}` : ""}`, { signal, cache: "no-store" }, { apiVersion: "v2", cacheRead: false, dedupe: false });
   }
 
   async adminGetEmbyActivityLogs(limit = 100, refresh = false, sinceHours = 24, signal?: AbortSignal) {
@@ -2668,25 +2676,6 @@ class ApiClient {
     });
   }
 
-  async getAdminInviteCodes(signal?: AbortSignal) {
-    type AdminInviteCodesPayload = { codes: InviteCodeItem[]; total: number };
-    const res = await this.request<{ items?: InviteCodeItem[]; pagination?: { total?: number } }>(
-      "/admin/invite/codes", { cache: "no-store", signal }, { cacheRead: false, dedupe: false });
-    // V2 响应结构转换为 V1 格式：items/pagination 还原为 codes/total。
-    if (res.success && res.data?.items) {
-      const items = res.data.items;
-      return {
-        success: true,
-        message: res.message,
-        data: { codes: items, total: res.data.pagination?.total ?? items.length },
-      } as ApiResponse<AdminInviteCodesPayload>;
-    }
-    if (res.success && res.data) {
-      return { success: true, message: res.message, data: { codes: [], total: 0 } } as ApiResponse<AdminInviteCodesPayload>;
-    }
-    return { success: false, message: res.message, error_code: res.error_code } as ApiResponse<AdminInviteCodesPayload>;
-  }
-
   async forgotPasswordByEmby(data: { emby_username: string; emby_password: string }) {
     return this.forgotPasswordByEmbyV2({ emby_username: data.emby_username });
   }
@@ -3104,160 +3093,11 @@ class ApiClient {
     }, { apiVersion: "v2" });
   }
 
-  // ==================== 邀请树 ====================
-  async getInviteConfig() {
-    return this.request<InviteConfig>("/invite/config", { cache: "no-store" }, { cacheRead: false, dedupe: false });
-  }
-
-  async getMyInviteStatus() {
-    return this.request<InviteMyStatus>("/invite/me", { cache: "no-store" }, { cacheRead: false, dedupe: false });
-  }
-
-  async getMyInviteCodes() {
-    return this.request<{ codes: InviteCodeItem[]; total: number }>("/invite/codes", { cache: "no-store" }, { cacheRead: false, dedupe: false });
-  }
-
-  async createInviteCode(payload: { days?: number; expires_at?: number; note?: string; target_username?: string }) {
-    return this.request<InviteCodeItem>("/invite/codes", {
-      method: "POST",
-      body: JSON.stringify(payload || {}),
-    });
-  }
-
-  async createInviteRenewCode(payload: { target_uid: number; days: number; validity_hours?: number; note?: string; format?: string; random_algorithm?: string }) {
-    return this.request<{
-      code: string;
-      target_uid: number;
-      target_username: string;
-      days: number;
-      validity_hours: number;
-      max_code_days: number;
-    }>("/invite/renew-codes", {
-      method: "POST",
-      body: JSON.stringify(payload || {}),
-    });
-  }
-
-  async revokeInviteCode(code: string) {
-    return this.request(`/invite/codes/${encodeURIComponent(code)}`, {
-      method: "DELETE",
-    });
-  }
-
-  async detachExpiredInviteChild(uid: number) {
-    return this.request<{ uid: number; detached: boolean; deleted_emby: boolean }>(
-      `/invite/children/${uid}/detach-expired`,
-      { method: "POST" },
-    );
-  }
-
-  async useInviteCode(payload: { code: string; emby_username: string; emby_password: string }) {
-    return this.request<{
-      emby_id: string;
-      emby_username: string;
-      expired_at: number;
-      inviter_uid: number | null;
-      days: number;
-    }>("/invite/use", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  }
-
-  async checkInviteCode(code: string) {
-    const query = new URLSearchParams({ code });
-    return this.request<{ days: number; inviter: string | null }>(
-      `/invite/check?${query.toString()}`,
-      { cache: "no-store" },
-      { cacheRead: false, dedupe: false },
-    );
-  }
-
-  // 管理员：邀请森林
-  async adminGetInviteTree(signal?: AbortSignal) {
-    const res = await this.request<{ item?: InviteForest } & InviteForest>(
-      "/admin/invite/tree", { cache: "no-store", signal }, { cacheRead: false, dedupe: false });
-    // V2 把单个资源收在 item 里，页面直接消费森林对象。
-    if (res.success && res.data?.item) {
-      return { success: true, message: res.message, data: res.data.item } as ApiResponse<InviteForest>;
-    }
-    return res as ApiResponse<InviteForest>;
-  }
-
-  async adminDetachInviteUser(uid: number) {
-    return this.request<{ uid: number; is_root: boolean }>(`/admin/invite/users/${uid}/detach`, {
-      method: "POST",
-    });
-  }
-
-  async adminDetachInviteUserAndDeleteEmby(uid: number) {
-    return this.request<{ uid: number; detached: boolean; deleted_emby: boolean; user?: UserInfo }>(
-      `/admin/invite/users/${uid}/detach-delete-emby`,
-      { method: "POST" },
-    );
-  }
-
-  async adminBatchDetachInviteUsers(uids: number[], options: { deleteEmby?: boolean; onlyEmbyDisabled?: boolean } = {}) {
-    return this.request<{
-      total: number;
-      success: number;
-      failed: number;
-      detached: number;
-      delete_emby: boolean;
-      only_emby_disabled: boolean;
-      deleted_emby: number;
-      skipped_not_emby_disabled: number;
-      errors: Array<{ uid: number; error: string; code?: string }>;
-    }>("/admin/invite/users/detach-batch", {
-      method: "POST",
-      body: JSON.stringify({
-        uids,
-        delete_emby: Boolean(options.deleteEmby),
-        only_emby_disabled: Boolean(options.onlyEmbyDisabled),
-      }),
-    });
-  }
-
-  async adminInviteQuickMaintenance(payload: {
-    scope: "selected" | "subtree" | "all";
-    uids?: number[];
-    root_uid?: number;
-    depth?: number;
-    include_root?: boolean;
-    detach?: boolean;
-    renew_days?: number;
-    dry_run?: boolean;
-  }) {
-    return this.request<{
-      scope: string;
-      total: number;
-      success: number;
-      failed: number;
-      detached: number;
-      renewed: number;
-      renew_skipped_disabled: number;
-      renew_days: number;
-      dry_run: boolean;
-      target_uids: number[];
-      errors: Array<{ uid: number; error: string; code?: string }>;
-    }>("/admin/invite/quick-maintenance", {
-      method: "POST",
-      body: JSON.stringify({ ...payload, confirm: confirmPhrases.inviteQuickMaintenance }),
-    });
-  }
-
-  /**
-   * 邀请树级联的禁用/启用。
-   * cascadeDepth：1=仅本人；N=本人+下 N-1 层；0=整棵子树。
-   * - 不会翻动其他管理员账号
-   * - 不会改邀请关系，只改 ACTIVE_STATUS + 同步 Emby
-   */
+  /** Enable or disable one user account. */
   async toggleUserActive(uid: number, options: {
     enable: boolean;
-    cascadeDepth?: number;
     reason?: string;
   }) {
-    const cascadeDepth = Math.max(-1, Math.floor(options.cascadeDepth ?? 1));
     const path = options.enable ? "enable" : "disable";
     return this.request<{
       affected: number[];
@@ -3265,49 +3105,30 @@ class ApiClient {
       failed: Array<{ uid: number; reason: string }>;
       // 本地禁用成功但 Emby 远端关停失败的用户（仅禁用方向返回）。
       emby_failed?: Array<{ uid: number; reason: string }>;
-      cascade_depth: number | string;
       enable: boolean;
     }>(`/admin/users/${uid}/${path}`, {
       method: "POST",
       body: JSON.stringify({
-        cascade_depth: cascadeDepth,
         ...(options.reason ? { reason: options.reason } : {}),
       }),
     });
   }
 
-  /**
-   * 扩展用户删除：支持邀请树级联，且三种 mode 均可级联。
-   * - mode = with_emby：本地 + Emby
-   * - mode = local_only：仅本地（保留 Emby）
-   * - mode = emby_only：仅 Emby（保留本地与树关系）
-   * - cascadeDepth：1 = 仅本人；2 = 本人+直接下级；... 传 0 表示整棵子树
-   */
+  /** Delete one user's local account, Emby account, or both. */
   async deleteUserScoped(
     uid: number,
     options: {
       mode: "with_emby" | "local_only" | "emby_only";
-      cascadeDepth?: number;
     },
   ) {
-    const cascadeDepth = Math.max(-1, Math.floor(options.cascadeDepth ?? 1));
     return this.request<{
       deleted: number[];
       skipped: Array<{ uid: number; reason: string }>;
       failed: Array<{ uid: number; reason: string }>;
       mode: string;
-      cascade_depth: number | string;
     }>(`/admin/users/${uid}/delete`, {
       method: "POST",
-      body: JSON.stringify({ mode: options.mode, cascade_depth: cascadeDepth }),
-    });
-  }
-
-  /** @deprecated 用 deleteUserScoped 代替。保留旧 API 兼容。 */
-  async deleteUserCascade(uid: number, options?: { deleteEmby?: boolean; cascadeDepth?: number }) {
-    return this.deleteUserScoped(uid, {
-      mode: options?.deleteEmby === false ? "local_only" : "with_emby",
-      cascadeDepth: options?.cascadeDepth ?? 1,
+      body: JSON.stringify({ mode: options.mode }),
     });
   }
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ClipboardList, ScrollText, ShieldAlert, MonitorSmartphone } from "lucide-react";
 import { AdminConfigSections } from "@/components/admin/config-section-editor";
 import { Card, CardContent } from "@/components/ui/card";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 const securityLinks = [
   { href: "/admin/audit-logs", titleKey: "adminSecurity.auditTitle", descriptionKey: "adminSecurity.auditDescription", icon: ClipboardList },
@@ -15,7 +15,7 @@ const securityLinks = [
 ] as const;
 
 export default function AdminSecurityCenterPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   return (
     <div className="space-y-6">

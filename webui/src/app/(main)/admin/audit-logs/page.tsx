@@ -42,7 +42,7 @@ import { PageError } from "@/components/layout/page-state";
 import { api, type AuditLog } from "@/lib/api";
 import type { AuditActionCount } from "@/lib/api-types";
 import { formatDate } from "@/lib/utils";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   admin: <Shield className="h-4 w-4" />,
@@ -103,7 +103,7 @@ function timeRangeBounds(value: string): { from?: number; to?: number } {
 
 export default function AdminAuditLogsPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);

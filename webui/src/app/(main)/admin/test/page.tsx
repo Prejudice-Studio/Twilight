@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { api, type SystemStats } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 import type { SystemHealthDetail } from "@/lib/api-types";
 
 const FEATURE_LABELS: Record<string, string | MessageKey> = {
@@ -50,7 +50,7 @@ interface ExtendedSystemStats extends SystemStats {
 
 export default function AdminStatusPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [health, setHealth] = useState<SystemHealthInfo | null>(null);
   const [info, setInfo] = useState<any>(null);
   const [stats, setStats] = useState<ExtendedSystemStats | null>(null);
@@ -236,7 +236,7 @@ export default function AdminStatusPage() {
                       {Object.entries(info.limits).map(([name, value]) => (
                         <div key={name} className="flex items-center justify-between gap-2 rounded-lg border border-muted/20 bg-muted/20 px-3 py-2">
                           <span className="text-sm">{LIMIT_LABELS[name] ? t(LIMIT_LABELS[name]) : name}</span>
-                          <span>{value == null ? t("invite.unlimited") : String(value)}</span>
+                          <span>{value == null ? t("common.unlimited") : String(value)}</span>
                         </div>
                       ))}
                     </div>
@@ -339,7 +339,7 @@ export default function AdminStatusPage() {
                       </div>
                       <div className="flex items-center justify-between gap-2 rounded-lg border border-muted/20 bg-muted/20 px-3 py-2">
                         <span>{t("adminStatus.limit")}</span>
-                        <span>{stats.users?.limit == null ? t("invite.unlimited") : stats.users.limit}</span>
+                        <span>{stats.users?.limit == null ? t("common.unlimited") : stats.users.limit}</span>
                       </div>
                       <div className="flex items-center justify-between gap-2 rounded-lg border border-muted/20 bg-muted/20 px-3 py-2">
                         <span>{t("adminStatus.usage")}</span>

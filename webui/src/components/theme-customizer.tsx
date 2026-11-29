@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import {
   getThemeCustom,
   setThemeCustom,
@@ -134,7 +134,7 @@ function ThemeColorControl({
 
 // 表单实时预览但不同步 localStorage；点击「保存」才持久化。
 export default function ThemeCustomizer() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
 
   const [draft, setDraft] = useState<ThemeCustom>(() => getThemeCustom());

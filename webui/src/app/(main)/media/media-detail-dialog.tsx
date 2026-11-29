@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { InventoryCheckResult, MediaDetail } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import { sanitizeExternalUrl, sanitizeImageUrl } from "@/lib/safe-url";
 import { mediaTypeLabelKey } from "./media-search-view";
@@ -48,7 +48,7 @@ function Fact({ label, value }: FactProps) {
 }
 
 export function MediaDetailDialog(props: MediaDetailDialogProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const detail = props.detail;
   const poster = sanitizeImageUrl(detail?.poster || detail?.poster_url);
   const logo = sanitizeImageUrl(detail?.logo || detail?.logo_url);

@@ -3,7 +3,7 @@ import { readTwoFactorChallenge, type TwoFactorChallenge } from "@/lib/two-facto
 import { persist } from "zustand/middleware";
 import { api, type UserInfo } from "@/lib/api";
 import { ApiError, clearApiRequestCaches } from "@/lib/api-request";
-import { translate } from "@/lib/i18n";
+import { translate } from "@/lib/copy";
 import {
   AUTH_CHANNEL_NAME,
   decideCrossTabAction,

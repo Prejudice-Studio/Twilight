@@ -3,7 +3,7 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 /**
  * ErrorBoundary 给 React 渲染期抛错兜底。
@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 }
 
 function DefaultErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   return (
     <div

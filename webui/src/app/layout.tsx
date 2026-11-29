@@ -6,7 +6,6 @@ import { BootstrapLoader } from "@/components/bootstrap-loader";
 import { TwoFactorRecoveryDisplay } from "@/components/two-factor-recovery";
 import { Toaster } from "@/components/ui/toaster";
 import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog";
-import { LocaleProvider } from "@/lib/i18n";
 import {
   SITE_DESCRIPTION,
   SITE_ICON,
@@ -101,14 +100,12 @@ export default function RootLayout({
           themes={["light", "dark", "system"]}
           disableTransitionOnChange={false}
         >
-          <LocaleProvider>
-            <ConfirmDialogProvider>
-              <ThemeInit />
-              {children}
-              <TwoFactorRecoveryDisplay />
-              <Toaster />
-            </ConfirmDialogProvider>
-          </LocaleProvider>
+          <ConfirmDialogProvider>
+            <ThemeInit />
+            {children}
+            <TwoFactorRecoveryDisplay />
+            <Toaster />
+          </ConfirmDialogProvider>
         </ThemeProvider>
       </body>
     </html>

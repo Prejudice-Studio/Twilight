@@ -20,7 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useState } from "react";
 
 type BotTestResult = {
@@ -71,7 +71,7 @@ const TELEGRAM_BASE_FIELDS = [
 
 export default function AdminTelegramPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [testing, setTesting] = useState(false);
   const [botResults, setBotResults] = useState<BotTestResult[] | null>(null);
   const [botRuntime, setBotRuntime] = useState<BotRuntime | null>(null);

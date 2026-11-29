@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,8 +21,6 @@ import {
   Server,
   Megaphone,
   TimerReset,
-  GitBranch,
-  Network,
   Coins,
   ScrollText,
   ShieldAlert,
@@ -36,10 +34,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { GithubProjectLink } from "@/components/github-project-link";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { api } from "@/lib/api";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 import { SITE_NAME } from "@/lib/site-config";
 import { useRegionRefresh } from "@/hooks/use-region-refresh";
 import { RegionRefreshKeys } from "@/lib/region-refresh";
@@ -66,7 +63,6 @@ export const userNavItems: SidebarNavItem[] = [
   { href: "/media", labelKey: "navigation.mediaRequest", icon: Film },
   { href: "/playrank", labelKey: "navigation.playRank", icon: BarChart3 },
   { href: "/score", labelKey: "navigation.signin", icon: Coins },
-  { href: "/invite", labelKey: "navigation.inviteCenter", icon: GitBranch },
   { href: "/settings", labelKey: "navigation.settings", icon: Settings },
 ];
 
@@ -74,7 +70,6 @@ export const adminNavItems: SidebarNavItem[] = [
   { href: "/admin", labelKey: "navigation.adminHome", icon: LayoutDashboard },
   { href: "/admin/users", labelKey: "navigation.users", icon: Users },
   { href: "/admin/regcodes", labelKey: "navigation.regcodes", icon: FileText },
-  { href: "/admin/invite", labelKey: "navigation.inviteForest", icon: Network },
 
   { href: "/admin/emby", labelKey: "navigation.embyAdmin", icon: Server, category: "service" },
   { href: "/admin/playrank", labelKey: "navigation.playRankAdmin", icon: BarChart3, category: "service" },
@@ -135,11 +130,6 @@ export function filterNavItems(
     if (features?.signin === false && item.href === "/score") {
       return false;
     }
-    // 邀请中心只在邀请系统开启时才有内容；管理员的“邀请森林”走 /admin/invite，
-    // 不受这条限制——后台仍要能看到配置页。
-    if (features?.invite === false && item.href === "/invite") {
-      return false;
-    }
     if (features?.ticket_system === false && (item.href === "/tickets" || item.href === "/admin/tickets")) {
       return false;
     }
@@ -166,13 +156,15 @@ export function isActivePath(pathname: string, href: string) {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const isAdmin = user?.role === 0;
   const [profileAvatar, setProfileAvatar] = useState<string | null>(user?.avatar || null);
   const systemInfo = useSystemStore((s) => s.info);
   const activeLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const [activeIndicator, setActiveIndicator] = useState<CSSProperties>({ opacity: 0 });
 
   const loadProfileAvatar = useCallback(async () => {
     if (!user?.uid) {
@@ -234,6 +226,29 @@ export function Sidebar() {
     return () => window.cancelAnimationFrame(frame);
   }, [pathname]);
 
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const link = activeLinkRef.current;
+    if (!nav || !link) {
+      setActiveIndicator({ opacity: 0 });
+      return;
+    }
+    const update = () => {
+      const navRect = nav.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      setActiveIndicator({
+        opacity: 1,
+        transform: `translateY(${linkRect.top - navRect.top + nav.scrollTop}px)`,
+        height: `${linkRect.height}px`,
+      });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(nav);
+    observer.observe(link);
+    return () => observer.disconnect();
+  }, [pathname, isAdmin, visibleUserNavItems, visibleAdminNavGroups]);
+
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 p-4 lg:block">
       <div className="sidebar-surface h-full">
@@ -257,7 +272,8 @@ export function Sidebar() {
           </div>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav ref={navRef} className="sidebar-nav">
+          <span aria-hidden className="sidebar-active-indicator" style={activeIndicator} />
           <p className="sidebar-label">{t("navigation.userMenu")}</p>
           <Fragment>
             {visibleUserNavItems.map((item) => {
@@ -266,18 +282,10 @@ export function Sidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={false}
                   ref={active ? activeLinkRef : undefined}
                   aria-current={active ? "page" : undefined}
                   className={cn("sidebar-link", active && "sidebar-link-active")}
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "sidebar-active-bg",
-                      active ? "opacity-100 scale-100" : "opacity-0 scale-[0.985]",
-                    )}
-                  />
                   <item.icon className="relative z-10 h-4 w-4 shrink-0" />
                   <span className="relative z-10">{item.label || (item.labelKey ? t(item.labelKey) : "")}</span>
                   <span
@@ -310,18 +318,10 @@ export function Sidebar() {
                         <Link
                           key={item.href}
                           href={item.href}
-                          prefetch={false}
                           ref={active ? activeLinkRef : undefined}
                           aria-current={active ? "page" : undefined}
                           className={cn("sidebar-link", active && "sidebar-link-active")}
                         >
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "sidebar-active-bg",
-                              active ? "opacity-100 scale-100" : "opacity-0 scale-[0.985]",
-                            )}
-                          />
                           <item.icon className="relative z-10 h-4 w-4 shrink-0" />
                           <span className="relative z-10">{item.label || (item.labelKey ? t(item.labelKey) : "")}</span>
                           <span
@@ -357,12 +357,8 @@ export function Sidebar() {
             </div>
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_2.5rem] gap-2">
             <ThemeSwitcher
-              align="start"
-              className="h-10 justify-start overflow-hidden rounded-full border-border/70 bg-background/60 px-3 transition-all hover:bg-primary/10 hover:text-primary"
-            />
-            <LocaleSwitcher
               align="start"
               className="h-10 justify-start overflow-hidden rounded-full border-border/70 bg-background/60 px-3 transition-all hover:bg-primary/10 hover:text-primary"
             />

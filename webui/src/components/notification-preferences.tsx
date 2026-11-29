@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bell, Loader2 } from "lucide-react";
 import { api, type UserSettings } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -25,7 +25,7 @@ export function NotificationPreferences({ settings, telegramBound, emailVerified
   emailVerified: boolean;
   onSaved: (patch: Partial<UserSettings>) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const [saving, setSaving] = useState<PreferenceKey | null>(null);
   const save = async (key: PreferenceKey, value: boolean) => {

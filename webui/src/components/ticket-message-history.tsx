@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api, type Ticket, type TicketReply } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export interface TicketHistoryPage {
   items: TicketReply[];
@@ -20,7 +20,7 @@ export function TicketMessageHistory({ ticket, admin = false, onPage }: {
   admin?: boolean;
   onPage: (page: TicketHistoryPage) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [cursor, setCursor] = useState<number | null>(null);
   const loader = useCallback(async (signal?: AbortSignal) => {
     const response = await api.getTicketMessages(ticket.id, cursor ?? 0, admin, signal);

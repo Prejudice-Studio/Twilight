@@ -6,7 +6,7 @@ import type { ApiResponse } from "@/lib/api-types";
 import { ApiError } from "@/lib/api-request";
 import { friendlyError } from "@/lib/validators";
 import { isKnownErrCode, type ErrCode } from "@/lib/errcode";
-import { translate } from "@/lib/i18n";
+import { translate } from "@/lib/copy";
 
 /**
  * useAsyncHandler 用于把"调用 API → 错误处理 → toast → 成功回调"这一三段式样板

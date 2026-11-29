@@ -3,11 +3,11 @@
 
 本文说明 Twilight 的全站公告：数据模型、三种渲染模式（纯文本 / Markdown / BBCode）、前端安全约束、管理员发布页与仪表盘展示位置，以及公开列表接口与管理员 CRUD 接口。
 
-公告是一种由管理员发布、面向全站用户展示的通知。它支持级别标记、置顶、过期时间，并可选用 Markdown / BBCode 等富文本渲染。其它相邻功能见 [邀请树](./invite.md)，鉴权与安全机制见 [安全加固](../guides/security.md)，完整接口契约见 [后端 API 详参](../reference/backend-api.md)。
+公告是一种由管理员发布、面向全站用户展示的通知。它支持级别标记、置顶、过期时间，并可选用 Markdown / BBCode 等富文本渲染。注册码入口见 [注册码与卡码](./regcodes.md)，鉴权与安全机制见 [安全加固](../guides/security.md)，完整接口契约见 [后端 API 详参](../reference/backend-api.md)。
 
 ## 数据模型
 
-公告不是一张独立的数据库表，而是 Twilight「单一状态文档」（`internal/store`）里的一组 `Announcement` 记录。整个业务状态（用户、注册码、邀请关系、邀请码、公告等）统一保存在唯一运行后端 PostgreSQL 的 `twilight_state` 表中 `id=1` 那一行的 `jsonb` 字段里。
+公告不是一张独立的数据库表，而是 Twilight「单一状态文档」（`internal/store`）里的一组 `Announcement` 记录。整个业务状态（用户、注册码、历史邀请数据、公告等）统一保存在唯一运行后端 PostgreSQL 的 `twilight_state` 表中 `id=1` 那一行的 `jsonb` 字段里。
 
 公告以 `map[int64]Announcement` 的形式挂在状态文档的 `announcements` 字段下，自增主键来自状态文档里的 `next_announcement_id`。`render_mode` 等都是 `Announcement` 结构体上的普通字段，**不是**新增的数据库列。
 
@@ -112,7 +112,7 @@
 - 默认 maxHeight 300px，内容超出自动截断隐藏
 - 使用 `useRef` + `useEffect` 检测实际内容高度（`scrollHeight > maxHeight + 8`）
 - 超出时自动显示「展开 / 收起」按钮
-- 按钮文案通过 i18n 键 `announcements.expand` / `announcements.collapse` 控制
+- 按钮文案通过 文案键 `announcements.expand` / `announcements.collapse` 控制
 
 ### Markdown 列表渲染
 

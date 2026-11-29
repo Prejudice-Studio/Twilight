@@ -1,6 +1,6 @@
 "use client";
 
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import type { PlayRankSortBy } from "@/lib/api";
 
 export function PlayRankMetrics({ plays, duration, sortBy, count, countLabel }: {
@@ -10,7 +10,7 @@ export function PlayRankMetrics({ plays, duration, sortBy, count, countLabel }: 
   count?: number;
   countLabel?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const metricClass = (active: boolean) => active ? "text-sm font-medium text-foreground" : "text-xs text-muted-foreground";
   return (
     <div className="col-start-2 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 sm:contents">

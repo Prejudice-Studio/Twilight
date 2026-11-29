@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export const GITHUB_PROJECT_URL = "https://github.com/Prejudice-Studio/Twilight";
 
@@ -13,7 +13,7 @@ interface GithubProjectLinkProps {
 }
 
 export function GithubProjectLink({ className, compact = false }: GithubProjectLinkProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   return (
     <a

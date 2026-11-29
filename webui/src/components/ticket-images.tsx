@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogOverlay } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { api, type TicketAttachment, type Ticket } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { friendlyError } from "@/lib/validators";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp"];
@@ -35,7 +35,7 @@ export function TicketImages({
   maxCount,
   onChange,
 }: TicketImagesProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const activeTicketRef = useRef<number | null>(ticketId);

@@ -42,7 +42,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api, type Announcement, type AnnouncementRenderMode } from "@/lib/api";
 import { SafeAnnouncementContent } from "@/lib/safe-render";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 
 type Level = Announcement["level"];
 
@@ -108,7 +108,7 @@ function localInputToUnix(value: string): number {
 export default function AdminAnnouncementsPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const { locale, t } = useI18n();
+  const { locale, t } = useCopy();
   const [items, setItems] = useState<Announcement[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);

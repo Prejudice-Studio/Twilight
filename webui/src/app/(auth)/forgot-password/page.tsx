@@ -18,13 +18,13 @@ import {
   throttleCooldownSeconds,
 } from "@/lib/validators";
 import { validatePasswordStrength } from "@/lib/password";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 import { AuthBrand, AUTH_PRIMARY_BTN, AUTH_GHOST_LINK } from "../auth-ui";
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
   const features = systemInfo?.features;
   const forgotPasswordEnabled = Boolean(features?.forgot_password_enabled);
@@ -300,7 +300,7 @@ export default function ForgotPasswordPage() {
         </div>
       ) : showTabs ? (
         <Tabs defaultValue="email">
-          <TabsList className="i18n-stable-tabs grid h-auto w-full grid-cols-2">
+          <TabsList className="stable-tabs grid h-auto w-full grid-cols-2">
             <TabsTrigger value="email">
               <Mail className="mr-1.5 h-4 w-4" />
               {t("email.forgot.emailTab")}

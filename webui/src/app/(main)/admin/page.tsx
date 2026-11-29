@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import {
-  Users, Megaphone, MessageSquareMore, FileText, Network, Film, ShieldAlert,
+  Users, Megaphone, MessageSquareMore, FileText, Film, ShieldAlert,
   ClipboardList, Mail, MessageSquare, Server, BarChart3,
   TimerReset, Database, FileCode, ScrollText, TestTube,
   AlertTriangle, Settings, Shield, Code2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 import type { LucideIcon } from "lucide-react";
 
@@ -22,7 +22,6 @@ interface AdminNavEntry {
 const adminPages: AdminNavEntry[] = [
   { href: "/admin/users", labelKey: "navigation.users", icon: Users, category: "user" },
   { href: "/admin/regcodes", labelKey: "navigation.regcodes", icon: FileText, category: "user" },
-  { href: "/admin/invite", labelKey: "navigation.inviteForest", icon: Network, category: "user" },
   { href: "/admin/violations", labelKey: "navigation.violations", icon: ShieldAlert, category: "user" },
   { href: "/admin/requests", labelKey: "navigation.requestReview", icon: Film, category: "content" },
   { href: "/admin/announcements", labelKey: "navigation.adminAnnouncements", icon: Megaphone, category: "content" },
@@ -50,7 +49,7 @@ const categoryConfig: Record<string, { labelKey: string; icon: LucideIcon }> = {
 };
 
 export default function AdminIndexPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
   const devModeEnabled = Boolean(systemInfo?.features?.developer_mode);
 

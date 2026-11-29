@@ -11,14 +11,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useTelegramLinkStatus } from "@/hooks/use-telegram-link-status";
 import { useAuthStore } from "@/store/auth";
 import { useSystemStore } from "@/store/system";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api } from "@/lib/api";
 import type { TelegramLinkIssue } from "@/lib/api-types-v2";
 import { telegramBotUrl } from "@/lib/safe-url";
 
 export default function RebindGuard() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const router = useRouter();
   const { user, fetchUser } = useAuthStore();
   const { info: systemInfo } = useSystemStore();

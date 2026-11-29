@@ -810,7 +810,7 @@ func (a *App) telegramExecuteDelAccount(ctx context.Context, chatID int64, u sto
 
 func (a *App) telegramHandleStats(ctx context.Context, chatID int64) {
 	counts := a.store().UserSummaryCounts()
-	text := fmt.Sprintf("服务统计\n\n用户总数: %d\n活跃用户: %d\nTelegram 已绑定: %d\nEmby 已绑定: %d\n待开通 Emby: %d\n注册码: %d\n邀请码: %d", counts.Total, counts.Active, counts.TelegramBound, counts.EmbyBound, counts.PendingEmby, a.store().CountRegCodes(), a.store().CountInviteCodes())
+	text := fmt.Sprintf("服务统计\n\n用户总数: %d\n活跃用户: %d\nTelegram 已绑定: %d\nEmby 已绑定: %d\n待开通 Emby: %d\n注册码: %d", counts.Total, counts.Active, counts.TelegramBound, counts.EmbyBound, counts.PendingEmby, a.store().CountRegCodes())
 	_ = a.telegramSendMessage(ctx, chatID, text)
 }
 

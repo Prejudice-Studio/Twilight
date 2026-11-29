@@ -14,7 +14,6 @@ import {
   Shield,
   Ticket,
   Tv,
-  UserPlus,
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +24,6 @@ const quickLinks = [
   { href: "/dashboard", label: "仪表盘", icon: Monitor },
   { href: "/settings", label: "账号设置", icon: Shield },
   { href: "/api/v2/docs", label: "API 文档", icon: BookOpen },
-  { href: "/invite", label: "邀请", icon: UserPlus },
   { href: "/tickets", label: "工单", icon: Ticket },
   { href: "/announcements", label: "公告", icon: Bell },
 ];
@@ -34,7 +32,7 @@ const userFlows = [
   {
     icon: Users,
     title: "注册与登录",
-    items: ["使用注册码、邀请码或白名单码注册", "支持用户名/邮箱登录", "登录后会记录设备与 IP，便于安全审查"],
+    items: ["使用注册码或白名单码注册", "支持用户名/邮箱登录", "登录后会记录设备与 IP，便于安全审查"],
   },
   {
     icon: Tv,
@@ -44,7 +42,7 @@ const userFlows = [
   {
     icon: Calendar,
     title: "到期与续期",
-    items: ["账号可设置到期时间或永久有效", "已绑定 Emby 后可使用续期码、邀请续期码或积分续期", "管理员允许时，普通用户可在签到页开启到期自动积分续期", "管理员可按筛选条件批量调整到期时间"],
+    items: ["账号可设置到期时间或永久有效", "已绑定 Emby 后可使用续期码或积分续期", "管理员允许时，普通用户可在签到页开启到期自动积分续期", "管理员可按筛选条件批量调整到期时间"],
   },
   {
     icon: Mail,
@@ -94,7 +92,7 @@ const concepts = [
 const faqs = [
   ["无法登录怎么办？", "可能原因包括账号被禁用、已到期或密码错误。可尝试找回密码，或联系管理员查看登录历史。"],
   ["Emby 密码错误怎么办？", "可在设置页修改 Emby 密码；如果账号由管理员统一管理，请提交工单。"],
-  ["如何获取注册码？", "注册码由管理员发放。已有用户也可能通过邀请页生成邀请码给新用户。"],
+  ["如何获取注册码？", "注册码由管理员发放。"],
   ["Telegram 绑定失败怎么办？", "确认 Bot 已启动、自己已加入要求的群组，并且 Telegram ID 没有被其他账号绑定。"],
   ["在哪里查看接口？", "打开 /api/v2/docs。未登录时只能看到公开接口；管理员登录后可查看完整路由并进行受控测试。"],
   ["设备/IP 审查为什么没有自动刷新？", "这是有意设计。审查类页面适合按需刷新，避免频繁请求 Emby 造成状态抖动和额外负载。"],

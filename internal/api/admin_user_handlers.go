@@ -270,7 +270,7 @@ func (a *App) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request, para
 		failWithCode(w, http.StatusBadRequest, ErrBadRequest, "mode 必须是 local_only、with_emby 或 emby_only")
 		return
 	}
-	depth := intValue(payload, "cascade_depth", queryInt(r, "cascade_depth", 1))
+	depth := 1
 	deleted := []int64{}
 	skipped := []map[string]any{}
 	failed := []map[string]any{}
@@ -342,7 +342,7 @@ func (a *App) handleAdminToggleUser(w http.ResponseWriter, r *http.Request, para
 		return
 	}
 	payload := decodeMap(r)
-	depth := intValue(payload, "cascade_depth", queryInt(r, "cascade_depth", 1))
+	depth := 1
 	// 禁用理由可选，仅在禁用方向有意义，超长截断防止审计 detail 膨胀。
 	reason := strings.TrimSpace(stringValue(payload, "reason"))
 	if len(reason) > 200 {

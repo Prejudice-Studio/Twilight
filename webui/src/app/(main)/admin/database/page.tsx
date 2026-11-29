@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useToast } from "@/hooks/use-toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import type { DatabaseBackup, DatabaseBackupInspectResult, DatabaseMigrationResult, DatabaseRestoreResult, DatabaseStatus } from "@/lib/api-types";
@@ -125,7 +125,7 @@ function EndpointCard({
 }
 
 export default function AdminDatabaseMigrationPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const [dbStatus, setDbStatus] = useState<DatabaseStatus | null>(null);

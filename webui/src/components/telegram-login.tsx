@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TwoFactorChallenge } from "@/lib/two-factor";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { Button } from "@/components/ui/button";
 import { TelegramQR, telegramQRUrl } from "@/components/telegram-qr";
 
@@ -12,7 +12,7 @@ type Request = { id: string; secret: string; deep_link: string; check_code: stri
 type Status = "idle" | "creating" | "pending" | "scanned" | "consuming" | "expired" | "rejected" | "failed" | "done";
 
 export function TelegramLogin({ onSuccess, onChallenge, onBusyChange, disabled }: { onChallenge: (challenge: TwoFactorChallenge) => void; onSuccess: () => void; onBusyChange: (busy: boolean) => void; disabled: boolean }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [request, setRequest] = useState<Request | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [networkError, setNetworkError] = useState(false);

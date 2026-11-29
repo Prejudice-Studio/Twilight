@@ -38,7 +38,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { useTicketReplyKey } from "@/hooks/use-ticket-reply-key";
 import { useToast } from "@/hooks/use-toast";
 import { api, type Ticket, type TicketAttachment, type TicketReply } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { friendlyError } from "@/lib/validators";
 import { useSystemStore } from "@/store/system";
 import { isTicketReplyFromAdmin, mergeTicketResponse } from "@/lib/tickets";
@@ -94,7 +94,7 @@ function toDateTime(seconds?: number | null) {
 export default function AdminTicketDetailPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const { info: systemInfo } = useSystemStore();

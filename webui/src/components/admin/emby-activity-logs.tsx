@@ -9,7 +9,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import type { EmbyActivityLogEntry } from "@/lib/api-types";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 function activityIcon(type: string) {
   const t = type.toLowerCase();
@@ -34,7 +34,7 @@ function activityLabelKey(type: string) {
 
 export default function EmbyActivityLogs() {
   const { toast } = useToast();
-  const { locale, t } = useI18n();
+  const { locale, t } = useCopy();
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [lastNewEntries, setLastNewEntries] = useState<number | null>(null);
@@ -104,13 +104,13 @@ export default function EmbyActivityLogs() {
             <Activity className="h-5 w-5 text-primary" />
             {t("embyActivityLogs.title")}
           </h3>
-          <p className="i18n-label text-sm text-muted-foreground">{t("embyActivityLogs.description")}</p>
+          <p className="stable-label text-sm text-muted-foreground">{t("embyActivityLogs.description")}</p>
           <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
             {lastUpdated && <span>{t("embyActivityLogs.lastUpdated", { time: new Date(lastUpdated).toLocaleTimeString(locale) })}</span>}
             {lastNewEntries !== null && <span>{t("embyActivityLogs.newEntries", { count: lastNewEntries })}</span>}
           </div>
         </div>
-        <div className="i18n-toolbar flex flex-wrap items-center gap-2">
+        <div className="stable-toolbar flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void reload().catch(() => undefined)} disabled={isLoading || refreshing}>
             {isLoading && !refreshing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
             {t("common.refresh")}

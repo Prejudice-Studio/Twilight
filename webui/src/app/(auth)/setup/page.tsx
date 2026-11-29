@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { api, type SetupPayload } from "@/lib/api";
 import { ApiError } from "@/lib/api-request";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { friendlyError } from "@/lib/validators";
 import { useAuthStore } from "@/store/auth";
 import { useSystemStore } from "@/store/system";
@@ -38,7 +38,7 @@ function parseLineList(value: string): Array<{ name?: string; url: string }> {
 export default function SetupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { fetchUser } = useAuthStore();
   const { fetchInfo, invalidate, info } = useSystemStore();
 

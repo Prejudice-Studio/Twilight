@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export function telegramQRUrl(value: string): string | null {
   try {
@@ -16,7 +16,7 @@ export function telegramQRUrl(value: string): string | null {
 
 /** The token stays in this page; QR generation makes no external request. */
 export function TelegramQR({ url, expiresIn = 600 }: { url: string; expiresIn?: number }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     setExpired(false);

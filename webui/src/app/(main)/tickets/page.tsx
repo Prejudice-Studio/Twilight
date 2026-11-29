@@ -43,7 +43,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api, type Ticket, type TicketAttachment, type UserTicketListItem } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 import { TicketImages } from "@/components/ticket-images";
 import { isTicketReplyFromAdmin, mergeTicketResponse } from "@/lib/tickets";
@@ -78,7 +78,7 @@ function isAbortError(error: unknown): boolean {
 
 export default function UserTicketsPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
   const ticketEnabled = useFeatureEnabled("ticket_system");
   const imageMaxSize = Number(systemInfo?.limits?.ticket_image_max_size) || DEFAULT_TICKET_IMAGE_MAX_SIZE;
@@ -373,7 +373,7 @@ function TicketListRow({
   onClose: () => void;
   onReopen: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const status = STATUS_MAP[ticket.status] || STATUS_MAP.open;
   const priority = PRIORITY_MAP[ticket.priority] || PRIORITY_MAP.medium;
   const StatusIcon = status.icon;
@@ -445,7 +445,7 @@ function TicketDetailDialog({
   onCloseTicket: () => void;
   onReopenTicket: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const status = ticket ? STATUS_MAP[ticket.status] || STATUS_MAP.open : STATUS_MAP.open;
   const priority = ticket ? PRIORITY_MAP[ticket.priority] || PRIORITY_MAP.medium : PRIORITY_MAP.medium;
   const StatusIcon = status.icon;

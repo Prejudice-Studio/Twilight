@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { api, type Announcement } from "@/lib/api";
 import { SafeAnnouncementContent } from "@/lib/safe-render";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 const levelIcons: Record<string, typeof Info> = {
   info: Info,
@@ -35,7 +35,7 @@ interface ForceReadAnnouncementModalProps {
 }
 
 export function ForceReadAnnouncementModal({ userId, onAllAcknowledged }: ForceReadAnnouncementModalProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);

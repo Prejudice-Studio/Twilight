@@ -4,10 +4,10 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DeveloperJSDocsPanel } from "@/components/developer-js-docs-panel";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export default function DeveloperJSDocsPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   return (
     <div className="space-y-5">

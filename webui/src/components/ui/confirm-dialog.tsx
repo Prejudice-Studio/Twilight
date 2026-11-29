@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export type ConfirmTone = "default" | "danger" | "warning";
 
@@ -63,7 +63,7 @@ const TONE_TITLE_CLASS: Record<ConfirmTone, string> = {
 };
 
 export function ConfirmDialogProvider({ children }: { children: React.ReactNode }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [pending, setPending] = React.useState<PendingPrompt | null>(null);
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
 

@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import {
   THEME_MODES,
   normalizeThemeMode,
@@ -47,7 +47,7 @@ export function ThemeSwitcher({
   showLabel = true,
   onModeChange,
 }: ThemeSwitcherProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { theme, setTheme } = useTheme();
   // 以「用户所选设置值」驱动展示，未挂载时归一化回退浅色，与 SSR 首帧一致，避免水合抖动。
   const mode = normalizeThemeMode(theme);
@@ -108,7 +108,7 @@ export function ThemeSwitcher({
         <Button
           type="button"
           variant="outline"
-          className={cn("i18n-control min-w-0 gap-2", className)}
+          className={cn("stable-control min-w-0 gap-2", className)}
           title={`${t(themeModeLabelKey(mode))} · ${t("common.switchTheme")}`}
           aria-label={t("common.switchTheme")}
         >

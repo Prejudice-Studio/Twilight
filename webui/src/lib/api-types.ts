@@ -308,12 +308,11 @@ export interface BatchUserResult {
 }
 
 export interface CodeUsePreview {
-  source: "regcode" | "invite";
+  source: "regcode";
   type: number;
   type_name: string;
   days: number;
   valid: boolean;
-  inviter?: string | null;
   requires_emby_credentials: boolean;
   confirm_title: string;
   description: string;
@@ -706,6 +705,10 @@ export interface EmbyDeviceAuditData {
   emby_configured: boolean;
   users: EmbyAuditUser[];
   summary: EmbyDeviceAuditSummary;
+  page?: number;
+  per_page?: number;
+  total?: number;
+  pages?: number;
 }
 
 export interface EmbyActivityLogEntry {
@@ -1292,109 +1295,6 @@ export interface Announcement {
   created_at: number;
   updated_at: number;
   created_by_uid?: number | null;
-}
-
-// ==================== 邀请树 ====================
-export interface InviteConfig {
-  enabled: boolean;
-  max_depth: number;
-  invite_limit: number;
-  require_emby: boolean;
-  default_days: number;
-  code_format?: string;
-  permanent_invite_max_days?: number;
-}
-
-export interface InviteCodeItem {
-  code: string;
-  inviter_uid: number;
-  inviter_username?: string;
-  days: number;
-  use_count_limit: number;
-  use_count: number;
-  expires_at: number | null;
-  active: boolean;
-  created_at: number;
-  used_by_uid?: number | null;
-  used_by_username?: string;
-  used_at?: number | null;
-  note?: string | null;
-  target_username?: string;
-  target_uid?: number;
-}
-
-export interface InviteTreeNode {
-  uid: number;
-  username: string;
-  active: boolean;
-  has_emby: boolean;
-  emby_disabled?: boolean;
-  expired_at?: number | null;
-  expire_status?: string;
-  emby_expired?: boolean;
-  can_delete_emby_and_detach?: boolean;
-  depth: number;
-  children?: InviteTreeNode[];
-}
-
-export interface InviteMyStatus {
-  enabled: boolean;
-  is_root: boolean;
-  parent: { uid: number; username: string } | null;
-  children: Array<{
-    uid: number;
-    username: string;
-    active: boolean;
-    has_emby: boolean;
-    emby_disabled?: boolean;
-    expired_at?: number | null;
-    expire_status?: string;
-    emby_expired?: boolean;
-    can_generate_renew_code?: boolean;
-    can_delete_emby_and_detach?: boolean;
-  }>;
-  tree?: {
-    self: InviteTreeNode;
-    descendants: InviteTreeNode[];
-    descendant_count: number;
-  };
-  depth: number;
-  max_depth: number;
-  can_invite: boolean;
-  invite_block_reason?: string;
-  max_code_days?: number;
-  max_code_days_reason?: string;
-}
-
-export interface InviteForestNode {
-  uid: number;
-  username: string;
-  role: number;
-  emby_id?: string | null;
-  emby_disabled?: boolean;
-  active: boolean;
-  telegram_id?: number | null;
-  register_time?: number | null;
-  expired_at?: number | null;
-  is_root: boolean;
-}
-
-export interface InviteForestEdge {
-  parent: number;
-  child: number;
-}
-
-export interface InviteForest {
-  nodes: InviteForestNode[];
-  edges: InviteForestEdge[];
-  roots: number[];
-  max_depth: number;
-  config: {
-    enabled: boolean;
-    max_depth: number;
-    invite_limit: number;
-    require_emby: boolean;
-  };
 }
 
 // ==================== 签到 / 积分 ====================

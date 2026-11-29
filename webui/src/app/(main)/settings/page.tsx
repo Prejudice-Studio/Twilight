@@ -59,7 +59,7 @@ import { api, type UserSettings, type TelegramStatus, type EmbyStatus } from "@/
 import type { TelegramLinkIssue } from "@/lib/api-types-v2";
 import { ApiError } from "@/lib/api-request";
 import { ErrCodes } from "@/lib/errcode";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { passwordStrengthLabel, validatePasswordStrength } from "@/lib/password";
 import { friendlyError } from "@/lib/validators";
 import { EmailCodeInput } from "@/components/email-code-input";
@@ -68,7 +68,7 @@ import { telegramBotUrl } from "@/lib/safe-url";
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { user, fetchUser } = useAuthStore();
   const { info: systemInfo, fetchInfo: fetchSystemInfo } = useSystemStore();
   const [settings, setSettings] = useState<UserSettings | null>(null);

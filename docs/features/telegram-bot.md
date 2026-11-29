@@ -44,7 +44,7 @@ Bot 由二进制子命令 `bot`（或 `all`）启动，轮询逻辑见 `internal
 - 普通聊天文本在交互等待状态和私聊绑定码判断后立即结束处理，不再进入命令分词、注册表和自定义指令匹配；无参数命令也不会创建无用的参数切片。
 - 自定义指令、禁用指令和配置管理员 ID 会在配置快照上建立只读索引，配置热重载后自动重建，监听与鉴权路径无需逐条扫描配置列表；数据库动态授予的管理员角色仍通过 Telegram ID 专用索引实时判定。
 - 自定义 JavaScript 指令首次执行时完成安全校验和 Goja 编译；相同脚本后续复用有上限的编译缓存。脚本内容变化会生成新缓存键，被安全规则拒绝的脚本不会进入缓存。
-- `/stats` 直接使用数据库状态层的聚合计数，不再复制并排序完整用户、注册码和邀请码列表。
+- `/stats` 直接使用数据库状态层的聚合计数，不再复制并排序完整用户和注册码列表。
 - `/emby` 首次连通性探测最多等待 1.5 秒；成功结果短期复用 30 秒，失败结果复用 5 秒。Emby 地址或 Token 变化会立即生成新的安全缓存键并重新检测，不会继续展示旧配置结果。
 - 管理员用户搜索直接在状态层已有的 UID 顺序索引上匹配，并在达到结果上限后停止，不再为一次 Bot 查询复制完整用户列表。
 - 群组管理面板、JS 内联回调、JS 消息等待和销号确认均有独立容量上限。达到上限时优先清理过期状态，再淘汰最早到期项并停止其定时器，避免交互洪泛持续放大内存与 goroutine。
@@ -85,7 +85,7 @@ Telegram 绑定码只是短期运行时票据，真正的账号绑定以用户�
 | 命令 | 场景 | 说明 |
 | ---- | ---- | ---- |
 | `/admin` | 私聊 | 显示管理员只读查询入口列表。 |
-| `/stats` | 私聊 | 统计用户总数、活跃用户、Telegram 已绑定、Emby 已绑定、待开通 Emby、注册码数量、邀请码数量。 |
+| `/stats` | 私聊 | 统计用户总数、活跃用户、Telegram 已绑定、Emby 已绑定、待开通 Emby、注册码数量。 |
 | `/userinfo <关键词>` | 私聊 | 查询单个用户摘要；匹配命中多个时提示缩小关键词。 |
 | `/twfind <关键词>` | 私聊 | 搜索用户并返回最多 10 条非敏感摘要列表。 |
 | `/twishelp` | 私聊 | 查看管理员帮助文案。 |
@@ -119,7 +119,7 @@ Telegram 绑定码只是短期运行时票据，真正的账号绑定以用户�
 - 每次按钮点击都会重新执行 `telegramAdminID` 校验；非管理员点击只会收到弹窗提示（answerCallbackQuery），不会在群里发消息。
 - 面板有效期为 1 分钟，无操作自动删除；每次操作会刷新过期时间。
 - 非管理员发起的越权指令，连同提示消息会在 30 秒后自动删除；同一成员在同一群 30 秒内只提示一次。匿名身份（sender_chat）发送 `/twguser` 时，同一身份 30 秒内只发一个验证面板。
-- 删除 Emby 账号类操作会尊重用户记录上的 `emby_grant_locked`。通过注册码、白名单码、邀请码、后台授予、Telegram 授予或自助创建获得过 Emby 注册资格的账号，不能通过面板删除 Emby 后再次自助注册。
+- 删除 Emby 账号类操作会尊重用户记录上的 `emby_grant_locked`。通过注册码、白名单码、旧邀请记录、后台授予、Telegram 授予或自助创建获得过 Emby 注册资格的账号，不能通过面板删除 Emby 后再次自助注册。
 
 面板文本可通过 `[Telegram].group_user_panel_template` 自定义，也可在 Web 后台配置页的 Telegram 分组中编辑。留空使用内置模板；未知占位符会原样保留，便于发现拼写错误。面板发在群里、所有群成员可见，因此模板不提供完整邮箱、Emby ID、密码、Token 或服务器线路占位符：`{email}` 只输出遮罩后的邮箱（如 `ab***@example.com`），`{registration_code}` 只输出卡码前 4 位（如 `ABCD***`）；如确需展示 Telegram ID，可显式使用 `{telegram_userid}`。
 
@@ -270,7 +270,7 @@ bot_custom_commands = [
 - 后端会静态拒绝危险 token，并用 8 秒墙钟超时中断长循环或卡死脚本。
 - `getUser(uid)` / `users.get(uid)` / `users.byUID(uid)` 只支持按精确 UID 读取脱敏快照：普通用户只能读取自己，读取其他用户必须当前 Telegram 绑定用户为管理员；不会返回密码、Token、API Key、Emby 内部 ID 或数据库连接信息。
 - `users.search(query, limit)` / `users.list(options)` / `admin.*` 支持管理员受控搜索、列表和单用户写操作；普通用户只能读取自己。开发者模式预览中 `ctx.preview=true`，写操作只返回 `dry_run=true`，不会写入用户数据。
-- `regcodes.generate` / `invites.generate` / `announcements.create`（及对应的 `admin.generateRegcode` / `admin.generateInviteCode` / `admin.createAnnouncement`）只允许管理员调用，预览模式只返回 `dry_run=true` 不写入；成功写入会分别记录 `telegram_js_regcode_generate`、`telegram_js_invite_generate`、`telegram_js_announcement_create` 审计日志，来源标记 `telegram_js`。邀请码生成受 `invite_enabled` 功能开关约束。
+- `regcodes.generate` / `announcements.create`（及对应的 `admin.generateRegcode` / `admin.createAnnouncement`）只允许管理员调用，预览模式只返回 `dry_run=true` 不写入；成功写入会分别记录 `telegram_js_regcode_generate`、`telegram_js_announcement_create` 审计日志，来源标记 `telegram_js`。邀请相关脚本 API 已移除。
 - 每次执行都会写入 `telegram_js_command_execute` 审计日志；开发者页面的沙箱预检写入 `developer_js_sandbox_preview`。
 - Bot 实际执行 `users.setLoginNotify` 成功写入时，会额外记录 `telegram_js_user_notify_update`。
 - `interactions.inline` 的 callback 只接受创建该消息的同一 Telegram 用户、同一 chat、同一 message，默认 2 分钟过期；callback 动作只能使用预定义 `answer` / `edit` / `reply` 静态文本，不会再次执行 JS。
@@ -307,7 +307,6 @@ bot_custom_commands = [
 | `users.exists(uid)` | `uid: number\|string` | `boolean` | 该 UID 是否存在；跨用户查询需管理员，否则 `false`。 |
 | `db.listUsers(options)` / `users.list(options)` | `limit?`, `offset?`, `role?`, `active?` | `UserSnapshot[]` | 管理员可分页/筛选；普通用户仅返回自己。 |
 | `db.listRegcodes(options)` | `limit?`, `offset?` | `RegCodeSnapshot[]` | 管理员专用，脱敏注册码快照，不含用户密钥。 |
-| `db.listInviteCodes(options)` | `limit?`, `offset?` | `InviteCodeSnapshot[]` | 管理员看全部；普通用户只看自己拥有的邀请码。 |
 | `db.listMediaRequests(options)` | `limit?`, `offset?` | `MediaRequestSnapshot[]` | 管理员看全部；普通用户只看自己的求片记录。 |
 | `db.listAnnouncements(options)` | `limit?`, `offset?` | `AnnouncementSnapshot[]` | 可见公告快照，不含正文。 |
 | `db.listTickets(options)` | `limit?`, `offset?` | `TicketSnapshot[]` | 管理员看全部；普通用户只看自己的工单，不含正文。 |
@@ -326,9 +325,6 @@ bot_custom_commands = [
 | `regcodes.get(code)` | `code: string` | `RegCodeSnapshot\|null` | 管理员按精确码值查询脱敏快照。 |
 | `regcodes.generate(options)` / `admin.generateRegcode(options)` | `count?`, `type?`, `days?`, `use_count_limit?`, `validity_time?`, `note?`, `target_username?`, `decoy?` | `{ ok, dry_run?, codes?, count?, type?, days?, error? }` | 管理员批量生成注册/续期/白名单码，写审计日志。 |
 | `regcodes.quick(days?, count?, type?)` | `days?`, `count?`, `type?` | 同 `regcodes.generate` | `generate` 的位置参数简化别名。 |
-| `invites.list(options)` | `limit?`, `offset?` | `InviteCodeSnapshot[]` | 管理员看全部；普通用户看自己的邀请码。 |
-| `invites.generate(options)` / `admin.generateInviteCode(options)` | `days?`, `expires_at?`, `note?`, `target_username?` | `{ ok, dry_run?, code?, invite?, days?, error? }` | 管理员生成邀请码（需 `invite_enabled`），写审计日志。 |
-| `invites.quick(days?)` | `days?` | 同 `invites.generate` | `generate` 的位置参数简化别名（需 `invite_enabled`）。 |
 | `announcements.list(options)` | `limit?`, `offset?` | `AnnouncementSnapshot[]` | 可见公告快照，不含正文。 |
 | `announcements.create(options)` / `admin.createAnnouncement(options)` | `title?`, `content?`, `level?`, `render_mode?`, `visible?`, `pinned?`, `expires_at?` | `{ ok, dry_run?, announcement?, error? }` | 管理员创建公告，写审计日志。 |
 | `announcements.post(title, content, level?)` | `title`, `content`, `level?` | 同 `announcements.create` | `create` 的位置参数简化别名。 |
@@ -666,7 +662,7 @@ Telegram 绑定关系以 PostgreSQL 中的用户记录为准，`TelegramID` 是�
 
 ### 统一状态读取
 
-跨进程状态刷新不限于绑定：所有已匹配的 HTTP 请求会在鉴权前刷新一次 Store，定时任务会在每次执行前刷新，Telegram 则在每个非空更新批次开始时刷新。版本未变化时 PostgreSQL 只返回版本号，不会传输或反序列化整份业务 JSONB；任一边界刷新失败都会停止当前请求、任务或 update 批次，避免用旧的用户、邀请码、工单、邀请关系或权限状态继续读取、鉴权和操作。
+跨进程状态刷新不限于绑定：所有已匹配的 HTTP 请求会在鉴权前刷新一次 Store，定时任务会在每次执行前刷新，Telegram 则在每个非空更新批次开始时刷新。版本未变化时 PostgreSQL 只返回版本号，不会传输或反序列化整份业务 JSONB；任一边界刷新失败都会停止当前请求、任务或 update 批次，避免用旧的用户、工单或权限状态继续读取、鉴权和操作。
 
 Web 解绑、管理员解绑和删除账号会同时撤销该用户的短期 Telegram 绑定票据，避免 Bot、Web 和历史绑定码在短时间内显示不同状态。Telegram 用户删除用户名时不会用空值覆盖历史用户名，但重新绑定或管理员修改绑定会以新的 Telegram ID 为准。
 

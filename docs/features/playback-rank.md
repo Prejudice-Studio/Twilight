@@ -156,7 +156,7 @@
 | `/playrank` | 用户页，脱敏榜单，日/周/月/总榜切换 + 按单集/按整部剧切换 + 按次数/按时长切换 |
 | `/admin/playrank` | 管理页，含 `uid`、同步窗口选择与「同步活动日志」按钮（调 `adminGetEmbyActivityLogs`），并用徽标显示当前时长口径是净时长还是墙上时长 |
 
-两个页面的媒体榜共用 `webui/src/components/play-rank-media-label.tsx` 渲染标题区（剧名 + 集数徽标或「未知」占位 + 单集标题），改样式改一处即可。集数的文案走 `playRank.seasonEpisode` / `playRank.episodeOnly` / `playRank.episodeUnknown` 三条 i18n key，改显示方式不用动后端。
+两个页面的媒体榜共用 `webui/src/components/play-rank-media-label.tsx` 渲染标题区（剧名 + 集数徽标或「未知」占位 + 单集标题），改样式改一处即可。集数的文案走 `playRank.seasonEpisode` / `playRank.episodeOnly` / `playRank.episodeUnknown` 三条 文案键，改显示方式不用动后端。
 
 两个榜都把当前排序指标那一列用正常字重显示、另一列压暗，表头同步高亮：两列数字并排时，不标出来就看不出这一屏究竟是照哪一列排的。
 

@@ -4,7 +4,7 @@
 
 ## 目标
 
-- 业务域清晰：用户、Emby、Telegram、邮箱、邀请、注册码、求片、工单、调度、安全、配置管理等模块可以独立定位、测试和演进。
+- 业务域清晰：用户、Emby、Telegram、邮箱、注册码、求片、工单、调度、安全、配置管理等模块可以独立定位、测试和演进。
 - 依赖方向单一：HTTP 层适配请求，业务层表达状态转移，外部 client 只负责远端协议，store 只负责持久化和原子写入。
 - 统一横切能力：鉴权、审计、限流、错误码、配置读取、敏感信息脱敏、路径安全和响应 envelope 只能有一套实现。
 - 可渐进迁移：不为了“目录好看”一次性搬动大文件；每次拆分都必须有测试和行为兼容说明。
@@ -50,7 +50,7 @@ cmd/twilight
 | Emby | `emby*.go`、`admin_emby_user_actions.go` | Emby client、设备审查、账号同步保持独立文件；跨用户批量操作放 service |
 | Telegram | `telegram*.go` | Bot 生命周期、命令、绑定、JS 沙箱分离；Bot 输出统一走脱敏 helper |
 | 邮箱 | `email_*.go` | 发信 client、验证码 service、管理员审查 handler 继续分离 |
-| 邀请与注册码 | `invite_*.go`、`regcode_handlers.go`、`business.go` | 邀请树、卡码生成、卡码消费从 `business.go` 逐步抽出 |
+| 注册码 | `regcode_handlers.go`、`code_use_handlers.go`、`business.go` | 卡码生成、校验与消费 |
 | 配置管理 | `config_admin.go` | schema 定义、值映射、TOML 保存、备份恢复按职责拆小文件 |
 | 调度 | `scheduler_*.go`、`admin_jobs.go` | job 定义、执行器、运行记录、手动触发保持分离 |
 | 安全与审计 | `audit_handlers.go`、`violation_handlers.go`、`ratelimit.go` | 审计写入 helper 仍作为横切能力，不复制到各业务域 |
@@ -77,8 +77,8 @@ Handler 不应做：
 
 Service 适合承载以下逻辑：
 
-- 多实体状态转移，例如“消费邀请码并更新用户有效期和关系”。
-- 需要单元测试的业务分支，例如注册码状态、邀请树生成、设备审查聚合。
+- 多实体状态转移，例如“消费注册码并更新用户有效期和资格”。
+- 需要单元测试的业务分支，例如注册码状态、Emby 设备审查聚合。
 - 多 handler 复用的流程，例如管理员批量用户操作。
 - 外部副作用前的本地权限校验和容量校验。
 
@@ -120,7 +120,7 @@ WebUI（`webui/`，Next.js App Router）是唯一前端，依赖方向：
 
 | 层级 | 职责 |
 | ---- | ---- |
-| `webui/src/lib` | API 客户端与请求边界、i18n、`safe-url` / `safe-render` 等横切能力 |
+| `webui/src/lib` | API 客户端与请求边界、简体中文文案、`safe-url` / `safe-render` 等横切能力 |
 | `webui/src/hooks` | `useAsyncResource` 等可复用读取 hook（负责 `AbortSignal` 取消与乱序保护） |
 | `webui/src/store` | 跨页面共享的小状态，例如系统信息 store |
 | `webui/src/components` | 公共与领域组件；管理页专用组件放 `components/admin/*` |
@@ -170,7 +170,7 @@ WebUI（`webui/`，Next.js App Router）是唯一前端，依赖方向：
 | 文件 | 建议拆分方向 |
 | ---- | ------------ |
 | `internal/api/handlers.go` | 用户自助、管理员用户、Emby 绑定相关逻辑分文件 |
-| `internal/api/business.go` | 注册码、邀请树、批量结果、用户排序分别靠近业务域 |
+| `internal/api/business.go` | 注册码预览、批量结果和用户排序分别靠近业务域 |
 | `internal/api/config_admin.go` | schema 定义、值映射、TOML 保护、备份恢复分文件 |
 | `internal/api/app_test.go` | 按业务域拆成聚焦测试文件 |
 | 大型前端页面 | 抽成 `components/admin/*` 业务面板，页面保留路由组合 |
@@ -194,7 +194,7 @@ WebUI（`webui/`，Next.js App Router）是唯一前端，依赖方向：
 - [ ] 是否泄露 Token、Secret、密码、API Key、数据库 URL 或服务器线路？
 - [ ] 是否新增了未说明 TTL/失效策略的缓存？
 - [ ] 是否新增后台状态变更但没有审计日志？
-- [ ] 是否新增用户可见文案但没有补 i18n？
+- [ ] 是否新增用户可见文案但没有补简体中文目录？
 - [ ] 是否新增 API 但没有同步前端客户端和文档？
 - [ ] 是否改变现有路由、错误码或响应结构但没有兼容说明？
 

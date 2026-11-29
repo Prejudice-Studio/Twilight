@@ -50,7 +50,7 @@ import { api, type MediaRequest, type MediaRequestStatusCounts } from "@/lib/api
 import { ApiError } from "@/lib/api-request";
 import { formatDate } from "@/lib/utils";
 import { mediaRequestExternalUrl } from "@/lib/media-external-url";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { sanitizeMediaPosterUrl } from "@/lib/media-poster-url";
 
 type AdminRequestStatus = keyof MediaRequestStatusCounts;
@@ -121,7 +121,7 @@ function mediaRequestSourceClass(source: string): string {
 export default function AdminRequestsPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [requests, setRequests] = useState<MediaRequest[]>([]);
   const [total, setTotal] = useState(0);
   const [requestTotal, setRequestTotal] = useState(0);

@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAsyncHandler } from "@/hooks/use-async-handler";
 import { useAuthStore } from "@/store/auth";
 import { api } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { passwordStrengthLabel, validatePasswordStrength } from "@/lib/password";
 
 /**
@@ -31,7 +31,7 @@ import { passwordStrengthLabel, validatePasswordStrength } from "@/lib/password"
 export function EmbyPendingModal() {
   const { user, fetchUser } = useAuthStore();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const handle = useAsyncHandler();
 
   const [open, setOpen] = useState(false);

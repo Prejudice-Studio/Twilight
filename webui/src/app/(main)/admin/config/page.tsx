@@ -53,7 +53,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError } from "@/components/layout/page-state";
 import { api } from "@/lib/api";
 import { deepClone } from "@/lib/deep-clone";
-import { useI18n, type MessageKey, type MessageParams } from "@/lib/i18n";
+import { useCopy, type MessageKey, type MessageParams } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -271,7 +271,7 @@ function SecretField({
   value: string;
   onChange: (v: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [visible, setVisible] = useState(false);
   const [draft, setDraft] = useState("");
   const untouched = value === SECRET_UNCHANGED;
@@ -346,7 +346,7 @@ function ListField({
   onChange: (v: unknown[]) => void;
   presets?: string[];
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const items = toEditorList(value);
 
   const addItem = () => onChange([...items, ""]);
@@ -441,7 +441,7 @@ function CommandMapField({
   value: unknown;
   onChange: (v: Array<{ command: string; reply: string }>) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const rows = toCommandRows(value);
   const updateRow = (idx: number, patch: Partial<{ command: string; reply: string }>) => {
     const next = [...rows];
@@ -603,7 +603,7 @@ function FieldRow({
   onReset: () => void;
   highlight?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const labelRef = useRef<HTMLDivElement>(null);
   const showFullDescription = field.key === "group_user_panel_template";
 
@@ -740,7 +740,6 @@ const COLLAPSED_LINKS: Record<string, { href: string; labelKey: MessageKey }> = 
   DeviceLimit: { href: "/admin/security", labelKey: "adminConfig.manageInSecurity" },
   AuditLog: { href: "/admin/security", labelKey: "adminConfig.manageInSecurity" },
   Telegram: { href: "/admin/telegram", labelKey: "adminConfig.manageInTelegram" },
-  SAR: { href: "/admin/invite", labelKey: "adminConfig.manageInInvite" },
   Scheduler: { href: "/admin/scheduler", labelKey: "adminConfig.manageInScheduler" },
   Database: { href: "/admin/database", labelKey: "adminConfig.manageInDatabase" },
 };
@@ -771,7 +770,7 @@ function SectionCard({
   // footer 用于在 section 字段之后注入自定义操作区（如 Email 的「发送测试邮件」）。
   footer?: React.ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const Icon = SECTION_ICONS[section.key] || CircleDot;
   const visibleFields = searchText
     ? section.fields.filter((f) => matchedFieldKeys.has(f.key))
@@ -860,7 +859,7 @@ function SectionCard({
 // ==================== 邮箱发信测试 ====================
 
 function EmailTestPanel() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const [to, setTo] = useState("");
   const [sending, setSending] = useState(false);
@@ -944,7 +943,7 @@ function SectionPicker({
   changedCounts: Record<string, number>;
   onSelect: (key: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const categoryTitles = new Map(categories.map((category) => [category.key, category.title]));
 
   return (
@@ -987,7 +986,7 @@ function SectionNav({
   changedCounts: Record<string, number>;
   onSelect: (key: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   // 把 section 按 category 分组，未声明 category 的统一归到 FALLBACK_CATEGORY。
   const grouped: Array<{ category: ConfigCategory; sections: ConfigSection[] }> = [];
   const seen = new Map<string, ConfigSection[]>();
@@ -1063,7 +1062,7 @@ function SectionNav({
 
 export default function AdminConfigPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { confirm } = useConfirm();
   const { fetchInfo: fetchSystemInfo } = useSystemStore();
 
@@ -1723,7 +1722,7 @@ export default function AdminConfigPage() {
 
         <Tabs className="min-w-0" value={activeTab} onValueChange={handleTabChange}>
           <div className="min-w-0 pb-1">
-            <TabsList className="i18n-stable-tabs grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:h-10 sm:w-auto sm:grid-cols-none">
+            <TabsList className="stable-tabs grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:h-10 sm:w-auto sm:grid-cols-none">
               <TabsTrigger value="visual" className="min-w-0 gap-1.5 px-2 sm:px-4">
                 <SlidersHorizontal className="h-4 w-4" />
                 {t("adminConfig.tabVisual")}

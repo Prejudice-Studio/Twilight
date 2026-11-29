@@ -829,34 +829,7 @@ func (a *App) previewCode(ctx context.Context, code string, user store.User) (ma
 		if regcodeStatus(reg) != "available" {
 			return nil, "", false
 		}
-		return codePreview("regcode", reg.Type, normalizeRegCodeDays(reg.Days), ""), "regcode", true
-	}
-	if invite, ok := a.store().InviteCode(code); ok {
-		if !invite.Active || (invite.ExpiredAt > 0 && invite.ExpiredAt <= time.Now().Unix()) || (invite.UseCountLimit != -1 && invite.UseCount >= invite.UseCountLimit) {
-			return nil, "", false
-		}
-		if _, hasParent := a.store().ParentOf(user.UID); hasParent {
-			return nil, "", false
-		}
-		if invite.InviterUID == user.UID {
-			return nil, "", false
-		}
-		if invite.TargetUsername != "" && !strings.EqualFold(invite.TargetUsername, user.Username) {
-			return nil, "", false
-		}
-		inviter := ""
-		if u, ok := a.store().User(invite.InviterUID); ok {
-			if !u.Active {
-				return nil, "", false
-			}
-			if maxDays, _ := a.maxCodeDays(u); maxDays <= 0 {
-				return nil, "", false
-			}
-			inviter = u.Username
-		} else {
-			return nil, "", false
-		}
-		return codePreview("invite", 1, invite.Days, inviter), "invite", true
+		return codePreview("regcode", reg.Type, normalizeRegCodeDays(reg.Days)), "regcode", true
 	}
 	return nil, "", false
 }

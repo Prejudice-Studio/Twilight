@@ -2,10 +2,10 @@
 
 import { Megaphone } from "lucide-react";
 import { AnnouncementBoard } from "@/components/announcement-board";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export default function UserAnnouncementsPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   return (
     <div className="space-y-6">

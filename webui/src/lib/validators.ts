@@ -7,7 +7,7 @@
 //   - 函数纯粹：仅做规则判断，不抛 toast 也不调 API；调用方决定如何展示
 //   - 返回 { ok, message } 一致结构，便于 form 抽象统一处理
 //   - 用户名 / regcode 等业务字段的 message 文案与后端 validate.go 错误对齐，
-//     方便后端 i18n 切换时前端只需改 catalog 不改逻辑
+//     前端校验文案集中管理，避免在逻辑中重复硬编码
 
 export interface ValidationResult {
   ok: boolean;
@@ -81,7 +81,7 @@ export function validateEmailOptional(email: string): ValidationResult {
   return { ok: true, message: "" };
 }
 
-// === 注册码 / 邀请码长度 ===
+// === 注册码长度 ===
 // 后端 generators 默认 12 字符，但接受 6-32（见 internal/api 系列 handler）。
 const CODE_MIN_LEN = 4;
 const CODE_MAX_LEN = 64;
@@ -89,7 +89,7 @@ const CODE_MAX_LEN = 64;
 export function validateRegcodeFormat(code: string): ValidationResult {
   const value = code.trim();
   if (!value) {
-    return { ok: false, message: "请填写注册码 / 邀请码" };
+    return { ok: false, message: "请填写注册码" };
   }
   if (value.length < CODE_MIN_LEN || value.length > CODE_MAX_LEN) {
     return {
@@ -103,7 +103,7 @@ export function validateRegcodeFormat(code: string): ValidationResult {
   return { ok: true, message: "" };
 }
 
-// === 数值范围（管理员 regcode / invite 创建表单用） ===
+// === 数值范围（注册码表单用） ===
 export function validatePositiveInt(
   value: number | string,
   label: string,
@@ -196,34 +196,11 @@ export const ERROR_CODE_FRIENDLY: Partial<Record<ErrCode, string>> = {
   EMBY_MISSING_CREDENTIALS: "请填写 Emby 用户名和密码",
   EMBY_INPUT_TOO_LONG: "Emby 用户名 / 密码长度超出限制",
   EMBY_DELETE_FAILED: "删除 Emby 账号失败，请稍后重试或联系管理员",
-  CODE_EMPTY: "请填写卡码 / 邀请码",
+  CODE_EMPTY: "请填写卡码",
   CODE_INVALID: "卡码无效或已过期",
   CODE_ALREADY_EMBY_BOUND: "当前账号已绑定 Emby，请使用续期码",
   CODE_REGISTRATION_GRANT_ALREADY_USED: "当前账号已使用过 Emby 注册资格，不能重复使用注册类卡码",
   REGCODE_NOT_FOUND: "注册码不存在",
-  INVITE_DISABLED: "邀请功能未开启",
-  INVITE_CANNOT_INVITE: "当前账号暂不能生成邀请码",
-  INVITE_NOT_FOUND: "邀请码无效或已停用",
-  INVITE_SELF_GENERATE: "不能使用自己生成的邀请码",
-  INVITE_ALREADY_HAS_PARENT: "当前账号已存在邀请上级，不能重复加入邀请树",
-  INVITE_TARGET_MISMATCH: "此邀请码仅限指定用户使用",
-  INVITER_UNAVAILABLE: "邀请人状态不可用",
-  INVITE_DEPTH_EXCEEDED: "邀请树层级已达上限",
-  INVITE_ROOT_FULL: "邀请树人数已达上限",
-  INVITER_DAYS_SHORT: "邀请人有效期不足",
-  INVITE_DAYS_OUT_OF_RANGE: "邀请码天数超出允许范围",
-  INVITE_EXPIRES_BEFORE_NOW: "邀请码过期时间必须晚于当前时间",
-  INVITE_TARGET_USERNAME_INVALID: "目标用户名长度需为 3-32 字符，且不能包含特殊路径或注入字符",
-  INVITE_GENERATION_CONFLICT: "邀请码 / 续期码生成冲突，请重试",
-  INVITE_RENEW_USER_DISABLED: "账号已被禁用，无法生成续期码",
-  INVITE_RENEW_REQUIRES_EMBY: "请先绑定 Emby 账号后再生成续期码",
-  INVITE_RENEW_BAD_TARGET: "目标用户无效",
-  INVITE_RENEW_NOT_DIRECT_CHILD: "只能给自己的直属下级生成续期码",
-  INVITE_RENEW_TARGET_MISSING: "目标用户不存在",
-  INVITE_RENEW_DAYS_OUT_OF_RANGE: "续期天数超出允许范围",
-  INVITE_DETACH_NOT_DIRECT_CHILD: "只能断开自己的直属下级",
-  INVITE_DETACH_NOT_EXPIRED: "只能断开已到期的下级",
-  INVITE_EMBY_ALREADY_BOUND: "当前账号已绑定 Emby",
   REGCODE_TYPE_INVALID: "注册码类型无效",
   REGCODE_TARGET_USERNAME_INVALID: "目标用户名长度需为 3-32 字符，且不能包含特殊路径或注入字符",
   REGCODE_GENERATE_CONFLICT: "注册码生成冲突，请调整格式或随机算法后重试",

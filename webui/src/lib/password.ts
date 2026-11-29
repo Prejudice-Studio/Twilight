@@ -1,7 +1,7 @@
 // Frontend password strength rule. Keep this in sync with the Go backend
 // password validation policy.
-// 提示文案走 i18n（translate 可在 React 组件树外使用），不再写死简体中文。
-import { translate } from "@/lib/i18n";
+// 提示文案走 简中文案（translate 可在 React 组件树外使用），不再写死简体中文。
+import { translate } from "@/lib/copy";
 
 export interface PasswordStrengthResult {
   ok: boolean;

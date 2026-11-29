@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api, type UserInfo } from "@/lib/api";
 import { friendlyError } from "@/lib/validators";
 
@@ -33,7 +33,7 @@ export function AdminEmailDialog({
   user: UserInfo | null;
   onDone: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [markVerified, setMarkVerified] = useState(true);

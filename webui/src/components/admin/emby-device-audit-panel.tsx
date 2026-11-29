@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/select";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useI18n, type MessageKey, type MessageParams } from "@/lib/i18n";
+import { useCopy, type MessageKey, type MessageParams } from "@/lib/copy";
 import { api } from "@/lib/api";
 import type { EmbyAuditDevice, EmbyAuditUser, EmbyDeviceAuditData } from "@/lib/api-types";
 
@@ -150,7 +150,7 @@ function deviceMatchesCategory(
 }
 
 export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?: boolean } = {}) {
-  const { t, locale } = useI18n();
+  const { t, locale } = useCopy();
   const { toast } = useToast();
   const { confirmAction } = useConfirm();
 
@@ -160,6 +160,8 @@ export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?:
 
   const [view, setView] = useState<ViewMode>("users");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [category, setCategory] = useState<CategoryKey>("all");
   const [clientFilter, setClientFilter] = useState<string>(CLIENT_ALL);
   const [sortKey, setSortKey] = useState<SortKey>("devices");
@@ -178,7 +180,14 @@ export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?:
     setLoading(true);
     setError(null);
     try {
-      const res = await api.adminGetEmbyDeviceAudit(refresh, controller.signal);
+      const res = await api.adminGetEmbyDeviceAudit(refresh, controller.signal, {
+        page,
+        per_page: 200,
+        search: debouncedSearch,
+        category,
+        client: clientFilter === CLIENT_ALL ? undefined : clientFilter === CLIENT_UNKNOWN ? "" : clientFilter,
+        sort: sortKey,
+      });
       if (controller.signal.aborted || sequence !== reloadSequenceRef.current) return;
       if (res.success && res.data) {
         setData(res.data);
@@ -197,12 +206,21 @@ export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?:
         if (sequence === reloadSequenceRef.current) setLoading(false);
       }
     }
-  }, [t, toast]);
+  }, [t, toast, page, debouncedSearch, category, clientFilter, sortKey]);
 
   useEffect(() => {
     void reload(false);
     return () => reloadAbortRef.current?.abort();
   }, [reload]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, category, clientFilter, sortKey]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpanded((prev) => {
@@ -288,7 +306,8 @@ export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?:
   const clientFilterActive = clientFilter !== CLIENT_ALL;
   const clientFilterTarget = clientFilter === CLIENT_UNKNOWN ? "" : clientFilter;
   const clientFilterLabel = clientFilterTarget || t("deviceAudit.clientUnknown");
-  const q = search.trim().toLowerCase();
+  // Search runs against the complete server-side inventory before pagination.
+  const q = "";
 
   // 当前客户端筛选下，某用户应展示的设备子集（筛选未生效则为全部设备）。
   const devicesForUser = useCallback(
@@ -708,6 +727,7 @@ export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?:
             onLoadMore={() => setDeviceRowLimit((current) => current + AUDIT_ROW_BATCH_SIZE)}
             t={t}
           />
+          <AuditPageFooter page={data?.page ?? page} pages={data?.pages ?? 1} loading={loading} onPage={setPage} t={t} />
         </div>
       ) : visibleUsers.length === 0 ? (
         <Card>
@@ -739,6 +759,7 @@ export default function AdminDeviceAuditPanel({ embedded = false }: { embedded?:
             onLoadMore={() => setUserRowLimit((current) => current + AUDIT_ROW_BATCH_SIZE)}
             t={t}
           />
+          <AuditPageFooter page={data?.page ?? page} pages={data?.pages ?? 1} loading={loading} onPage={setPage} t={t} />
         </div>
       )}
     </div>
@@ -1162,6 +1183,18 @@ function AuditBatchFooter({ shown, total, onLoadMore, t }: { shown: number; tota
           {t("deviceAudit.loadMoreRows")}
         </Button>
       )}
+    </div>
+  );
+}
+
+function AuditPageFooter({ page, pages, loading, onPage, t }: { page: number; pages: number; loading: boolean; onPage: (page: number) => void; t: TFunc }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2 text-xs text-muted-foreground">
+      <span>{t("common.pageStatus", { page, pages: Math.max(1, pages) })}</span>
+      <div className="flex gap-2">
+        <Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => onPage(Math.max(1, page - 1))}>{t("common.previousPage")}</Button>
+        <Button variant="outline" size="sm" disabled={loading || page >= pages} onClick={() => onPage(page + 1)}>{t("common.nextPage")}</Button>
+      </div>
     </div>
   );
 }

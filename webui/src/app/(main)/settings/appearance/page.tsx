@@ -25,7 +25,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError, PageLoading } from "@/components/layout/page-state";
 import { useAuthStore } from "@/store/auth";
 import { api } from "@/lib/api";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 import { emitRegionRefresh, RegionRefreshKeys } from "@/lib/region-refresh";
 import { normalizeBackgroundImageValue } from "@/lib/safe-url";
 import ThemeCustomizer from "@/components/theme-customizer";
@@ -81,7 +81,7 @@ const gradientPresets: Array<{ nameKey: MessageKey; value: string }> = [
 export default function AppearanceSettingsPage() {
   const { user } = useAuthStore();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
 
   // 背景配置
   const [bgConfig, setBgConfig] = useState<BackgroundConfig>({
@@ -686,7 +686,7 @@ export default function AppearanceSettingsPage() {
             <h1 className="text-2xl font-bold sm:text-3xl">{t("appearance.title")}</h1>
             <p className="text-sm text-muted-foreground">{t("appearance.description")}</p>
           </div>
-          <TabsList className="i18n-stable-tabs grid h-auto w-full grid-cols-3 sm:w-auto">
+          <TabsList className="stable-tabs grid h-auto w-full grid-cols-3 sm:w-auto">
             <TabsTrigger value="background" className="gap-2">
               <Palette className="h-4 w-4" />
               {t("appearance.backgroundTab")}

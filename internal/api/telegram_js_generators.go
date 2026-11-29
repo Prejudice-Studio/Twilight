@@ -2,7 +2,6 @@ package api
 
 import (
 	"strings"
-	"time"
 
 	"github.com/dop251/goja"
 
@@ -28,23 +27,6 @@ func (a *App) developerJSRegcodesAPI(vm *goja.Runtime, user *store.User, opts de
 		// 直接给天数 / 数量 / 类型即可。未传的参数沿用 generate 的默认值（30 天 / 1 个 / 注册码）。
 		"quick": func(call goja.FunctionCall) goja.Value {
 			return a.developerJSQuickRegcode(vm, user, opts, logs, call)
-		},
-	}
-}
-
-// developerJSInvitesAPI exposes admin-only invite code generation helpers.
-func (a *App) developerJSInvitesAPI(vm *goja.Runtime, user *store.User, opts developerJSRunOptions, logs *[]string) map[string]any {
-	return map[string]any{
-		"list": func(call goja.FunctionCall) goja.Value {
-			return vm.ToValue(a.developerJSListInviteCodes(user, call.Argument(0).Export(), logs))
-		},
-		"generate": func(call goja.FunctionCall) goja.Value {
-			return a.developerJSGenerateInviteCode(vm, user, opts, logs, call.Argument(0).Export())
-		},
-		// quick(days?) 是 generate 的位置参数简化版：只给天数即可生成单个邀请码，
-		// 不传则使用配置默认天数。其余校验（功能开关 / 天数上限 / 去重 / 审计）完全复用 generate。
-		"quick": func(call goja.FunctionCall) goja.Value {
-			return a.developerJSQuickInvite(vm, user, opts, logs, call)
 		},
 	}
 }
@@ -176,9 +158,6 @@ func (a *App) developerJSGenerateRegcode(vm *goja.Runtime, actor *store.User, op
 	for _, c := range a.store().ListRegCodes() {
 		existingCodes[c.Code] = true
 	}
-	for _, c := range a.store().ListAllInviteCodes() {
-		existingCodes[c.Code] = true
-	}
 	maxAttempts := 10
 	if strings.Contains(algorithm, "16") {
 		maxAttempts = 20
@@ -236,109 +215,6 @@ func (a *App) developerJSGenerateRegcode(vm *goja.Runtime, actor *store.User, op
 		"codes":        codes,
 		"decoy":        decoy,
 		"script_api":   "regcodes.generate",
-		"private_chat": opts.PrivateChat,
-	})
-	return vm.ToValue(result)
-}
-
-func (a *App) developerJSGenerateInviteCode(vm *goja.Runtime, actor *store.User, opts developerJSRunOptions, logs *[]string, options any) goja.Value {
-	result := map[string]any{"ok": false}
-	if !developerJSAdminUser(actor, logs, "invites.generate") {
-		result["error"] = "admin_required"
-		return vm.ToValue(result)
-	}
-	if !a.cfg().InviteEnabled {
-		result["error"] = "invite_disabled"
-		return vm.ToValue(result)
-	}
-	if a.runtimeDatabaseMismatch() {
-		result["error"] = "storage_mismatch"
-		return vm.ToValue(result)
-	}
-	values, _ := options.(map[string]any)
-	if values == nil {
-		values = map[string]any{}
-	}
-
-	days := developerJSOptionInt(values, a.cfg().InviteDefaultDays, "days")
-	maxDays, _ := a.maxCodeDays(*actor)
-	if days <= 0 || days > maxDays {
-		result["error"] = "days_out_of_range"
-		result["max_days"] = maxDays
-		return vm.ToValue(result)
-	}
-
-	expiresAt := int64(developerJSOptionInt(values, -1, "expires_at", "expired_at"))
-	if expiresAt > 0 && expiresAt <= time.Now().Unix() {
-		result["error"] = "expires_before_now"
-		return vm.ToValue(result)
-	}
-
-	targetUsername := strings.TrimSpace(developerJSOptionString(values, "target_username"))
-	if targetUsername != "" && !validRegcodeTargetUsername(targetUsername) {
-		result["error"] = "invalid_target_username"
-		return vm.ToValue(result)
-	}
-
-	note := truncateString(developerJSOptionString(values, "note"), 255)
-	format := a.inviteCodeFormat(developerJSOptionString(values, "format"))
-	algorithm := firstNonEmpty(developerJSOptionString(values, "random_algorithm", "algorithm"), a.cfg().InviteCodeRandomAlgorithm, "hex10")
-
-	result["days"] = days
-	if targetUsername != "" {
-		result["target_username"] = targetUsername
-	}
-
-	if opts.Preview {
-		result["dry_run"] = true
-		result["ok"] = true
-		return vm.ToValue(result)
-	}
-
-	code := ""
-	for attempt := 0; attempt < 20; attempt++ {
-		candidate := generateInviteCode(format, algorithm, days, 1)
-		if _, exists := a.store().InviteCode(candidate); exists {
-			continue
-		}
-		if _, exists := a.store().RegCode(candidate); exists {
-			continue
-		}
-		code = candidate
-		break
-	}
-	if code == "" {
-		result["error"] = "generation_conflict"
-		return vm.ToValue(result)
-	}
-
-	invite := store.InviteCode{
-		Code:           code,
-		UID:            actor.UID,
-		InviterUID:     actor.UID,
-		Days:           days,
-		UseCountLimit:  1,
-		Active:         true,
-		Note:           note,
-		TargetUsername: targetUsername,
-		CreatedAt:      time.Now().Unix(),
-		ExpiredAt:      expiresAt,
-	}
-	if err := a.store().UpsertInviteCode(invite); err != nil {
-		result["error"] = err.Error()
-		return vm.ToValue(result)
-	}
-
-	result["ok"] = true
-	result["code"] = code
-	result["invite"] = developerJSInviteSnapshot(invite)
-	if logs != nil && len(*logs) < 8 {
-		*logs = append(*logs, "invites.generate created invite code")
-	}
-	a.auditEntryIP("telegram", actor.UID, actor.Username, "telegram_js_invite_generate", "admin", 0, map[string]any{
-		"code":         code,
-		"days":         days,
-		"script_api":   "invites.generate",
 		"private_chat": opts.PrivateChat,
 	})
 	return vm.ToValue(result)
@@ -424,16 +300,6 @@ func (a *App) developerJSQuickRegcode(vm *goja.Runtime, actor *store.User, opts 
 		values["type"] = v.ToInteger()
 	}
 	return a.developerJSGenerateRegcode(vm, actor, opts, logs, values)
-}
-
-// developerJSQuickInvite adapts the positional quick(days?) form to
-// developerJSGenerateInviteCode.
-func (a *App) developerJSQuickInvite(vm *goja.Runtime, actor *store.User, opts developerJSRunOptions, logs *[]string, call goja.FunctionCall) goja.Value {
-	values := map[string]any{}
-	if v := call.Argument(0); !goja.IsUndefined(v) && !goja.IsNull(v) {
-		values["days"] = v.ToInteger()
-	}
-	return a.developerJSGenerateInviteCode(vm, actor, opts, logs, values)
 }
 
 // developerJSQuickAnnouncement adapts the positional post(title, content, level?)

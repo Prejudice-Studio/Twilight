@@ -21,11 +21,11 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError } from "@/components/layout/page-state";
 import { api, type TelegramRebindRequest } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export default function AdminTelegramRebindRequestsPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [requests, setRequests] = useState<TelegramRebindRequest[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);

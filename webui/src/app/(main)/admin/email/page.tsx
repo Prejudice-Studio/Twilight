@@ -29,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { AdminConfigSections } from "@/components/admin/config-section-editor";
 import { useAsyncResource } from "@/hooks/use-async-resource";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 import { api } from "@/lib/api";
 import type { EmailAdminData } from "@/lib/api-types";
 
@@ -48,7 +48,7 @@ function formatUnix(seconds: number | null | undefined, locale: string): string 
 }
 
 export default function AdminEmailPage() {
-  const { t, locale } = useI18n();
+  const { t, locale } = useCopy();
   const { toast } = useToast();
   const { confirm } = useConfirm();
 

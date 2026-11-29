@@ -15,7 +15,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api } from "@/lib/api";
 import type { ConfigField, ConfigSchema, ConfigSection } from "@/lib/api-types";
 import { deepClone } from "@/lib/deep-clone";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 function toEditorList(value: unknown): string[] {
   if (Array.isArray(value)) return value.map((item) => String(item ?? ""));
@@ -44,7 +44,7 @@ function isChanged(a: unknown, b: unknown): boolean {
 }
 
 function SecretInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
@@ -69,7 +69,7 @@ function SecretInput({ value, onChange }: { value: string; onChange: (value: str
 }
 
 function ListInput({ value, onChange }: { value: unknown; onChange: (value: string[]) => void }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const items = toEditorList(value);
   return (
     <div className="space-y-2">
@@ -113,7 +113,7 @@ function CommandMapInput({
   value: unknown;
   onChange: (value: Array<{ command: string; reply: string }>) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const rows = toCommandRows(value);
   return (
     <div className="space-y-2">
@@ -253,7 +253,7 @@ export function AdminConfigSections({
   notice?: string;
 }) {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [schema, setSchema] = useState<ConfigSchema | null>(null);
   const [values, setValues] = useState<Record<string, Record<string, unknown>>>({});
   const [original, setOriginal] = useState<Record<string, Record<string, unknown>>>({});

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { api } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { endRevokedSession } from "@/store/auth";
 import { TwoFactorSetup, TwoFactorStatus, twoFactorErrorKey } from "@/lib/two-factor";
 import { useRecoveryDisplay } from "@/components/two-factor-recovery";
@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function TwoFactorSettings() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [status, setStatus] = useState<TwoFactorStatus | null>(null);
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [password, setPassword] = useState("");

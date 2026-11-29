@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 import { RegionRefreshKeys } from "@/lib/region-refresh";
 import { useRegionRefresh } from "@/hooks/use-region-refresh";
 import { normalizeBackgroundImageValue } from "@/lib/safe-url";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 import { buildLoginRedirect } from "@/lib/auth-routes";
 
@@ -87,7 +87,7 @@ export default function MainLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isLoading = useAuthStore((s) => s.isLoading);

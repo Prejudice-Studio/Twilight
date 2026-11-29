@@ -39,7 +39,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 interface ApiKey {
   id: number;
@@ -63,7 +63,7 @@ function isNormalOps(k: { allow_query: boolean }) {
 
 export default function ApiKeyPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { confirm } = useConfirm();
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [isSaving, setIsSaving] = useState(false);

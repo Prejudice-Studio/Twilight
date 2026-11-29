@@ -91,12 +91,6 @@ V2 基础协议入口使用 `/api/v2`，当前只提供不带秘密的能力协�
 | POST | `/api/v2/signin` | User | V2 签到动作；复用签到开关、幂等日期判断、积分记录和审计 |
 | POST | `/api/v2/signin/renew` | User | V2 积分续期动作；复用 Emby 绑定、余额和 Store 原子扣分校验 |
 | PUT | `/api/v2/signin/preferences` | User | V2 用户自动续期开关；只接受严格布尔值并复用资格、审计规则 |
-| GET | `/api/v2/invite/summary` | User | 聚合邀请配置、当前关系、直属下级、邀请树和本人邀请码；私有 `no-store` 响应 |
-| POST | `/api/v2/invite/codes` | User | V2 创建邀请码；复用邀请开关、限额、目标用户和审计规则 |
-| POST | `/api/v2/invite/renew-codes` | User | V2 创建直属下级续期码；复用真实 Emby、有效期和原子存储校验 |
-| DELETE | `/api/v2/invite/codes/{code}` | User | V2 删除本人邀请码；删除邀请码不解除已建立的邀请关系 |
-| POST | `/api/v2/invite/children/{uid}/detach-expired` | User | V2 删除符合条件的直属下级 Emby 并断开关系；邀请关闭时仍可维护历史关系 |
-| POST | `/api/v2/invite/me/detach-expired` | User | V2 当前用户主动清理符合条件的上级关系及 Emby |
 | GET | `/api/v2/admin/announcements` | Admin | V2 公告分页资源；服务端筛选隐藏/过期状态，不缓存 |
 | POST | `/api/v2/admin/announcements` | Admin | V2 创建公告；复用字段白名单、渲染模式归一化和审计 |
 | PUT | `/api/v2/admin/announcements/{announcement_id}` | Admin | V2 更新公告 |
@@ -191,7 +185,7 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | POST | `/api/v1/users/me/emby/register` | User | 登录后补建 Emby 账号（PENDING_EMBY 流程） |
 | POST | `/api/v1/users/me/emby/unbind` | User | 先禁用远端 Emby；成功后清理本地绑定，禁用失败则保留本地绑定 |
 | POST | `/api/v1/users/me/renew` | User | 使用续期码续期（需已绑定 Emby） |
-| POST | `/api/v1/users/me/use-code` | User | 统一预检/使用注册码、续期码、白名单码、邀请码 |
+| POST | `/api/v1/users/me/use-code` | User | 统一预检/使用注册码、续期码和白名单码 |
 | GET | `/api/v1/users/me/use-code/status` | User | 兼容端点：后端无异步 use-code 队列，返回 `status:"not_applicable"`、`pending:false`、`terminal:true` |
 | GET | `/api/v1/users/me/devices` | User | 当前用户设备列表 |
 | DELETE | `/api/v1/users/me/devices/{device_id}` | User | 删除指定设备 |
@@ -275,7 +269,7 @@ V2 业务模块迁移采用兼容 adapter；未列入 V2 的接口仍使用 `/ap
 | GET | `/api/v1/system/admin/apis` | Admin | 当前路由列表 |
 | POST | `/api/v1/system/admin/bot/test` | Admin | Telegram Bot 连通性测试 |
 
-> 配置管理页面继续保留迁移模块的兼容入口，但邮箱、Telegram、邀请、安全配置推荐分别在「邮箱管理」「Telegram 管理」「邀请系统管理」「安全中心」维护。`/system/admin/config/toml` 与 `/system/admin/config/schema` 返回的敏感字段会脱敏；未修改的 secret 以服务端哨兵值保留，不回显明文。
+> 配置管理页面继续保留迁移模块的兼容入口；邮箱、Telegram 与安全配置分别在对应管理页面维护。邀请系统已移除，旧配置字段不再提供管理入口。`/system/admin/config/toml` 与 `/system/admin/config/schema` 返回的敏感字段会脱敏；未修改的 secret 以服务端哨兵值保留，不回显明文。
 
 ## Emby
 
@@ -425,16 +419,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | DELETE | `/api/v2/admin/regcodes/{code}` | Admin | V2 删除注册码并清理其引用 |
 | GET | `/api/v2/admin/regcodes/{code}/usage` | Admin | V2 按需读取注册码使用者和 Telegram-only 使用记录 |
 | POST | `/api/v2/admin/regcodes/{code}/usage/clear` | Admin | V2 清理注册码使用记录；继续要求确认短语 |
-| GET | `/api/v2/admin/invite/tree` | Admin | V2 邀请关系树资源；返回 `item`，仅管理端读取且不缓存 |
-| GET | `/api/v2/admin/invite/codes` | Admin | V2 邀请码资源集合；服务端搜索并返回 `items` 与有界 `pagination` |
-| POST | `/api/v2/admin/invite/users/{uid}/detach` | Admin | V2 断开指定邀请关系 |
-| POST | `/api/v2/admin/invite/users/{uid}/detach-delete-emby` | Admin | V2 断开关系并删除下级 Emby 账号 |
-| POST | `/api/v2/admin/invite/users/detach-batch` | Admin | V2 批量断开/删除 Emby；复用保护与审计规则 |
-| POST | `/api/v2/admin/invite/quick-maintenance` | Admin | V2 邀请快捷维护；支持断开、续期、子树和全量范围 |
-| POST | `/api/v2/admin/invite/users/{uid}/disable` | Admin | V2 级联禁用邀请树用户 |
-| POST | `/api/v2/admin/invite/users/{uid}/enable` | Admin | V2 级联启用邀请树用户 |
-| POST | `/api/v2/admin/invite/users/{uid}/delete` | Admin | V2 级联删除本地/Emby 用户 |
-| GET/PUT | `/api/v2/admin/invite/config/schema` | Admin | WebUI 邀请配置读写资源；最终字段白名单仍由配置 handler 执行 |
 | GET | `/api/v2/admin/media-requests` | Admin | V2 求片管理资源集合；服务端完成状态/来源/关键词筛选、同名聚合和分页，返回 `items`、`pagination`、状态计数，不缓存 |
 | PUT | `/api/v2/admin/media-requests/{request_id}` | Admin | V2 按 ID 更新求片状态；兼容入口，管理端优先使用 require_key |
 | DELETE | `/api/v2/admin/media-requests/{request_id}` | Admin | V2 按 ID 删除求片；兼容入口 |
@@ -446,8 +430,8 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/admin/users` | Admin | V2 创建 Web 用户；复用后端密码、角色、邮箱、Telegram 冲突校验和审计 |
 | GET | `/api/v2/admin/users/{uid}` | Admin | V2 单用户资源；返回受限公开用户字段和 `admin_action_state` |
 | PUT/DELETE | `/api/v2/admin/users/{uid}` | Admin | V2 更新或删除用户；沿用原子权限、保护账号和 Emby 清理规则 |
-| POST | `/api/v2/admin/users/{uid}/disable` | Admin | V2 禁用用户，可按级联深度处理邀请下级 |
-| POST | `/api/v2/admin/users/{uid}/enable` | Admin | V2 启用用户，可按级联深度处理邀请下级 |
+| POST | `/api/v2/admin/users/{uid}/disable` | Admin | V2 禁用用户 |
+| POST | `/api/v2/admin/users/{uid}/enable` | Admin | V2 启用用户 |
 | POST | `/api/v2/admin/users/{uid}/renew` | Admin | V2 管理员续期用户；`days=-1` 表示永久 |
 | POST | `/api/v2/admin/users/{uid}/emby/enable` | Admin | V2 启用用户 Emby 账号 |
 | POST | `/api/v2/admin/users/{uid}/emby/disable` | Admin | V2 禁用用户 Emby 账号 |
@@ -524,12 +508,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | DELETE | `/api/v2/admin/email/verifications/{id}` | Admin | V2 撤销指定邮箱验证码 |
 | POST | `/api/v1/admin/audit-logs/prune` | Admin | 修剪审计日志（删除超过保留期的记录） |
 | POST | `/api/v1/admin/users/kick-no-emby` | Admin | 踢出无 Emby 账号的用户 |
-| GET | `/api/v1/admin/invite/tree` | Admin | 邀请树；邀请关闭时隐藏没有真实关系的孤立持码用户 |
-| POST | `/api/v1/admin/invite/users/{uid}/detach` | Admin | 将用户脱离邀请关系；邀请关闭后仍可维护历史关系 |
-| POST | `/api/v1/admin/invite/users/{uid}/detach-delete-emby` | Admin | 断开指定用户邀请关系并删除其远端 Emby 账号 |
-| POST | `/api/v1/admin/invite/users/detach-batch` | Admin | 批量断开邀请关系；可删除全部所选 Emby，或用 `only_emby_disabled=true` 仅删除已禁用 Emby 并断开 |
-| POST | `/api/v1/admin/invite/quick-maintenance` | Admin | 按所选/子树/全站断开并续期；`renew_days=-1` 为永久，已禁用 Web 账号只断开不续期 |
-| GET | `/api/v1/admin/invite/codes` | Admin | 管理员视角邀请码列表 |
 | GET | `/api/v1/admin/violations` | Admin | 违规记录列表 |
 | DELETE | `/api/v1/admin/violations/{violation_id}` | Admin | 删除单条违规记录 |
 | POST | `/api/v1/admin/violations/clear` | Admin | 清空违规记录 |
@@ -605,7 +583,7 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v1/batch/users/emby/grant-all-libraries` | Admin | 批量为用户授予所有媒体库权限 |
 | POST | `/api/v1/batch/users/refresh-status` | Admin | 批量刷新用户状态 |
 | POST | `/api/v1/batch/users/emby-unbind-lock` | Admin | 批量禁止用户自助解绑 Emby |
-| POST | `/api/v1/batch/users/emby-grant-clear` | Admin | 批量清理无 Emby 账号用户的注册码/邀请码使用记录（解除误判的"已用过注册资格"锁定） |
+| POST | `/api/v1/batch/users/emby-grant-clear` | Admin | 批量清理无 Emby 账号用户的历史注册码资格使用记录（解除误判的"已用过注册资格"锁定） |
 | GET | `/api/v1/batch/export/users` | Admin | 导出用户 |
 | GET | `/api/v1/batch/expiring-users` | Admin | 临期用户 |
 | POST | `/api/v1/batch/send-reminders` | Admin | 发送到期提醒 |
@@ -618,22 +596,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 
 > 公告以字段形式保存在单一状态文档（`internal/store`，唯一运行后端 PostgreSQL 的 `twilight_state` 表 jsonb 行）中，不存在独立的公告表或建表/迁移逻辑。
 
-## Invite
-
-| 方法 | 路径 | 鉴权 | 说明 |
-| ---- | ---- | ---- | ---- |
-| GET | `/api/v1/invite/config` | Public | 邀请系统公开配置 |
-| GET | `/api/v1/invite/me` | User | 我的邀请状态 |
-| POST | `/api/v1/invite/codes` | User | 生成邀请码（邀请系统关闭时拒绝） |
-| POST | `/api/v1/invite/renew-codes` | User | 为已有直属下级生成指名续期码（邀请系统关闭时仍允许） |
-| GET | `/api/v1/invite/codes` | User | 我的邀请码列表 |
-| DELETE | `/api/v1/invite/codes/{code}` | User | 删除/停用邀请码 |
-| POST | `/api/v1/invite/me/detach-expired` | User | Emby 已到期/已禁用或 Web 已禁用时，自助删除自己的 Emby 账号并断开邀请关系 |
-| POST | `/api/v1/invite/children/{uid}/detach-expired` | User | 删除 Emby 并断开 Emby 已到期/已禁用或 Web 已禁用的直属下级（邀请系统关闭时仍允许） |
-| GET | `/api/v1/invite/check` | Public | 校验邀请码 |
-| POST | `/api/v1/invite/use` | User | 使用邀请码开通 Emby（兼容旧入口） |
-
-> 邀请关系与邀请码同样以字段形式存在于单一状态文档中（`invite_relations`、邀请码等），不存在独立的 `db/invites.db` 或单独的邀请关系表。
 
 ## Signin
 
@@ -688,7 +650,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/apikey/emby/kick` | API Key | 将账号踢下线 |
 | POST | `/api/v2/apikey/use-code` | API Key | 使用卡码 / 注册码 |
 | GET | `/api/v2/me/announcements` | User | 个人公告态（含强制已读标记） |
-| GET | `/api/v2/invite/codes`、`/api/v2/invite/me` | User | 我的邀请码与邀请概览 |
 | GET | `/api/v2/media/tmdb/:tmdb_id`、`/media/bangumi/:bgm_id` | User | 媒体详情别名 |
 | PUT | `/api/v2/admin/me/update` | Admin | 管理员自助更新 |
 | DELETE | `/api/v2/admin/users/:uid/emby` | Admin | 解绑用户 Emby |
@@ -752,7 +713,7 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/me/telegram/link` | User | 签发登录用户的 Telegram 绑定链接；已绑定返回 409 / `TG_ALREADY_BOUND`；需 `X-Twilight-Intent: create-telegram-link` |
 | GET | `/api/v2/me/telegram/link/{id}/status` | User | 查自己签发的绑定链接状态。带 UID 校验，只能查自己的；没有长轮询，前端按 `poll_interval` 轮询 |
 | POST | `/api/v2/me/telegram/rebind-complete` | User | 结束自己的 Telegram 换绑流程：校验新账号已加入要求的群组/频道，未加入返回 403 `TG_BIND_GROUP_CHECK_FAILED` 并保持换绑中 |
-| POST | `/api/v2/me/use-code` | User | 使用注册码/续期码/邀请码：`code`（或 `reg_code`）必填，`check_only` 为 true 时只预览不消费，`emby_username` 可选。要求邮箱已验证，限流 10 次/分钟 |
+| POST | `/api/v2/me/use-code` | User | 使用注册码/续期码/白名单码：`code`（或 `reg_code`）必填，`check_only` 为 true 时只预览不消费，`emby_username` 可选。要求邮箱已验证，限流 10 次/分钟 |
 | GET | `/api/v2/me/use-code/status` | User | 与 `/registration/emby/queue-status` 共用 handler 的登录用户视角；后端无异步队列，返回 `{status:"not_applicable", pending:false, terminal:true, message}`；不签发 `status_token`，WebUI 已不再轮询，仅为旧客户端兼容保留 |
 | POST | `/api/v2/me/renew` | User | 用续期码自助续期：`reg_code` 必填；拒绝"绑了 Emby 管理员账号的非系统管理员"（403），限流 10 次/分钟；只接受 `type == 2` 的续期码 |
 | PUT | `/api/v2/settings/username` | User | 修改自己的用户名：`new_username` 必填并通过 `validate.ValidateUsername`；Emby 管理员账号的非系统管理员被 403 拦截 |
@@ -772,12 +733,9 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | GET | `/api/v2/registration/telegram/link/{id}/status` | Public | 注册场景查绑定链接状态：必须携带签发时返回的 `X-Telegram-Link-Secret` 头，否则一律 `not_found`。503 不作为过期处理 |
 | GET | `/api/v2/signin/config` | Public | 签到公开规则：`enabled`、`currency_name`、`daily_min`、`daily_max`、`streak_bonus_enabled`、`bonus_table`、`reset_after_miss`、`renewal`。与 `/system/config` 的 `signin` 字段同源 |
 | GET | `/api/v2/signin/history` | User | 自己的签到历史：`limit` 默认 30（>365 时回退 30），返回 `records[]` 与 `currency_name` |
-| GET | `/api/v2/system/config` | User | 前端渲染开关的**聚合配置投影**（`upload_limit`、各功能 `enabled`、`device_limit`、`signin`、`invite`、`email` 等）。刻意不返回监听地址/端口、`state_file`、`upload_dir`、Emby URL 与 Token、Postgres/Redis DSN、Bot Token、`BotInternalSecret`、TMDB API Key 等任何凭据 |
+| GET | `/api/v2/system/config` | User | 前端渲染开关的**聚合配置投影**（`upload_limit`、各功能 `enabled`、`device_limit`、`signin`、`email` 等）。刻意不返回监听地址/端口、`state_file`、`upload_dir`、Emby URL 与 Token、Postgres/Redis DSN、Bot Token、`BotInternalSecret`、TMDB API Key 等任何凭据 |
 | GET | `/api/v2/system/health/database` | Admin | 独立检测数据库连接：`ok`、`status`（`healthy`｜`configuration_mismatch`｜`unavailable`）、`backend`、`configured_driver`、`storage_mismatch`、`state_read_ok`、`user_count`；写探针 3s 超时 |
 | GET | `/api/v2/system/health/emby` | Admin | 独立检测 Emby 连通性：未配置 `not_configured`、不可达 `unreachable`（`error` 固定文案不泄露上游诊断）、在线时附 `server_name` / `version` / `active_sessions` |
-| GET | `/api/v2/invite/check` | Public | 校验邀请码可用性，按客户端 IP 限流 20 次/分钟防穷举。只返回 `days` 与 `inviter`；无效/停用/过期/邀请人不可用**统一 404**，不区分原因 |
-| GET | `/api/v2/invite/config` | Public | 邀请功能公开配置（`enabled`、`max_depth`、`invite_limit`、`require_emby`、`default_days`、`code_format`、`permanent_invite_max_days`），不含任何具体邀请码 |
-| POST | `/api/v2/invite/use` | User | 使用邀请码加入邀请树：`code` 必填、`emby_username` 可选；按 UID 限流 10 次/分钟。依次校验定向用户名、上级重复、注册资格、邀请树深度/人数、邀请人有效期、Emby 席位 |
 | GET | `/api/v2/media/bangumi/{bgm_id}` | User | 媒体详情。这条**没有 `source_type` 路径段**，handler 取到的 source 为空，默认落到 `tmdb`，只有显式传 `?source=bangumi` 才走 Bangumi 上游，与路径字面含义不一致 <!-- 待确认 --> |
 | GET | `/api/v2/media/detail/{source_type}/{media_id}` | User | 真正按来源分流的详情入口：`source_type` 归一为 `bangumi` / `tmdb` / `all`。这才是按路径选择上游的那一条 |
 | GET | `/api/v2/media/inventory/search` | User | 搜索 Emby 库存：`q`（或 `query`）必填，`limit` 默认 20（1–50），可选 `type`、`year`；上游失败统一 502 且不泄露 Emby 错误细节 |
@@ -802,7 +760,7 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/admin/users/batch/emby-enable` | Admin | 批量启用 Emby 账号（不改 Web 状态），`confirm=BATCH_EMBY_ENABLE`；`select_all` 时强制收窄为"已绑 Emby"；Web 已禁用/过期返回 409 |
 | POST | `/api/v2/admin/users/batch/emby-disable` | Admin | 批量停用 Emby 账号，`confirm=BATCH_EMBY_DISABLE`，目标规则同上 |
 | POST | `/api/v2/admin/users/batch/emby-grant-all-libraries` | Admin | 批量授予全部媒体库，`confirm=BATCH_EMBY_GRANT_ALL_LIBRARIES`；远端 Emby 管理员账号跳过（`skipped_remote_admin`） |
-| POST | `/api/v2/admin/users/batch/emby-grant-clear` | Admin | 批量清理"未绑 Emby"用户的注册/邀请资格记录（让被误判为"已用过资格"的用户能重新用码），`confirm=BATCH_CLEAR_EMBY_GRANT`；目标强制收窄为 `emby=unbound` |
+| POST | `/api/v2/admin/users/batch/emby-grant-clear` | Admin | 批量清理"未绑 Emby"用户的历史注册资格记录（让被误判为"已用过资格"的用户能重新用码），`confirm=BATCH_CLEAR_EMBY_GRANT`；目标强制收窄为 `emby=unbound` |
 | POST | `/api/v2/admin/users/batch/emby-unbind-lock` | Admin | 批量锁定 Emby 自助解绑，`confirm=BATCH_LOCK_EMBY_UNBIND`；目标强制收窄为 `emby=bound` |
 | POST | `/api/v2/admin/users/batch/refresh-status` | Admin | 批量刷新外部状态（Telegram 用户名 + Emby 启停核对）。**非破坏性，不需要 confirm**；`scope` 可选 `telegram` / `emby`，默认 `both` |
 | POST | `/api/v2/admin/users/bulk-enable-disabled` | Admin | 批量重新启用已禁用用户，`confirm=BATCH_ENABLE_DISABLED_OK`；`include_admin` / `include_whitelist` 默认 false；返回 `matched` / `eligible` / `enabled` 与各类 `skipped` 计数 |
@@ -825,7 +783,7 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/admin/users/{uid}/set-expiry` | Admin | 设置到期时间：以"现在"为基准**绝对覆盖**旧值（不叠加）。`days` 为正整数（1–36500）即 `now + days*86400`；`permanent:true`、`days < 0` 或 `expired_at` 为永久哨兵即设为永久。会重新激活被过期自禁的账号 |
 | POST | `/api/v2/admin/users/{uid}/cancel-permanent` | Admin | 取消永久有效：与 `/set-expiry` 同一套绝对覆盖逻辑，但**强制非永久**——请求体里的 `permanent:true` / `days:-1` / `expired_at` 永久哨兵一律被忽略，到期时间必定变成 `now + days*86400`。`days` 必须为正整数（1–36500），否则 400 |
 | POST | `/api/v2/admin/users/{uid}/email/verified` | Admin | 手动置/撤销邮箱验证状态（不改地址）：`verified` 默认 false，`force` 用于绕过占用冲突；设为 true 但该用户未绑邮箱返回 400 |
-| POST | `/api/v2/admin/users/{uid}/registration-entitlement` | Admin | 给单个用户补发 Emby 注册资格：`days` 默认 `InviteDefaultDays`（-1~3650）；把 `RoleUnrecognized` 提升为普通用户；**已绑 Emby 返回 409** |
+| POST | `/api/v2/admin/users/{uid}/registration-entitlement` | Admin | 给单个用户补发 Emby 注册资格：`days` 默认配置值（-1~3650）；把 `RoleUnrecognized` 提升为普通用户；**已绑 Emby 返回 409** |
 | POST | `/api/v2/admin/users/{uid}/registration-queue/clear` | Admin | 单人版清空注册队列：**带 `uid` 时走单人分支，不需要 `dry_run` / `confirm`**，直接清除该用户的 `PendingEmby` |
 
 ### 系统运维与其他

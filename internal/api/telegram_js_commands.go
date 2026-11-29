@@ -183,7 +183,6 @@ func (a *App) telegramRunJSCustomCommandWithOptions(code string, c telegramComma
 	_ = vm.Set("users", a.developerJSUsersAPI(vm, &user, opts, &logs))
 	_ = vm.Set("admin", a.developerJSAdminAPI(vm, &user, opts, &logs))
 	_ = vm.Set("regcodes", a.developerJSRegcodesAPI(vm, &user, opts, &logs))
-	_ = vm.Set("invites", a.developerJSInvitesAPI(vm, &user, opts, &logs))
 	_ = vm.Set("announcements", a.developerJSAnnouncementsAPI(vm, &user, opts, &logs))
 	_ = vm.Set("system", a.developerJSSystemAPI(vm, &user))
 	_ = vm.Set("input", developerJSInputAPI(vm, c.Args, commandName, privateChat, opts.Preview))
@@ -670,9 +669,6 @@ func (a *App) developerJSAdminAPI(vm *goja.Runtime, user *store.User, opts devel
 		"generateRegcode": func(call goja.FunctionCall) goja.Value {
 			return a.developerJSGenerateRegcode(vm, user, opts, logs, call.Argument(0).Export())
 		},
-		"generateInviteCode": func(call goja.FunctionCall) goja.Value {
-			return a.developerJSGenerateInviteCode(vm, user, opts, logs, call.Argument(0).Export())
-		},
 		"createAnnouncement": func(call goja.FunctionCall) goja.Value {
 			return a.developerJSCreateAnnouncement(vm, user, opts, logs, call.Argument(0).Export())
 		},
@@ -688,7 +684,7 @@ func (a *App) developerJSDBAPI(vm *goja.Runtime, user *store.User, opts develope
 			return vm.ToValue(developerJSDBSchema())
 		},
 		"collections": func(goja.FunctionCall) goja.Value {
-			return vm.ToValue([]string{"users", "regcodes", "invite_codes", "media_requests", "announcements", "tickets", "developer_js_presets"})
+			return vm.ToValue([]string{"users", "regcodes", "media_requests", "announcements", "tickets", "developer_js_presets"})
 		},
 		"count": func(call goja.FunctionCall) goja.Value {
 			name := strings.ToLower(strings.TrimSpace(call.Argument(0).String()))
@@ -715,9 +711,6 @@ func (a *App) developerJSDBAPI(vm *goja.Runtime, user *store.User, opts develope
 		},
 		"listRegcodes": func(call goja.FunctionCall) goja.Value {
 			return vm.ToValue(a.developerJSListRegcodes(user, call.Argument(0).Export(), logs))
-		},
-		"listInviteCodes": func(call goja.FunctionCall) goja.Value {
-			return vm.ToValue(a.developerJSListInviteCodes(user, call.Argument(0).Export(), logs))
 		},
 		"listMediaRequests": func(call goja.FunctionCall) goja.Value {
 			return vm.ToValue(a.developerJSListMediaRequests(user, call.Argument(0).Export(), logs))
@@ -761,11 +754,6 @@ func developerJSDBSchema() map[string]any {
 			"write":  "admin only: regcodes.generate / admin.generateRegcode create new registration/renewal codes (preview = dry-run, audited)",
 			"fields": []string{"code", "type", "type_name", "days", "validity_time", "use_count", "use_count_limit", "active", "is_decoy", "source", "target_username", "created_at", "expired_at", "paused_seconds"},
 		},
-		"invite_codes": map[string]any{
-			"read":   "admin list (db.listInviteCodes / invites.list); current user owned codes for non-admin",
-			"write":  "admin only: invites.generate / admin.generateInviteCode create new invite codes when invite feature is enabled (preview = dry-run, audited)",
-			"fields": []string{"code", "uid", "inviter_uid", "days", "use_count", "use_count_limit", "active", "used", "note", "target_username", "created_at", "expired_at"},
-		},
 		"media_requests": map[string]any{
 			"read":   "current user owned count/list; admin count/list (db.listMediaRequests)",
 			"write":  "not available",
@@ -802,11 +790,6 @@ func (a *App) developerJSDBCount(name string, user *store.User) (int, bool) {
 			return 0, false
 		}
 		return a.store().CountRegCodes(), true
-	case "invite_codes":
-		if !admin {
-			return 0, false
-		}
-		return a.store().CountInviteCodes(), true
 	case "media_requests":
 		if admin {
 			return a.store().CountMediaRequests(0, true), true
@@ -871,23 +854,6 @@ func developerJSRegcodeSnapshot(c store.RegCode) map[string]any {
 		"created_at":      c.CreatedAt,
 		"expired_at":      c.ExpiredAt,
 		"paused_seconds":  c.PausedSeconds,
-	}
-}
-
-func developerJSInviteSnapshot(c store.InviteCode) map[string]any {
-	return map[string]any{
-		"code":            c.Code,
-		"uid":             c.UID,
-		"inviter_uid":     c.InviterUID,
-		"days":            c.Days,
-		"use_count":       c.UseCount,
-		"use_count_limit": c.UseCountLimit,
-		"active":          c.Active,
-		"used":            c.Used,
-		"note":            c.Note,
-		"target_username": c.TargetUsername,
-		"created_at":      c.CreatedAt,
-		"expired_at":      c.ExpiredAt,
 	}
 }
 
@@ -962,29 +928,6 @@ func (a *App) developerJSListRegcodes(user *store.User, options any, logs *[]str
 	out := make([]map[string]any, 0, limit)
 	for i := offset; i < len(codes) && len(out) < limit; i++ {
 		out = append(out, developerJSRegcodeSnapshot(codes[i]))
-	}
-	return out
-}
-
-// developerJSListInviteCodes returns masked invite code snapshots. Admins see all
-// codes; non-admin users only receive codes they own.
-func (a *App) developerJSListInviteCodes(user *store.User, options any, logs *[]string) []map[string]any {
-	if user == nil || user.UID == 0 {
-		if logs != nil && len(*logs) < 8 {
-			*logs = append(*logs, "db.listInviteCodes denied: no bound user")
-		}
-		return nil
-	}
-	limit, offset := developerJSListOptions(options, 20, 50)
-	var codes []store.InviteCode
-	if user.Role == store.RoleAdmin {
-		codes = a.store().ListAllInviteCodes()
-	} else {
-		codes = a.store().ListInviteCodes(user.UID)
-	}
-	out := make([]map[string]any, 0, limit)
-	for i := offset; i < len(codes) && len(out) < limit; i++ {
-		out = append(out, developerJSInviteSnapshot(codes[i]))
 	}
 	return out
 }
@@ -1605,7 +1548,6 @@ func (a *App) developerJSSystemAPI(vm *goja.Runtime, user *store.User) map[strin
 					"telegram_mode":       cfg.TelegramMode,
 					"telegram_force_bind": cfg.ForceBindTelegram,
 					"telegram_panel":      cfg.TelegramEnablePanel,
-					"invite_enabled":      cfg.InviteEnabled,
 					"email_enabled":       cfg.EmailEnabled,
 					"email_force_bind":    cfg.EmailForceBind,
 					"media_request":       cfg.MediaRequestEnabled,
@@ -1616,8 +1558,6 @@ func (a *App) developerJSSystemAPI(vm *goja.Runtime, user *store.User) map[strin
 				"limits": map[string]any{
 					"user":              cfg.UserLimit,
 					"emby_user":         cfg.EmbyUserLimit,
-					"invite_depth":      cfg.InviteMaxDepth,
-					"invite_limit":      cfg.InviteLimit,
 					"reply_segments":    4,
 					"log_lines":         8,
 					"script_timeout_ms": int(developerJSExecutionTimeout / time.Millisecond),
@@ -1631,7 +1571,6 @@ func (a *App) developerJSSystemAPI(vm *goja.Runtime, user *store.User) map[strin
 				"telegram_mode":       cfg.TelegramMode,
 				"telegram_force_bind": cfg.ForceBindTelegram,
 				"telegram_panel":      cfg.TelegramEnablePanel,
-				"invite_enabled":      cfg.InviteEnabled,
 				"email_enabled":       cfg.EmailEnabled,
 				"email_force_bind":    cfg.EmailForceBind,
 				"media_request":       cfg.MediaRequestEnabled,
@@ -1667,7 +1606,6 @@ func (a *App) developerJSSystemStats(user *store.User) map[string]any {
 	if admin {
 		result["admin_counts"] = map[string]any{
 			"regcodes":             a.store().CountRegCodes(),
-			"invite_codes":         a.store().CountInviteCodes(),
 			"media_requests":       a.store().CountMediaRequests(0, true),
 			"tickets":              a.store().CountTickets(store.TicketFilter{}),
 			"developer_js_presets": a.store().CountDeveloperJSPresets(),
@@ -2249,14 +2187,6 @@ func developerJSConfigValue(cfg *config.Config, key string) (any, bool) {
 		return cfg.TelegramEnablePanel, true
 	case "telegram.ban_on_leave":
 		return cfg.TelegramBanOnLeave, true
-	case "invite.enabled":
-		return cfg.InviteEnabled, true
-	case "invite.max_depth":
-		return cfg.InviteMaxDepth, true
-	case "invite.limit":
-		return cfg.InviteLimit, true
-	case "invite.root_user_limit":
-		return cfg.InviteRootUserLimit, true
 	case "email.enabled":
 		return cfg.EmailEnabled, true
 	case "email.force_bind":
@@ -2288,7 +2218,6 @@ func developerJSEnvValue(key string) (string, bool) {
 		"TWILIGHT_EMAIL_ENABLED",
 		"TWILIGHT_TELEGRAM_REQUIRE_GROUP_MEMBERSHIP",
 		"TWILIGHT_TELEGRAM_BAN_ON_LEAVE",
-		"TWILIGHT_INVITE_ENABLED",
 		"TWILIGHT_MEDIA_REQUEST_ENABLED":
 		return os.Getenv(normalized), true
 	default:

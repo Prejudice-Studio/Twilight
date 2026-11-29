@@ -44,7 +44,7 @@ import { useSystemStore } from "@/store/system";
 import { api, type CodeUsePreview, type EmbyInfo, type MediaRequest, type TelegramStatus, type SigninSummary, type RegisterAvailability } from "@/lib/api";
 import { AnnouncementBoard } from "@/components/announcement-board";
 import { ForceReadAnnouncementModal } from "@/components/force-read-announcement-modal";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { validatePasswordStrength } from "@/lib/password";
 
 type LineLatencyStatus = "idle" | "testing" | "ok" | "timeout" | "error";
@@ -66,7 +66,7 @@ export default function DashboardPage() {
   const { user, fetchUser } = useAuthStore();
   const { info: systemInfo, fetchInfo: fetchSystemInfo, invalidate: invalidateSystemStore } = useSystemStore();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [regCode, setRegCode] = useState("");
   const [regCodeInfo, setRegCodeInfo] = useState<CodeCheckInfo | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -455,7 +455,7 @@ export default function DashboardPage() {
     return t("dashboard.greetingLateNight");
   };
 
-  // ============== 卡码/邀请码流程 ==============
+  // ============== 注册码/续期码流程 ==============
   const handleCheckRegcode = async () => {
     const code = regCode.trim();
     if (!code) {
@@ -1116,7 +1116,7 @@ export default function DashboardPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 注册码/续期码/邀请码 */}
+      {/* 注册码/续期码 */}
       <div className="premium-card p-5 sm:p-6">
         <div className="flex items-center gap-3 mb-5">
           <div className="p-2 bg-primary/10 rounded-xl text-primary">
@@ -1270,9 +1270,6 @@ export default function DashboardPage() {
           {regCodeInfo && (
             <div className="space-y-2 text-sm text-muted-foreground">
               <p>{t("dashboard.type", { type: regCodeInfo.type_name })}</p>
-              {regCodeInfo.source === "invite" && regCodeInfo.inviter && (
-                <p>{t("dashboard.inviter", { inviter: regCodeInfo.inviter })}</p>
-              )}
               <p>{regCodeInfo.duration_label}</p>
               {!regCodeInfo.requires_emby_credentials && <p>{regCodeInfo.description}</p>}
             </div>
@@ -1404,7 +1401,7 @@ function StatPill({
 }
 
 function RequestStatusBadge({ status }: { status?: string }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const s = (status || "").toUpperCase();
   if (s === "UNHANDLED" || s === "PENDING") {
     return <Badge variant="warning" className="shrink-0 text-[10px]">{t("media.statusUnhandled")}</Badge>;

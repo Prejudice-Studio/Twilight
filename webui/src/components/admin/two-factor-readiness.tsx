@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 
 export function TwoFactorReadiness() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => {
     const controller = new AbortController();

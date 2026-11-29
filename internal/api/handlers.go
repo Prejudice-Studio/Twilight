@@ -1446,7 +1446,6 @@ func (a *App) handleSystemInfo(w http.ResponseWriter, r *http.Request, _ Params)
 			"force_bind_channel":            cfg.TelegramForceBindChannel,
 			"media_request":                 cfg.MediaRequestEnabled,
 			"signin":                        cfg.SigninEnabled,
-			"invite":                        cfg.InviteEnabled,
 			"email_enabled":                 emailConfigured(cfg),
 			"force_bind_email":              cfg.EmailForceBind,
 			"forgot_password_enabled":       cfg.ForgotPasswordEnabled,
@@ -1816,7 +1815,6 @@ func (a *App) handlePublicConfig(w http.ResponseWriter, r *http.Request, _ Param
 		"telegram_mode":         a.cfg().TelegramMode,
 		"media_request_enabled": a.cfg().MediaRequestEnabled,
 		"signin_enabled":        a.cfg().SigninEnabled,
-		"invite_enabled":        a.cfg().InviteEnabled,
 		"device_limit":          map[string]any{"enabled": a.cfg().DeviceLimitEnabled, "max_devices": a.cfg().MaxDevices, "max_streams": a.cfg().MaxStreams},
 		"media_request": map[string]any{
 			"enabled":                 a.cfg().MediaRequestEnabled,
@@ -1824,7 +1822,6 @@ func (a *App) handlePublicConfig(w http.ResponseWriter, r *http.Request, _ Param
 			"max_concurrent_global":   a.cfg().MaxConcurrentRequestsGlobal,
 		},
 		"signin": signinConfigPayload(*a.cfg()),
-		"invite": map[string]any{"enabled": a.cfg().InviteEnabled},
 		"email":  map[string]any{"enabled": emailConfigured(a.cfg()), "force_bind": a.cfg().EmailForceBind},
 	})
 }

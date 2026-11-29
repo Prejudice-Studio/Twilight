@@ -13,7 +13,7 @@ import { useSystemStore } from "@/store/system";
 import { sanitizeExternalUrl } from "@/lib/safe-url";
 import { friendlyError } from "@/lib/validators";
 import { safeProtectedRedirectTarget } from "@/lib/auth-routes";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { TwoFactorLogin } from "@/components/two-factor-login";
 import type { TwoFactorChallenge } from "@/lib/two-factor";
 import { TelegramLogin } from "@/components/telegram-login";
@@ -28,7 +28,7 @@ function loginRedirectTarget(): string {
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { login } = useAuthStore();
   const { info: systemInfo } = useSystemStore();
   const forgotPasswordEnabled = Boolean(systemInfo?.features?.forgot_password_enabled);

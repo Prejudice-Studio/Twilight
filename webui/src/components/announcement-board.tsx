@@ -6,7 +6,7 @@ import { api, type Announcement } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SafeAnnouncementContent } from "@/lib/safe-render";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 
 const LEVEL_STYLES: Record<Announcement["level"], { icon: typeof Info; cardClass: string; iconClass: string; labelKey: MessageKey }> = {
   info: {
@@ -62,7 +62,7 @@ interface AnnouncementBoardProps {
 }
 
 function AnnouncementCard({ ann, maxContentHeight = 300 }: { ann: Announcement; maxContentHeight?: number }) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const style = LEVEL_STYLES[ann.level] || LEVEL_STYLES.info;
   const Icon = style.icon;
   const [contentExpanded, setContentExpanded] = useState(false);
@@ -132,7 +132,7 @@ interface SectionProps {
 }
 
 function AnnouncementSection({ items, heading, collapseAfter }: SectionProps) {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [expanded, setExpanded] = useState(false);
   if (items.length === 0) return null;
   const visible = expanded ? items : items.slice(0, collapseAfter);
@@ -188,7 +188,7 @@ export function AnnouncementBoard({
   splitPinned = false,
 }: AnnouncementBoardProps) {
   const [items, setItems] = useState<Announcement[]>([]);
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);

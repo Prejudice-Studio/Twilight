@@ -60,7 +60,6 @@ func v2CapabilitiesPayload(cfg config.Config) v2Capabilities {
 			"emby_direct_register": cfg.EmbyDirectRegisterEnabled,
 			"media_request":        cfg.MediaRequestEnabled,
 			"signin":               cfg.SigninEnabled,
-			"invite":               cfg.InviteEnabled,
 			"email":                emailConfigured(&cfg),
 			"recovery":             cfg.ForgotPasswordEnabled,
 			"recovery_emby":        cfg.ForgotPasswordEmbyEnabled,

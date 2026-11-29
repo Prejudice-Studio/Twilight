@@ -2,7 +2,7 @@
 
 import { ShieldOff } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 
 /**
@@ -20,7 +20,7 @@ export function useFeatureEnabled(feature: string): boolean {
 }
 
 export function FeatureDisabledNotice() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   return (
     <div>
       <Card className="border-border/60">

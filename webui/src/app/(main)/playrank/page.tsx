@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore } from "@/store/auth";
 import { useSystemStore } from "@/store/system";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { api, type PlayRankGroupBy, type PlayRankRange, type PlayRankResponse, type PlayRankSortBy } from "@/lib/api";
 import { PlayRankMediaLabel } from "@/components/play-rank-media-label";
 import { PlayRankImage } from "@/components/play-rank-image";
@@ -32,7 +32,7 @@ function formatDay(unix: number): string {
 }
 
 export default function PlayRankPage() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { user } = useAuthStore();
   const { info: systemInfo } = useSystemStore();
   const isAdmin = user?.role === 0;

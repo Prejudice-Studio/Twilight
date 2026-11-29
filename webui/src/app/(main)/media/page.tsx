@@ -13,7 +13,7 @@ import {
   type MediaItem,
   type MediaRequest,
 } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import { useSystemStore } from "@/store/system";
 import { MediaDetailDialog } from "./media-detail-dialog";
 import {
@@ -49,7 +49,7 @@ export default function MediaPage() {
 }
 
 function MediaPageContent() {
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const { info: systemInfo, fetchInfo: fetchSystemInfo } = useSystemStore();

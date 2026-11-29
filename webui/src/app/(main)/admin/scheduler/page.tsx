@@ -43,7 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { PageError } from "@/components/layout/page-state";
-import { useI18n, type MessageKey, type MessageParams } from "@/lib/i18n";
+import { useCopy, type MessageKey, type MessageParams } from "@/lib/copy";
 import {
   api,
   type SchedulerJobItem,
@@ -74,7 +74,7 @@ function formatDuration(startSec: number, endSec: number | null): string {
   return `${Math.round(ms / 60_000)} min`;
 }
 
-// 后端 summary 字段名 → i18n key 后缀，已知的列在前面以固定展示顺序
+// 后端 summary 字段名 → 文案键 后缀，已知的列在前面以固定展示顺序
 const SUMMARY_LABEL_KEYS = [
   "scanned", "disabled", "deleted", "cleared", "failed", "sent", "success",
   "active", "total", "registered", "user_limit", "available_regcodes", "in_group",
@@ -232,7 +232,7 @@ function cleanupSchedulerRuntimeConfig(t: TFunc, jobID: string) {
 
 function ScheduleEditor({ job, timezone, open, onOpenChange, onSaved }: ScheduleEditorProps) {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [type, setType] = useState<SchedulerTriggerSpec["type"]>("cron_daily");
   const [hour, setHour] = useState(0);
   const [minute, setMinute] = useState(0);
@@ -677,7 +677,7 @@ const PREVIEW_JOBS = new Set(["cleanup_no_emby", "cleanup_pending_emby_entitleme
 
 export default function AdminSchedulerPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const [jobs, setJobs] = useState<SchedulerJobItem[]>([]);
   const [schedulerTimezone, setSchedulerTimezone] = useState<string>("");
   const [running, setRunning] = useState<Record<string, boolean>>({});
@@ -1034,7 +1034,7 @@ export default function AdminSchedulerPage() {
               <p className="text-xs text-muted-foreground">{t("adminScheduler.jobListHint")}</p>
             </div>
             <Tabs value={jobView} onValueChange={(value) => setJobView(value as JobView)}>
-              <TabsList className="i18n-stable-tabs grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:w-auto sm:grid-cols-none">
+              <TabsList className="stable-tabs grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:w-auto sm:grid-cols-none">
                 <TabsTrigger value="all" className="gap-1.5 px-3">
                   {t("adminScheduler.filterAll")}
                   <span className="rounded-full bg-muted px-1.5 text-[10px] text-muted-foreground">{jobs.length}</span>

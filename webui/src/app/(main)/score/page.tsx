@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/store/auth";
-import { useI18n } from "@/lib/i18n";
+import { useCopy } from "@/lib/copy";
 import {
   api,
   type SigninSummary,
@@ -49,7 +49,7 @@ export default function ScorePage() {
 function ScoreContent() {
   const { toast } = useToast();
   const { user, fetchUser, setUser } = useAuthStore();
-  const { locale, t } = useI18n();
+  const { locale, t } = useCopy();
   const [summary, setSummary] = useState<SigninSummary | null>(null);
   const [config, setConfig] = useState<SigninPublicConfig | null>(null);
   const [history, setHistory] = useState<SigninHistoryRecord[]>([]);

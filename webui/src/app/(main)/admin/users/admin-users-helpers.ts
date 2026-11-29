@@ -1,9 +1,9 @@
 import type { ConfirmOptions } from "@/components/ui/confirm-dialog";
 import type { AdminUserListParams } from "@/lib/api-types";
-import type { MessageKey, MessageParams } from "@/lib/i18n";
+import type { MessageKey, MessageParams } from "@/lib/copy";
 
 // 翻译函数类型：与 LocaleContextValue.t 同构。这些 confirm 配置构造器是纯函数，
-// 由 page.tsx 注入 useI18n() 的 t，保持无状态、可单测。
+// 由 page.tsx 注入 useCopy() 的 t，保持无状态、可单测。
 type TFunc = (key: MessageKey, params?: MessageParams) => string;
 
 export type BatchDeleteAction = "local_only" | "with_emby";

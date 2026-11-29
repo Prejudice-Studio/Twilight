@@ -30,7 +30,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { api } from "@/lib/api";
 import type { DeveloperJSPreset, DeveloperJSDocs, DeveloperJSDocEntry } from "@/lib/api-types";
 import { useSystemStore } from "@/store/system";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useCopy, type MessageKey } from "@/lib/copy";
 
 type DeveloperTemplate = {
   id: string;
@@ -66,13 +66,9 @@ reply("Admin command accepted");`;
 
 const configTemplate = `// Read safe, non-secret system configuration
 const siteName = config("app.name");
-const inviteEnabled = config("invite.enabled");
-const maxDepth = config("invite.max_depth");
 
 reply([
-  "Site: " + siteName,
-  "Invite enabled: " + inviteEnabled,
-  "Invite max depth: " + maxDepth
+  "Site: " + siteName
 ].join("\\n"));`;
 
 const envTemplate = `// Read allowlisted non-secret environment variables
@@ -379,7 +375,7 @@ function presetToTemplate(preset: DeveloperJSPreset): DeveloperTemplate {
 
 export default function AdminDeveloperPage() {
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t } = useCopy();
   const { info: systemInfo } = useSystemStore();
   const devModeEnabled = Boolean(systemInfo?.features?.developer_mode);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);

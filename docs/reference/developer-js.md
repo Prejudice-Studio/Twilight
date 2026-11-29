@@ -46,7 +46,6 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 | `users` | namespace | 当前用户和管理员用户操作接口。 |
 | `admin` | namespace | 管理员快捷接口。 |
 | `regcodes` | namespace | 注册码列表、查询与生成（生成需管理员）。 |
-| `invites` | namespace | 邀请码列表与生成（生成需管理员且功能开启）。 |
 | `announcements` | namespace | 公告列表与创建（创建需管理员）。 |
 | `system` | namespace | 安全系统元信息、功能开关、统计。 |
 | `text` / `arrays` / `time` / `format` | namespace | 文本、数组、时间和格式化工具。 |
@@ -108,7 +107,6 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 | `db.findUsers(query, limit)` | 管理员 | UserSnapshot[] | 多字段搜索用户，最多 50 条。 |
 | `db.listUsers(options)` | 本人/管理员 | UserSnapshot[] | 普通用户只返回自己；管理员可分页筛选。 |
 | `db.listRegcodes(options)` | 管理员 | RegCodeSnapshot[] | 脱敏注册码快照，不含用户密钥。 |
-| `db.listInviteCodes(options)` | 本人/管理员 | InviteCodeSnapshot[] | 管理员看全部；普通用户只看自己拥有的邀请码。 |
 | `db.listMediaRequests(options)` | 本人/管理员 | MediaRequestSnapshot[] | 管理员看全部；普通用户只看自己的求片记录。 |
 | `db.listAnnouncements(options)` | 任意 | AnnouncementSnapshot[] | 可见公告快照，不含正文。 |
 | `db.listTickets(options)` | 本人/管理员 | TicketSnapshot[] | 管理员看全部；普通用户只看自己的工单，不含正文。 |
@@ -124,11 +122,11 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 
 不会包含密码、Token、API Key、Emby 内部 ID、原始数据库状态或数据库连接信息。
 
-## 生成接口（`regcodes` / `invites` / `announcements`）
+## 生成接口（`regcodes` / `announcements`）
 
 这三个命名空间提供受控的列表/查询与生成能力。**所有生成与创建操作都需要当前 Telegram 绑定用户为管理员**；非管理员调用返回 `{ ok:false, error:"admin_required" }`。预览模式（后台沙箱 `ctx.preview=true`）下写操作返回 `{ ok:true, dry_run:true, ... }` 且不修改任何数据。所有成功写操作都会写入审计日志，来源标记为 `telegram_js`。
 
-注册码、邀请码本身是可下发的兑换凭据（不是密钥），因此生成结果会在返回值中包含具体码值，供脚本回显给管理员。
+注册码本身是可下发的兑换凭据（不是密钥），因此生成结果会在返回值中包含具体码值，供脚本回显给管理员。
 
 ### `regcodes`
 
@@ -155,25 +153,6 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 
 返回：`{ ok, dry_run?, codes?: string[], count?, type?, days?, error? }`。
 
-### `invites`
-
-| 函数 | 权限 | 返回 | 说明 |
-| ---- | ---- | ---- | ---- |
-| `invites.list(options)` | 本人/管理员 | InviteCodeSnapshot[] | 管理员看全部；普通用户只看自己的邀请码。 |
-| `invites.generate(options)` | 管理员 | object | 生成一枚邀请码（需 `invite_enabled`），写审计日志。 |
-| `invites.quick(days?)` | 管理员 | object | `generate` 的位置参数简化别名（需 `invite_enabled`）。 |
-
-`invites.generate(options)` 选项：
-
-| 字段 | 类型 | 默认 | 说明 |
-| ---- | ---- | ---- | ---- |
-| `days` | number | 配置默认 | 邀请授予天数，受 `maxCodeDays` 上限约束。 |
-| `expires_at` | number | -1 | 邀请码过期时间戳（秒），`-1` 表示永久。 |
-| `note` | string | 空 | 备注，最长 255 字符。 |
-| `target_username` | string | 空 | 限定可使用的用户名。 |
-| `format` / `algorithm` | string | 配置默认 | 码格式与随机算法。 |
-
-返回：`{ ok, dry_run?, code?, invite?, days?, error? }`。功能未开启时返回 `error:"invite_disabled"`。
 
 ### `announcements`
 
@@ -204,7 +183,6 @@ Telegram JS 交互状态是短期内存数据，不会无限增长：内联 call
 | 函数 | 等价于 |
 | ---- | ---- |
 | `admin.generateRegcode(options)` | `regcodes.generate(options)` |
-| `admin.generateInviteCode(options)` | `invites.generate(options)` |
 | `admin.createAnnouncement(options)` | `announcements.create(options)` |
 
 ## 常用示例
@@ -404,17 +382,6 @@ reply(text.joinLines([
 ]));
 ```
 
-### 生成邀请码（管理员）
-
-```js
-assert(admin.ensure(), "Admin only");
-
-const result = invites.generate({ days: Number(input.named("days", 30)) });
-if (!result.ok) {
-  exit("Failed: " + result.error);
-}
-reply(result.dry_run ? "Preview: invite would be created" : ("Invite code: " + result.code));
-```
 
 ### 创建公告（管理员）
 

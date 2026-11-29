@@ -151,7 +151,7 @@ func (a *App) registerRoutes() {
 	a.registerAPIKeyRoutes()
 	a.registerSecurityRoutes()
 	a.registerBatchRoutes()
-	a.registerStatsInviteSigninAnnouncementRoutes()
+	a.registerStatsSigninAnnouncementRoutes()
 }
 
 func (a *App) registerAdminRoutes() {
@@ -236,12 +236,6 @@ func (a *App) registerAdminRoutes() {
 	a.add(http.MethodPost, "/api/v1/admin/email/verifications/clear-unverified", AuthAdmin, a.handleAdminClearUnverifiedEmails)
 	a.add(http.MethodDelete, "/api/v1/admin/email/verifications/:id", AuthAdmin, a.handleAdminDeleteEmailVerification)
 	a.add(http.MethodPost, "/api/v1/admin/users/kick-no-emby", AuthAdmin, a.handleAdminKickNoEmby)
-	a.add(http.MethodGet, "/api/v1/admin/invite/tree", AuthAdmin, a.handleInviteTree)
-	a.add(http.MethodPost, "/api/v1/admin/invite/users/:uid/detach", AuthAdmin, a.handleInviteDetach)
-	a.add(http.MethodPost, "/api/v1/admin/invite/users/:uid/detach-delete-emby", AuthAdmin, a.handleAdminInviteDetachDeleteEmby)
-	a.add(http.MethodPost, "/api/v1/admin/invite/users/detach-batch", AuthAdmin, a.handleAdminInviteDetachBatch)
-	a.add(http.MethodPost, "/api/v1/admin/invite/quick-maintenance", AuthAdmin, a.handleAdminInviteQuickMaintenance)
-	a.add(http.MethodGet, "/api/v1/admin/invite/codes", AuthAdmin, a.handleAdminInviteCodes)
 	a.add(http.MethodGet, "/api/v1/admin/violations", AuthAdmin, a.handleListViolations)
 	a.add(http.MethodDelete, "/api/v1/admin/violations/:violation_id", AuthAdmin, a.handleDeleteViolation)
 	a.add(http.MethodPost, "/api/v1/admin/violations/clear", AuthAdmin, a.handleClearViolations)
@@ -329,17 +323,7 @@ func (a *App) registerBatchRoutes() {
 	a.add(http.MethodPost, "/api/v1/batch/send-reminders", AuthAdmin, a.handleSendReminders)
 }
 
-func (a *App) registerStatsInviteSigninAnnouncementRoutes() {
-	a.add(http.MethodGet, "/api/v1/invite/config", AuthPublic, a.handleInviteConfig)
-	a.add(http.MethodGet, "/api/v1/invite/me", AuthUser, a.handleInviteMe)
-	a.add(http.MethodPost, "/api/v1/invite/codes", AuthUser, a.handleCreateInviteCode)
-	a.add(http.MethodPost, "/api/v1/invite/renew-codes", AuthUser, a.handleCreateInviteCode)
-	a.add(http.MethodGet, "/api/v1/invite/codes", AuthUser, a.handleInviteCodes)
-	a.add(http.MethodDelete, "/api/v1/invite/codes/:code", AuthUser, a.handleDeleteInviteCode)
-	a.add(http.MethodPost, "/api/v1/invite/me/detach-expired", AuthUser, a.handleDetachMyExpiredInvite)
-	a.add(http.MethodPost, "/api/v1/invite/children/:uid/detach-expired", AuthUser, a.handleDetachExpiredInviteChild)
-	a.add(http.MethodGet, "/api/v1/invite/check", AuthPublic, a.handleInviteCheck)
-	a.add(http.MethodPost, "/api/v1/invite/use", AuthUser, a.handleInviteUse)
+func (a *App) registerStatsSigninAnnouncementRoutes() {
 	a.add(http.MethodGet, "/api/v1/signin/config", AuthPublic, a.handleSigninConfig)
 	a.add(http.MethodGet, "/api/v1/signin/me", AuthUser, a.handleSigninMe)
 	a.add(http.MethodPost, "/api/v1/signin", AuthUser, a.handleSignin)
