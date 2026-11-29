@@ -271,14 +271,22 @@ export function Sidebar() {
                   aria-current={active ? "page" : undefined}
                   className={cn("sidebar-link", active && "sidebar-link-active")}
                 >
-                  {active && (
-                    <span className="sidebar-active-bg animate-in fade-in duration-150" />
-                  )}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "sidebar-active-bg",
+                      active ? "opacity-100 scale-100" : "opacity-0 scale-[0.985]",
+                    )}
+                  />
                   <item.icon className="relative z-10 h-4 w-4 shrink-0" />
                   <span className="relative z-10">{item.label || (item.labelKey ? t(item.labelKey) : "")}</span>
-                  {active && (
-                    <span className="sidebar-dot animate-in fade-in duration-150" />
-                  )}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "sidebar-dot",
+                      active ? "opacity-100 scale-100 translate-x-0" : "opacity-0 scale-50 translate-x-1",
+                    )}
+                  />
                 </Link>
               );
             })}
@@ -307,10 +315,22 @@ export function Sidebar() {
                           aria-current={active ? "page" : undefined}
                           className={cn("sidebar-link", active && "sidebar-link-active")}
                         >
-                          {active && <span className="sidebar-active-bg animate-in fade-in duration-150" />}
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "sidebar-active-bg",
+                              active ? "opacity-100 scale-100" : "opacity-0 scale-[0.985]",
+                            )}
+                          />
                           <item.icon className="relative z-10 h-4 w-4 shrink-0" />
                           <span className="relative z-10">{item.label || (item.labelKey ? t(item.labelKey) : "")}</span>
-                          {active && <span className="sidebar-dot animate-in fade-in duration-150" />}
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "sidebar-dot",
+                              active ? "opacity-100 scale-100 translate-x-0" : "opacity-0 scale-50 translate-x-1",
+                            )}
+                          />
                         </Link>
                       );
                     })}

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeInit } from "@/components/theme-init";
@@ -90,7 +89,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
       </head>
       <body
-        className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
+        className={`${GeistMono.variable} font-sans antialiased`}
       >
         <style>{`#bootstrap-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--background,#09090b);transition:opacity .25s}#bootstrap-loader.hidden{opacity:0;pointer-events:none}.bootstrap-spinner{width:28px;height:28px;border:3px solid rgba(255,255,255,.1);border-top-color:#64748b;border-radius:50%;animation:bootstrap-spin .8s linear infinite}@keyframes bootstrap-spin{to{transform:rotate(360deg)}}`}</style>
         <div id="bootstrap-loader"><div className="bootstrap-spinner" /></div>

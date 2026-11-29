@@ -8,3 +8,6 @@
 
 .env*
 !.env.example
+
+# 本地字体度量与界面调试临时脚本
+/measure-*.tmp.cjs

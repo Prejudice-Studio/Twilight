@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Geist 的拉丁字形视觉高度明显小于系统 CJK 回退字形。用 font-face 的
+   size-adjust 拉齐两类字形在相同字号下的视觉高度。 */
+@font-face {
+  font-family: "Geist UI";
+  src: url("/fonts/geist-latin-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 117.5%;
+}
+
 @keyframes twilight-gradient-flow {
   0% {
     background-position: 0% 50%;
@@ -457,12 +468,17 @@
     padding: 0.58rem 0.72rem;
     margin-bottom: 0.4rem;
     color: hsl(var(--muted-foreground));
-    transition: all 180ms ease;
+    transition:
+      background-color 320ms ease,
+      border-color 320ms ease,
+      color 240ms ease;
     min-width: 0;
     overflow: hidden;
   }
 
-  .sidebar-link span {
+  /* 仅对文字标签做省略；装饰层（.sidebar-active-bg / .sidebar-dot）是绝对定位，
+     不能被这里的 overflow/nowrap 影响。 */
+  .sidebar-link > span:not(.sidebar-active-bg):not(.sidebar-dot) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -485,6 +501,9 @@
     background: hsl(var(--accent) / 0.72);
     box-shadow: inset 0 0 0 1px hsl(var(--border) / 0.8);
     z-index: 0;
+    transition:
+      opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sidebar-dot {
@@ -495,6 +514,9 @@
     border-radius: 9999px;
     background: hsl(var(--primary));
     z-index: 10;
+    transition:
+      opacity 240ms ease-out,
+      transform 240ms ease-out;
   }
 
   .sidebar-footer {
