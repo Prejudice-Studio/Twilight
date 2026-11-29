@@ -24,6 +24,16 @@ var schemaUncoveredConfigFields = map[string]string{
 	"SetupMode":       "首次安装向导状态机由程序推进",
 	"SessionTTL":      "会话有效期，单位/格式不适合表单，改动会立刻踢掉所有登录态",
 	"AllowCredential": "CORS 凭证开关，与 CORSOrigins 联动，单独暴露容易配出自相矛盾的组合",
+	// 邀请功能路由已移除；这些字段只为读取旧 config.toml 和兼容历史快照保留，
+	// 不再作为当前可管理配置暴露。
+	"InviteCodeFormat":          "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"InviteCodeRandomAlgorithm": "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"InviteDefaultDays":         "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"InviteLimit":               "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"InviteMaxDepth":            "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"InviteRequireEmby":         "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"InviteRootUserLimit":       "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
+	"PermanentInviteMaxDays":    "已移除的邀请功能旧配置，仅保留旧配置文件读取兼容",
 }
 
 // schemaRoundTripNormalizedFields 列出"确实挂在可视化配置页上，但取值在 config.Load

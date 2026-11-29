@@ -145,19 +145,9 @@ type Config struct {
 	// 写 Domain 反而会扩大暴露面。
 	CookieDomain string
 
-	EmbyURL          string
-	EmbyToken        string
-	EmbyStatsEnabled bool
-	// PlayRank* 控制「播放排行榜」：Enabled 是总开关（关掉后管理员后台之外全部拒绝），
-	// UserVisible 决定普通用户能否查看。排行榜只对已登录账号开放，没有任何匿名入口——
-	// 无账号访客不参与 Emby 数据，不能读取榜单。
-	PlayRankEnabled     bool
-	PlayRankUserVisible bool
-	// PlaybackReportingEnabled 允许用 Emby 的 Playback Reporting 插件作为播放记录
-	// 数据源。插件可用时用它记的 PlayDuration - PauseDuration（净时长，扣掉暂停），
-	// 比活动日志配对出的墙上时钟差准；插件没装或探测失败时自动回退活动日志，
-	// 不需要改这个开关。
-	PlaybackReportingEnabled       bool
+	EmbyURL                        string
+	EmbyToken                      string
+	EmbyStatsEnabled               bool
 	EmbyUsername                   string
 	EmbyPassword                   string
 	EmbyURLList                    []Line
@@ -437,8 +427,6 @@ func loadConfig(path string, overrides bool) (Config, error) {
 	cfg.EmbyURL = reader.stringValue(cfg.EmbyURL, "Emby.emby_url", "emby_url")
 	cfg.EmbyToken = reader.stringValue(cfg.EmbyToken, "Emby.emby_token", "emby_token")
 	cfg.EmbyStatsEnabled = reader.boolValue(cfg.EmbyStatsEnabled, "Emby.emby_stats_enabled", "emby_stats_enabled")
-	cfg.PlayRankEnabled = reader.boolValue(cfg.PlayRankEnabled, "Emby.play_rank_enabled", "play_rank_enabled")
-	cfg.PlayRankUserVisible = reader.boolValue(cfg.PlayRankUserVisible, "Emby.play_rank_user_visible", "play_rank_user_visible")
 	cfg.EmbyUsername = reader.stringValue(cfg.EmbyUsername, "Emby.emby_username", "emby_username")
 	cfg.EmbyPassword = reader.stringValue(cfg.EmbyPassword, "Emby.emby_password", "emby_password")
 	cfg.EmbyPublicURL = reader.stringValue(cfg.EmbyPublicURL, "Emby.emby_public_url", "emby_public_url")
@@ -676,15 +664,7 @@ func defaults() Config {
 		AllowCredential:      true,
 		TrustProxyHeaders:    false,
 		EmbyStatsEnabled:     true,
-		// 排行榜默认对登录用户开放：榜单是聚合统计而非观看明细，脱敏后可以给普通
-		// 用户看，但只对已登录账号开放，无账号访客没有任何读取路径。
-		PlayRankEnabled:     true,
-		PlayRankUserVisible: true,
-		// 默认开启，因为它只是"许可"，不是"生效"：真正决定用不用的是探测。
-		// 没装插件时 Emby 会拒绝那个端点，同步照旧走活动日志，管理员不用为此
-		// 改配置。装了插件又不想用它的净时长口径，才需要显式关掉。
-		PlaybackReportingEnabled: true,
-		SessionCookie:            "twilight_session",
+		SessionCookie:        "twilight_session",
 		// CookieSecure 默认 true：HTTPS 是生产基线，HTTP 调试场景显式
 		// 改 toml 或 env 关掉。旧默认 false 在 HTTP 部署时也不告警，
 		// 一旦运维忘改 production toml 即等于 session 明文走线。

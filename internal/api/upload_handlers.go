@@ -427,10 +427,28 @@ func (a *App) handleDeleteAvatar(w http.ResponseWriter, r *http.Request, _ Param
 	ok(w, "avatar deleted", nil)
 }
 
-func setCacheHeader(w http.ResponseWriter) {
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-}
-
 func setImmutableCacheHeader(w http.ResponseWriter) {
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	// Asset URLs contain a cryptographically random filename and change on upload.
+	// Keep year-long browser caching while preventing shared caches from serving a
+	// user-owned avatar or background without the route's authorization check.
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	// CORS may already have added Origin before the asset handler runs. Preserve
+	// that cache key while adding the credentials used by this protected resource.
+	vary := strings.Join(w.Header().Values("Vary"), ", ")
+	for _, key := range []string{"Cookie", "Authorization"} {
+		present := false
+		for _, token := range strings.Split(vary, ",") {
+			if strings.EqualFold(strings.TrimSpace(token), key) {
+				present = true
+				break
+			}
+		}
+		if !present {
+			if vary != "" {
+				vary += ", "
+			}
+			vary += key
+		}
+	}
+	w.Header().Set("Vary", vary)
 }

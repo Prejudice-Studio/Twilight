@@ -4,130 +4,56 @@
 
 # Twilight 暮光
 
-**面向 Emby / Jellyfin 的用户、邀请、卡码、Bot 与运维管理面板**
+**Emby / Jellyfin 用户与服务管理面板**
 
-[![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js&logoColor=white)](https://nextjs.org/)
-[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-频道-blue?logo=telegram)](https://t.me/Twilightpanel)
-
-[快速开始](#快速开始) · [功能特性](#功能特性) · [在线文档](docs/README.md) · [社区支持](#社区支持)
+[快速开始](#快速开始) · [功能](#主要功能) · [文档](docs/README.md) · [问题反馈](https://github.com/Prejudice-Studio/Twilight/issues)
 
 </div>
 
----
+Twilight 提供用户与账号管理、注册码、工单、求片、Telegram Bot 和系统运维功能。项目由 Go API 与 Next.js WebUI 组成，业务状态存储在 PostgreSQL。
 
-## 项目简介
+## 主要功能
 
-Twilight 是一个功能完善的 Emby / Jellyfin 用户管理系统，提供注册审核、卡码续期、邀请关系、Telegram Bot 绑定、设备审查等全方位管理功能。
+- 用户注册、账号状态、Emby/Jellyfin 绑定与线路管理
+- 注册码、续期、签到积分和邮箱验证
+- Telegram 绑定、登录、通知与管理员工具
+- 工单、公告、媒体搜索与求片
+- 设备/IP 审查、操作审计、运行日志、定时任务及数据库备份迁移
 
-### 技术栈
-
-- **后端**: Go 1.26+ / PostgreSQL
-- **前端**: Next.js / React / TypeScript / Tailwind CSS（`webui/`）
-- **部署**: Docker / Linux systemd
-
-## 功能特性
-
-🔐 **用户管理** - 注册审核、续期、禁用、白名单、邮箱验证
-
-📺 **媒体服务** - Emby / Jellyfin 账号绑定、开通、同步、线路下发
-
-🎫 **卡码体系** - 注册码、续期码、白名单码、诱饵码批量生成
-
-👥 **邀请系统** - 邀请码、续期邀请、邀请关系树、统计分析
-
-🤖 **Telegram Bot** - 绑定、通知、换绑审核、群组成员管理
-
-🎬 **求片系统** - TMDB / Bangumi 搜索、库存检查、管理员审核
-
-🛡️ **安全中心** - 操作审计、实时日志、设备/IP 审查、风控策略
-
-⚙️ **运维后台** - 配置热重载、数据库备份/恢复/迁移、调度任务
+邀请系统与播放排行榜已移除；旧邀请和播放数据仅在需要时按现有迁移兼容规则处理。
 
 ## 快速开始
 
-### Docker Compose（推荐）
+生产部署推荐 Linux + systemd。完整步骤、配置与反向代理说明见[安装部署指南](docs/guides/install.md)。
 
 ```bash
-# 克隆仓库
 git clone https://github.com/Prejudice-Studio/Twilight.git
 cd Twilight
-
-# 配置环境变量
-cp deploy/docker/config.docker.toml config.toml
-cp deploy/docker/.env.example .env
-nano .env  # 修改数据库密码等配置
-
-# 启动服务
-docker compose up -d --build
-
-# 访问 http://localhost:3000（以 compose 配置为准）
+cp config.production.toml config.toml
+# 编辑 config.toml：设置 PostgreSQL、管理员和所需的集成密钥
+go build -o bin/twilight ./cmd/twilight
+sudo bash deploy/setup-systemd.sh --no-build
 ```
 
-### Linux 部署
+首次启动前需准备 PostgreSQL，并通过 `Admin.uids` / `Admin.usernames` 指定管理员，或按安装指南启用一次性初始化向导。不要把生产数据库或真实密钥用于测试。
+
+## 开发
+
+要求 Go 版本见 [`go.mod`](go.mod)，前端运行环境和命令见 [`webui/README.md`](webui/README.md)。
 
 ```bash
-# 构建后端
-go build -o bin/twilight ./cmd/twilight
-
-# 使用 systemd 一键部署
-sudo bash deploy/setup-systemd.sh
-
-# 详细说明见文档
+go test ./...
+cd webui
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-### 首次初始化
+`docs/README.md` 是指南、功能说明与 API 参考的目录。API 在线文档由服务提供于 `/api/v2/docs`。
 
-1. 在 `config.toml` 中临时启用 `setup_mode = true`
-2. 打开 WebUI，按照向导创建管理员账号
-3. 配置 Emby、Telegram、邮箱等（可跳过稍后配置）
+## CI 与发布
 
-完整部署指南：[安装文档](docs/guides/install.md) | [Docker 部署](docs/guides/docker.md)
-
-## 在线文档
-
-| 文档 | 说明 |
-| ---- | ---- |
-| [文档中心](docs/README.md) | 所有文档入口 |
-| [安装部署](docs/guides/install.md) | Linux、Docker、systemd 部署 |
-| [开发指南](docs/guides/development.md) | 开发环境、架构、API 规范 |
-| [API 文档](docs/reference/backend-api.md) | REST API 接口文档 |
-| [功能专题](docs/features/) | 注册码、邀请、工单等功能说明 |
+GitHub Actions 在 `main` 的提交和面向 `main` 的 Pull Request 上运行 Go、PostgreSQL 集成、前端、依赖安全及文档/路由检查。推送 `v*` 标签会构建发布产物；工作流不会部署生产主机。
 
 ## 许可证
 
-本项目采用 [GNU AGPL v3](LICENSE) 协议，允许商业使用但必须开源。详见 [NOTICE](NOTICE)。
-
-- ✅ 允许商业部署、销售、托管服务
-- ✅ 允许修改和二次开发
-- ⚠️ 修改版必须开源并保留原项目署名
-- ⚠️ 网络服务必须提供源代码
-
-## 社区支持
-
-- 💬 [Telegram 频道](https://t.me/Twilightpanel) - 更新公告
-- 🐛 [提交 Issue](https://github.com/Prejudice-Studio/Twilight/issues) - 反馈问题
-- 📖 [开发文档](docs/guides/development.md) - 参与贡献
-
-## 鸣谢
-
-感谢以下开源项目：
-
-- [Emby](https://emby.media/) / [Jellyfin](https://jellyfin.org/)
-- [Next.js](https://nextjs.org/)
-- [Sakura_embyboss](https://github.com/berry8838/Sakura_embyboss)
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Prejudice-Studio/Twilight&type=Date)](https://star-history.com/#Prejudice-Studio/Twilight&Date)
-
----
-
-<div align="center">
-
-如果 Twilight 对你有帮助，欢迎点一个 ⭐ Star
-
-Made with ❤️ by [Prejudice Studio](https://github.com/Prejudice-Studio/)
-
-</div>
+项目采用 [GNU AGPL v3](LICENSE)，额外说明见 [NOTICE](NOTICE)。

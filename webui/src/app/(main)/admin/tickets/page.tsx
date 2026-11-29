@@ -227,15 +227,15 @@ export default function AdminTicketsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2"><MessageSquareMore className="h-5 w-5" />{t("adminTickets.title")}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{t("adminTickets.description")}</p>
-      </div>
+    <div className="min-w-0 space-y-5 pb-8">
+      <header className="min-w-0 border-b pb-4">
+        <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold sm:text-2xl"><MessageSquareMore className="h-5 w-5 shrink-0" /><span className="break-words">{t("adminTickets.title")}</span></h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("adminTickets.description")}</p>
+      </header>
 
       {/* 筛选与操作分成两行：原先是一串 7 列的 xl 网格，前四列的最小宽度加起来
           就超过多数屏幕的可用宽度，按钮会被挤出容器产生横向滚动。 */}
-      <div className="space-y-3">
+      <section aria-label={t("adminTickets.title")} className="min-w-0 space-y-3 rounded-xl border bg-card/70 p-3 sm:p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Select value={statusFilter} onValueChange={updateStatusFilter}>
             <SelectTrigger className="w-full"><SelectValue placeholder={t("adminTickets.filterAll")} /></SelectTrigger>
@@ -293,7 +293,7 @@ export default function AdminTicketsPage() {
             </Button>
           </div>
         </div>
-      </div>
+      </section>
 
       {error ? (
       <Card className="border-destructive/40"><CardContent className="p-6 text-center space-y-3"><AlertCircle className="h-8 w-8 mx-auto text-destructive" /><p className="text-sm">{error}</p><Button variant="outline" size="sm" onClick={() => void reload().catch(() => undefined)}>{t("common.retry")}</Button></CardContent></Card>
@@ -313,7 +313,7 @@ export default function AdminTicketsPage() {
               <Card key={ticket.id} className={isClosed ? "opacity-70" : ""}>
                 <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div className="flex-1 min-w-0 space-y-2">
+                    <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge variant="outline" className={`text-[10px] gap-1 ${s.className}`}><SI className="h-3 w-3" />{t(s.labelKey as any)}</Badge>
                         <Badge variant="outline" className={`text-[10px] ${p.className}`}>{t(p.labelKey as any)}</Badge>
@@ -322,7 +322,7 @@ export default function AdminTicketsPage() {
                       </div>
                       <p className="text-xs text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" />{ticket.username} (UID: {ticket.uid})</p>
                       <button className="block min-w-0 text-left" onClick={() => openConversation(ticket.id)}>
-                        <h3 className="font-bold text-base hover:underline">{ticket.title}</h3>
+                        <h3 className="break-words text-base font-bold hover:underline [overflow-wrap:anywhere]">{ticket.title}</h3>
                       </button>
                     </div>
                     <div className="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto">

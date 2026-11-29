@@ -137,8 +137,7 @@ func (a *App) embyItemMetadata(ctx context.Context, ids []string) map[string]emb
 		query := embyItemQuery(map[string]string{
 			"Ids":       strings.Join(cleanIDs[start:end], ","),
 			"Recursive": "true",
-			// ParentIndexNumber / IndexNumber 是季号与集号，播放排行要显示
-			// 「S1E8」就得把它们一并取回来。
+			// Include episode indices for current-session media details.
 			"Fields": "SeriesId,SeriesName,ParentIndexNumber,IndexNumber",
 		})
 		if err := a.embyGet(ctx, "/Items"+query, &payload); err != nil {

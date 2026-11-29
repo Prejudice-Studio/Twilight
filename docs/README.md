@@ -1,61 +1,55 @@
-# Twilight 文档导航
+# Twilight 文档
 
-按场景快速定位。文档分为三类：**指南（guides）** 面向部署与开发的操作流程，**参考（reference）** 面向接口与配置的速查，**功能专题（features）** 面向单个业务模块的设计与用法。
+按任务查阅对应文档。涉及代码现状时，以 Go 后端、`webui/` 与 GitHub Actions 工作流为准；行为变更应同步更新相关文档。
 
-## 新手与部署
+## 开始使用
 
-| 文档 | 适用人群 |
-| ---- | -------- |
-| [项目概览](../README.md) | 所有用户 |
-| [安装部署](./guides/install.md) | Linux / systemd / Nginx / PostgreSQL 部署运维 |
-
-## 指南 guides
-
-| 文档 | 用途 |
+| 文档 | 内容 |
 | ---- | ---- |
-| [安装部署](./guides/install.md) | 后端构建、PostgreSQL、HTTPS 反代、systemd 一键脚本、运行数据与密钥 |
-| [开发指南](./guides/development.md) | 目录结构、后端/前端命令、API 与安全规范、Git 分支与发布流程 |
-| [模块化架构与解耦指南](./guides/modular-architecture.md) | 后端/前端分层边界、依赖方向、大文件拆分顺序与 review 清单 |
-| [WebUI 文案资源](./guides/webui-copy.md) | 简体中文文案目录与固定语言规则 |
-| [安全加固](./guides/security.md) | 生产安全基线：CORS、SSRF、限流、密钥、上传、自动更新检查清单 |
+| [项目介绍](../README.md) | 适用场景、功能和快速开始 |
+| [安装部署](guides/install.md) | Linux + systemd、PostgreSQL、反向代理和升级 |
+| [安全加固](guides/security.md) | 生产安全配置与边界 |
 
-## 参考 reference
+## 开发与架构
 
-| 文档 | 用途 |
+| 文档 | 内容 |
 | ---- | ---- |
-| [Go 后端架构与配置](./reference/backend.md) | 目录结构、配置加载与保存语义、环境变量、Redis、状态存储、迁移、运行日志 |
-| [API 路由索引](./reference/api-index.md) | `/api/v1` 与 `/api/v2` 完整路由清单、鉴权级别、模块归属（依据 `routes.go` 与 `routes_v2.go`） |
-| [后端 API 详参](./reference/backend-api.md) | REST 接口规范、认证、错误码、请求/响应示例 |
-| [API Key 外部接入](./reference/api-key.md) | 第三方系统集成、权限矩阵、调用示例 |
-| [开发者 JS 沙箱参考](./reference/developer-js.md) | Telegram Bot 自定义 JS 的运行模型、内置对象、函数、权限边界与示例 |
-| [许可证与二次开发](./reference/license.md) | AGPL 商业使用、修改版开源、网络部署源码提供与署名保留要求 |
+| [开发指南](guides/development.md) | 本地开发、验证、代码与提交流程 |
+| [模块化架构](guides/modular-architecture.md) | 后端分层、前端边界和渐进式拆分原则 |
+| [WebUI 文案约定](guides/webui-copy.md) | 简体中文文案目录与使用方式 |
 
-## 功能专题 features
+## API 与运维参考
 
-| 文档 | 用途 |
+| 文档 | 内容 |
 | ---- | ---- |
-| [注册码与卡码](./features/regcodes.md) | 注册码 / 续期码 / 白名单码 / 诱饵码规则、生成格式与随机算法 |
-| [签到与积分续期](./features/signin.md) | 每日签到、积分余额、手动续期与两级开关自动续期 |
-| [邮箱验证与找回密码](./features/email.md) | SMTP 发信、验证码格式/有效期、强制绑定门、改密二次校验、邮箱找回、域名黑白名单、管理员邮箱管理区 |
-| [邀请系统移除说明](./features/invite.md) | 邀请入口已移除；保留旧状态字段用于数据兼容 |
-| [求片系统](./features/media-requests.md) | 状态流转、活跃队列、管理员审核与外部回调语义 |
-| [工单系统](./features/tickets.md) | 双方回复、状态流转、并发限额与类型管理 |
-| [公告系统](./features/announcements.md) | 公告渲染模式（plain / markdown / bbcode）与前端安全清洗 |
-| [背景与头像](./features/background.md) | 受控上传资源读取、背景 CSS 安全约束 |
-| [Telegram Bot 命令](./features/telegram-bot.md) | Bot 命令、权限边界、群聊安全约束与文案配置 |
-| [Emby 管理](./features/emby-admin.md) | 账号/设备/IP 审查、活动日志、线路下发与探测、播放数据可见性边界 |
-| [播放排行榜](./features/playback-rank.md) | 日榜/周榜的数据源、窗口、缓存、开关与脱敏口径 |
-| [通知设置](./features/notifications.md) | 按事件配置 Telegram / 邮件通知、用户级偏好与投递门禁 |
-| [双重验证（2FA）](./features/two-factor.md) | TOTP 绑定、备用码、登录二次校验与恢复流程 |
+| [API 路由索引](reference/api-index.md) | 方法、路径、鉴权与模块索引 |
+| [后端 API 详参](reference/backend-api.md) | 请求、响应、错误码和兼容说明 |
+| [后端架构与配置](reference/backend.md) | Go 入口、配置、PostgreSQL、调度和运行日志 |
+| [API Key](reference/api-key.md) | 外部系统接入与权限范围 |
+| [开发者 JS](reference/developer-js.md) | Telegram 自定义 JS 沙箱 |
+| [许可证说明](reference/license.md) | AGPL 与归属要求 |
 
-## 其他
+## 功能说明
 
-- API 文档：服务启动后访问 `/api/v2/docs`（`/api/v1/docs` 仅作兼容入口）
+| 文档 | 内容 |
+| ---- | ---- |
+| [背景与头像](features/background.md) | 上传、访问控制、缓存和认证页资源 |
+| [Emby 管理](features/emby-admin.md) | 账号、设备/IP、活动日志与线路 |
+| [邮箱](features/email.md) | 验证、通知与找回密码 |
+| [媒体请求](features/media-requests.md) | 搜索、库存与求片流程 |
+| [工单](features/tickets.md) | 会话、状态、附件、分页与旧数据兼容 |
+| [注册码](features/regcodes.md) | 注册、续期和白名单码 |
+| [签到与积分](features/signin.md) | 签到、余额与续期 |
+| [Telegram Bot](features/telegram-bot.md) | 绑定、登录、命令和群组功能 |
+| [公告](features/announcements.md) | 可见性、确认和安全渲染 |
+| [通知](features/notifications.md) | Telegram / 邮件投递偏好 |
+| [双重验证](features/two-factor.md) | TOTP、备用码与恢复 |
 
-## 说明
+邀请入口和播放排行榜已经移除，不再作为当前功能列入目录。旧邀请和播放数据如仍存在，只按迁移兼容逻辑保留，不表示对应功能仍可使用。
 
-- 若文档与代码行为冲突，以 `internal/api/`、`internal/store/`、`internal/config/` 与实际接口返回为准。
-- 全部文档已对照 Go 后端源码核对；旧 Python 时代的描述（独立 SQLite 库、`X-Twilight-Client` 写请求校验等）已订正。
-- **API 版本**：前端默认调用 `/api/v2/*`，`/api/v1/*` 仅作外部集成与 `NEXT_PUBLIC_USE_V1_COMPAT=true` 回退面。文档中出现接口路径时，默认给 v2、括注 v1 同义路径。
-- **两条 CI 门禁保证文档不漂移**：`scripts/check_docs_drift.go` 校验 `routes.go` + `routes_v2.go` 的每个端点都在 `docs/*.md` 出现过；`scripts/check-frontend-v2-coverage.py` 校验前端调用点都能命中已注册的 v2 路由。新增接口请同步更新 [API 路由索引](./reference/api-index.md)。
-- 关键架构约定（主要业务状态单文档模型、唯一运行后端 PostgreSQL，以及 `twilight_audit_logs`/`twilight_sessions`/`twilight_runtime_logs`/`twilight_playback_records`/`twilight_telegram_roster`/`twilight_telegram_runtime` 独立表、配置热重载、CORS 与鉴权边界等）见 [开发指南](./guides/development.md) 与 [安全加固](./guides/security.md)。
+## 维护规则
+
+- 用户可见文档使用简体中文。
+- 路由与 WebUI 调用覆盖由 CI 脚本核对；新增接口时更新 API 索引及必要的详参。
+- 不再维护已完成的一次性计划作为产品现状。历史设计和计划留在 `docs/specs/`、`docs/plans/`，应以归档说明标注状态。
+- 文档与实现不一致时，以当前代码及接口行为为准，并修正文档。

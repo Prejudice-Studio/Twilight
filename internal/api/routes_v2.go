@@ -18,7 +18,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodGet, "/api/v2/admin/health/database", AuthAdmin, a.handleV2AdminHealthDatabase)
 	a.add(http.MethodGet, "/api/v2/admin/health/emby", AuthAdmin, a.handleV2AdminHealthEmby)
 	a.add(http.MethodGet, "/api/v2/admin/stats", AuthAdmin, a.handleV2AdminStats)
-	a.add(http.MethodGet, "/api/v2/admin/playback/summary", AuthAdmin, a.handleGetPlaybackSummary)
 	a.add(http.MethodGet, "/api/v2/admin/config/toml", AuthAdmin, a.handleV2ConfigTOMLGet)
 	a.add(http.MethodPut, "/api/v2/admin/config/toml", AuthAdmin, a.handleV2ConfigTOMLUpdate)
 	a.add(http.MethodGet, "/api/v2/admin/config/schema", AuthAdmin, a.handleV2ConfigSchema)
@@ -106,8 +105,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodPost, "/api/v2/settings/apikeys", AuthUser, a.handleV2CreateAPIKey)
 	a.add(http.MethodPut, "/api/v2/settings/apikeys/:key_id", AuthUser, a.handleV2UpdateAPIKey)
 	a.add(http.MethodDelete, "/api/v2/settings/apikeys/:key_id", AuthUser, a.handleV2DeleteAPIKey)
-	a.add(http.MethodGet, "/api/v2/users/:uid/playback/history", AuthUser, a.handleGetUserPlaybackHistory)
-	a.add(http.MethodGet, "/api/v2/users/:uid/playback/sessions", AuthUser, a.handleGetUserPlaybackSessions)
 	a.add(http.MethodGet, "/api/v2/announcements", AuthPublic, a.handleV2Announcements)
 	a.add(http.MethodPost, "/api/v2/announcements/ack", AuthUser, a.handleV2AckAnnouncements)
 	a.add(http.MethodGet, "/api/v2/signin/summary", AuthUser, a.handleV2SigninSummary)
@@ -266,10 +263,6 @@ func (a *App) registerV2Routes() {
 	// 匿名调用者不应拿到站点媒体规模或在线人数。
 	a.add(http.MethodGet, "/api/v2/emby/stats", AuthUser, a.handleV2EmbyStats)
 	a.add(http.MethodGet, "/api/v2/emby/viewer-count", AuthUser, a.handleV2EmbyViewerCount)
-	// 播放排行榜只对已登录账号开放（AuthUser）：无账号访客没有任何入口，
-	// 普通用户能否查看由 PlayRankUserVisible 在 handler 内判断。
-	a.add(http.MethodGet, "/api/v2/emby/play-rank", AuthUser, a.handleV2PlayRank)
-	a.add(http.MethodGet, "/api/v2/admin/emby/play-rank", AuthAdmin, a.handleV2AdminPlayRank)
 	// 注意：不存在 /api/v2/emby/now-playing 普通用户路由。观看明细属于隐私数据，
 	// 任何角色都不能通过普通用户路由拉取"谁在看什么"。
 	a.add(http.MethodGet, "/api/v2/admin/emby/now-playing", AuthAdmin, a.handleV2AdminEmbyNowPlaying)
@@ -323,7 +316,6 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodGet, "/api/v2/emby/latest", AuthUser, a.handleV2EmbyLatest)
 	a.add(http.MethodGet, "/api/v2/emby/sessions/count", AuthUser, a.handleV2EmbySessionCount)
 	a.add(http.MethodGet, "/api/v2/emby/items/:item_id/image", AuthUser, a.handleV2EmbyItemImage)
-	a.add(http.MethodGet, "/api/v2/emby/play-rank/avatars/:filename", AuthUser, a.handleV2PlayRankAvatar)
 	a.add(http.MethodPost, "/api/v2/emby/urls/probe", AuthUser, a.handleV2EmbyURLProbe)
 	a.add(http.MethodGet, "/api/v2/admin/emby/activity", AuthAdmin, a.handleV2AdminEmbyActivity)
 

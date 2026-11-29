@@ -14,7 +14,6 @@
     "test:telegram-link-status": "node --test scripts/test-telegram-link-status.cjs",
     "test:telegram-qr": "node --test scripts/test-telegram-qr.cjs",
     "test:media-poster-url": "node --test scripts/test-media-poster-url.cjs",
-    "test:play-rank-images": "node --test scripts/test-play-rank-images.cjs",
     "test:csp": "node --test scripts/test-csp.cjs",
     "test:responsive-firefox": "node scripts/test-responsive-firefox.cjs",
     "test:session-routing": "node --test scripts/test-session-routing.cjs",

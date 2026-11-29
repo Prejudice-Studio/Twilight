@@ -28,6 +28,8 @@ Twilight 的做法是：
 2. **资源按 `kind` + `filename` 落盘到上传目录下的子目录**：头像写到 `<upload_folder>/avatar/`，背景写到 `<upload_folder>/background/`。
 3. **读取统一走鉴权路由**：前端引用图片时使用 `/api/v1/users/assets/{kind}/{filename}`，由 `handleAsset` 校验 `kind` 与文件名后再 `http.ServeFile` 返回。该路由需要登录会话或 Bearer Token（鉴权级别 `AuthUser`）。
 
+资源响应使用 `Cache-Control: private, max-age=31536000, immutable`，并按 Cookie / Authorization 凭据区分缓存。上传时服务端生成新的随机文件名，因此替换背景图会自然切换到新 URL；私人浏览器缓存可以长期复用同一版本，公共缓存不会绕过资源鉴权。
+
 > 部署时**不要**用 Nginx 等反向代理直接暴露 `uploads/` 目录；所有图片都应经由上述 API 路由读取。
 
 ## 配置项

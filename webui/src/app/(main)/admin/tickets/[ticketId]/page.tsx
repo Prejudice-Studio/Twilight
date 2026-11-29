@@ -400,7 +400,7 @@ export default function AdminTicketDetailPage() {
   const noteDirty = noteDraft.trim() !== (ticket.admin_note || "");
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 pb-8">
       {/* 头部：返回 + 标题 + 状态概览 + 刷新。跳转放在最右，不占主要视线。 */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-2">
@@ -418,7 +418,7 @@ export default function AdminTicketDetailPage() {
               {ticket.type ? <Badge variant="secondary">{ticket.type === "all" ? t("tickets.typeAll") : ticket.type}</Badge> : null}
               <Badge variant="secondary" className="font-mono">#{ticket.id}</Badge>
             </div>
-            <h1 className="break-words text-2xl font-bold">{ticket.title}</h1>
+            <h1 className="break-words text-2xl font-bold [overflow-wrap:anywhere]">{ticket.title}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1"><User className="h-3.5 w-3.5" />{ticket.username} (UID: {ticket.uid})</span>
               <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{toDateTime(ticket.created_at)}</span>

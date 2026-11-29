@@ -264,7 +264,7 @@ export default function UserTicketsPage() {
     <div className="min-w-0 space-y-5 pb-8 sm:space-y-6">
       <header className="flex min-w-0 flex-col gap-3 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-2xl font-bold"><MessageSquareMore className="h-5 w-5 shrink-0" />{t("tickets.pageTitle")}</h1>
+          <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold sm:text-2xl"><MessageSquareMore className="h-5 w-5 shrink-0" /><span className="break-words">{t("tickets.pageTitle")}</span></h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("tickets.pageDescription")}</p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">

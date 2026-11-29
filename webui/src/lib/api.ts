@@ -38,10 +38,6 @@ import type {
   EmbyDeviceAuditData,
   EmbyInfo,
   EmbyLibraryStats,
-  PlayRankGroupBy,
-  PlayRankRange,
-  PlayRankResponse,
-  PlayRankSortBy,
   EmbySession,
   LoginDevice,
   EmbyStatus,
@@ -1592,57 +1588,6 @@ class ApiClient {
 
   async getEmbyViewerCount(signal?: AbortSignal) {
     return this.request<{ viewers: number }>("/system/emby-viewers", { signal });
-  }
-
-  // 播放排行榜。窗口有日历口径（day/week/month）和"系统已记录的全部"（all），
-  // 也可以用 days 指定"过去 N 天"的滑动窗口（给了 days 就优先于 range）。
-  // 普通用户拿到的是脱敏榜单；管理员走 getAdminPlayRank。
-  async getPlayRank(
-    range: PlayRankRange = "day",
-    opts: {
-      limit?: number;
-      days?: number;
-      groupBy?: PlayRankGroupBy;
-      sortBy?: PlayRankSortBy;
-      refresh?: boolean;
-      signal?: AbortSignal;
-    } = {},
-  ) {
-    const params = new URLSearchParams({ range });
-    if (opts.limit) params.set("limit", String(opts.limit));
-    if (opts.days && opts.days > 0) params.set("days", String(opts.days));
-    if (opts.groupBy) params.set("group_by", opts.groupBy);
-    if (opts.sortBy) params.set("sort_by", opts.sortBy);
-    if (opts.refresh) params.set("refresh", "1");
-    return this.request<PlayRankResponse>(
-      `/emby/play-rank?${params.toString()}`,
-      { signal: opts.signal, cache: "no-store" },
-      { cacheRead: false, dedupe: false, apiVersion: "v2" },
-    );
-  }
-
-  async getAdminPlayRank(
-    range: PlayRankRange = "day",
-    opts: {
-      limit?: number;
-      days?: number;
-      groupBy?: PlayRankGroupBy;
-      sortBy?: PlayRankSortBy;
-      refresh?: boolean;
-      signal?: AbortSignal;
-    } = {},
-  ) {
-    const params = new URLSearchParams({ range });
-    if (opts.limit) params.set("limit", String(opts.limit));
-    if (opts.days && opts.days > 0) params.set("days", String(opts.days));
-    if (opts.groupBy) params.set("group_by", opts.groupBy);
-    if (opts.sortBy) params.set("sort_by", opts.sortBy);
-    if (opts.refresh) params.set("refresh", "1");
-    return this.request<PlayRankResponse>(
-      `/admin/emby/play-rank?${params.toString()}`,
-      { signal: opts.signal, cache: "no-store" },
-      { cacheRead: false, dedupe: false, apiVersion: "v2" },
-    );
   }
 
   async getRuntimeStatus(signal?: AbortSignal) {

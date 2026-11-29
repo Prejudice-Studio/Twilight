@@ -36,8 +36,8 @@ export function Header() {
   const systemIcon = useMemo(() => sanitizeImageUrl(envIcon), [envIcon]);
   const displaySiteName = systemInfo?.name || "Twilight";
   const visibleUserNavItems = useMemo(
-    () => filterNavItems(userNavItems, systemInfo?.features, isAdmin),
-    [isAdmin, systemInfo?.features],
+    () => filterNavItems(userNavItems, systemInfo?.features),
+    [systemInfo?.features],
   );
   const visibleAdminNavItems = useMemo(
     () => filterNavItems(adminNavItems, systemInfo?.features),

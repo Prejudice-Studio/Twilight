@@ -19,7 +19,6 @@ import {
   X,
   Tv,
   Key,
-  Palette,
   Lock,
   Globe,
   Star,
@@ -792,33 +791,35 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-5 pb-8">
       <div>
-        <h1 className="text-3xl font-bold">{t("settings.title")}</h1>
-        <p className="text-muted-foreground">{t("settings.description")}</p>
+        <h1 className="text-2xl font-bold sm:text-3xl">{t("settings.title")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings.description")}</p>
       </div>
 
-      {/* 快速导航 */}
-      <div className="order-[75]">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Link href="/settings/appearance" className="group">
-            <Card className="glass-card cursor-pointer hover:shadow-lg transition-all h-full">
-              <CardContent className="p-6 flex flex-col items-center justify-center text-center gap-3 h-full">
-                <div className="p-3 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                  <Palette className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold">{t("settings.appearanceTitle")}</h3>
-                  <p className="text-sm text-muted-foreground">{t("settings.appearanceDescription")}</p>
-                </div>
-              </CardContent>
-            </Card>
+      <nav aria-label={t("settings.title")} className="sticky top-[4.5rem] z-20 order-[5] min-w-0 rounded-xl border bg-background/95 p-2 shadow-sm backdrop-blur md:top-24">
+        <div className="custom-scrollbar flex min-w-0 flex-nowrap gap-1 overflow-x-auto">
+          {[
+            ["#settings-account", t("settings.accountInfo")],
+            ["#settings-telegram", t("settings.telegramTitle")],
+            ["#settings-emby", t("settings.embyTitle")],
+            ["#settings-password", t("settings.passwordTitle")],
+            ["#settings-security", t("settings.passwordSecurityTitle")],
+            ...(!linesRequireRenewal && !linesRequireEmby ? [["#settings-lines", t("settings.serverLinesTitle")]] : []),
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-center text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-sm">
+              {label}
+            </a>
+          ))}
+          {user?.emby_id && <a href="#settings-apikey" className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-center text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-sm">{t("settings.apiKeyTitle")}</a>}
+          <Link href="/settings/appearance" className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-center text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-sm">
+            {t("settings.appearanceTitle")}
           </Link>
         </div>
-      </div>
+      </nav>
 
       {/* Account Info */}
-      <div className="order-[10]">
+      <div id="settings-account" className="order-[10] scroll-mt-24">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -875,7 +876,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Telegram Binding */}
-      <div className="order-[20]">
+      <div id="settings-telegram" className="order-[20] scroll-mt-24">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1069,7 +1070,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Emby Binding */}
-      <div className="order-[30]">
+      <div id="settings-emby" className="order-[30] scroll-mt-24">
         <Card className="glass-card border-primary/20 bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1175,7 +1176,7 @@ export default function SettingsPage() {
 
       {/* API Key Management */}
       {user?.emby_id && (
-        <div className="order-[35]">
+        <div id="settings-apikey" className="order-[35] scroll-mt-24">
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1207,7 +1208,7 @@ export default function SettingsPage() {
       )}
 
       {/* Password Change & Emby URLs */}
-      <div className="order-[40]">
+      <div id="settings-password" className="order-[40] scroll-mt-24">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1260,7 +1261,7 @@ export default function SettingsPage() {
           </Card>
         </div>
       ) : !linesRequireEmby && (
-      <div className="order-[50]">
+      <div id="settings-lines" className="order-[50] scroll-mt-24">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1368,7 +1369,7 @@ export default function SettingsPage() {
       </div>
       )}
 
-      <div className="order-[42]">
+      <div id="settings-security" className="order-[42] scroll-mt-24">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

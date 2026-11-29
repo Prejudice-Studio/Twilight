@@ -119,10 +119,6 @@ func TestDirectWritersRollbackOnSaveFailure(t *testing.T) {
 			_, err := st.AddPlaybackRecordsIdempotent([]PlaybackRecord{{UID: user.UID, ItemID: "item-batch", PlayedAt: 1_700_000_200}})
 			return err
 		},
-		"applyPlaybackReportingMemory": func() error {
-			_, _, err := st.applyPlaybackReportingMemory([]PlaybackRecord{{UID: user.UID, ItemID: "item-base", PlayedAt: 1_700_000_000, Duration: 999}})
-			return err
-		},
 		"UpdateDevice": func() error {
 			return st.UpdateDevice(user.UID, "ghost-device", func(d *Device) { d.LastIP = "203.0.113.9" })
 		},
@@ -172,28 +168,6 @@ func TestDirectWritersRollbackOnSaveFailure(t *testing.T) {
 	inserted, err := st.AddPlaybackRecordIdempotent(ghost)
 	if err != nil || !inserted {
 		t.Fatalf("retry after failure: inserted=%v err=%v", inserted, err)
-	}
-}
-
-// 第 2 条：applyPlaybackReportingMemory 只有命中修正、没有新增时也必须落盘。
-func TestPlaybackReportingMemoryPersistsMatchedOnly(t *testing.T) {
-	st := newJSONStoreForTest(t)
-	user, err := st.CreateUser(User{Username: "reporting-owner", Role: RoleNormal, Active: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := st.AddPlaybackRecordIdempotent(PlaybackRecord{UID: user.UID, ItemID: "item-r", PlayedAt: 1_700_000_000, Duration: 10}); err != nil {
-		t.Fatal(err)
-	}
-	matched, inserted, err := st.applyPlaybackReportingMemory([]PlaybackRecord{{UID: user.UID, ItemID: "item-r", PlayedAt: 1_700_000_050, Duration: 777}})
-	if err != nil || matched != 1 || inserted != 0 {
-		t.Fatalf("apply: matched=%d inserted=%d err=%v", matched, inserted, err)
-	}
-	other := reopenTestStore(t)
-	other.mu.RLock()
-	defer other.mu.RUnlock()
-	if len(other.state.PlaybackRecords) != 1 || other.state.PlaybackRecords[0].Duration != 777 || other.state.PlaybackRecords[0].Source != PlaybackSourceReporting {
-		t.Fatalf("matched-only correction not persisted: %+v", other.state.PlaybackRecords)
 	}
 }
 

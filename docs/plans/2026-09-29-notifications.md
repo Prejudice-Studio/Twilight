@@ -1,5 +1,7 @@
 # 通知功能实施计划
 
+> 历史实施计划，不作为当前待办清单。现行功能与配置见[通知设置](../features/notifications.md)。
+
 署名：Carinoasd
 
 ## 范围

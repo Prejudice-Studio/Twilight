@@ -114,21 +114,9 @@ type App struct {
 	embyDeviceAuditMu         sync.Mutex
 	embyDeviceAuditUntil      time.Time
 	embyDeviceAuditCache      map[string]any
-	// playRankCache 按 "range|limit|是否含身份" 分键缓存榜单，脱敏版与管理
-	// 员版互不相通。
-	playRankMu    sync.Mutex
-	playRankCache map[string]playRankSnapshot
-	// playbackReportingReady 缓存 Playback Reporting 插件的探测结果。探测要往
-	// Emby 发一次自定义 SQL，不能每次同步都做；插件没装时必须静默回退，不能
-	// 每轮都往日志里写一条 warn。
-	playbackReportingMu        sync.Mutex
-	playbackReportingUntil     time.Time
-	playbackReportingReady     bool
-	playbackReportingLastError string
-	playbackReportingSyncedAt  int64
-	embySessionsMu             sync.Mutex
-	embySessionsUntil          time.Time
-	embySessionsCache          []map[string]any
+	embySessionsMu            sync.Mutex
+	embySessionsUntil         time.Time
+	embySessionsCache         []map[string]any
 	// embyLibraryCountsState 缓存 Emby /Items/Counts 的短 TTL 结果，合并仪表盘/设置页对同一次库统计的多次读取。
 	embyLibraryCountsState embyLibraryCountsCache
 	// embyHealthState 缓存 Emby /System/Info 探活的短 TTL 结果，合并仪表盘 /emby/status 与健康探活的重复读取。

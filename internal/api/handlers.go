@@ -1454,8 +1454,6 @@ func (a *App) handleSystemInfo(w http.ResponseWriter, r *http.Request, _ Params)
 			"ticket_system":                 cfg.TicketSystemEnabled,
 			"developer_mode":                a.store().DeveloperModeEnabled(),
 			"emby_stats":                    cfg.EmbyStatsEnabled,
-			"play_rank":                     cfg.PlayRankEnabled,
-			"play_rank_user":                cfg.PlayRankEnabled && cfg.PlayRankUserVisible,
 		},
 		"limits": map[string]any{
 			"user_limit":             cfg.UserLimit,

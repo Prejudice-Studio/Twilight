@@ -1,5 +1,7 @@
 # Twilight V2 接口全覆盖与系统优化总体方案
 
+> 历史实施方案，分析基线为 2026-09-17 的 `main`。清单与版本统计不代表当前状态；当前 API 与前端边界见 [API 索引](reference/api-index.md)、[开发指南](guides/development.md)及 CI 检查。
+
 **生成时间**：2026-09-17
 **分析基线**：`main` @ `a829654d`（968 commits）
 **目标定义**：后端 `/api/v2/*` 完整覆盖 **webui（Next.js 产品前端）** 使用的全部功能面，前端默认调用 V2，V1 仅保留为外部 API Key 集成面。`webui-v2/`（SvelteKit SSR 前端）已整体移除。

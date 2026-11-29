@@ -4,7 +4,7 @@
 
 > 前端默认 API 版本是 **v2**（`webui/src/lib/api-request.ts` 的 `DEFAULT_API_VERSION`，仅在 `NEXT_PUBLIC_USE_V1_COMPAT=true` 时回退 v1）。新增接口请优先注册 v2 并在本文登记——`scripts/check_docs_drift.go` 会同时校验两套路由表，未在 `docs/*.md` 出现过的端点会让 CI 失败。
 
-> Emby ActivityLog 同步会配对播放开始/停止事件并幂等写入 `PlaybackRecords`，供播放排行等内部流程复用。播放统计页面、统计 API 与导出入口已移除；仪表盘在线人数只显示总数，只统计 Emby `/Sessions` 中带 `NowPlayingItem` 的正在播放会话。
+> 仪表盘在线人数只显示总数，只统计 Emby `/Sessions` 中带 `NowPlayingItem` 的正在播放会话；播放排行榜和旧播放统计接口已移除。
 
 ## 鉴权标记
 
@@ -456,8 +456,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/admin/emby/users/{emby_id}/enable` | Admin | V2 启用单个 Emby 用户 |
 | POST | `/api/v2/admin/emby/users/{emby_id}/disable` | Admin | V2 禁用单个 Emby 用户 |
 | POST | `/api/v2/admin/emby/users/{emby_id}/kick` | Admin | V2 踢出单个 Emby 用户会话 |
-| GET | `/api/v2/admin/emby/play-rank` | Admin | V2 播放榜单（含 UID 与完整用户名）；`range=day\|week\|month\|all`、`days=N`、`group_by=item\|series`、`sort_by=plays\|duration`、`limit`、`refresh=1`，60 秒缓存，活动日志同步写入后自动失效 |
-| GET | `/api/v2/emby/play-rank` | User | V2 播放榜单（用户名脱敏、不下发 UID）；参数同上，`AuthUser`，未登录一律拒绝，普通用户能否查看由 `play_rank_enabled` / `play_rank_user_visible` 决定 |
 | GET | `/api/v1/admin/media-requests` | Admin | 求片管理列表；支持 `status/source/q/page/per_page`，返回状态计数与分页元数据，不缓存 |
 | PUT | `/api/v1/admin/media-requests/{request_id}` | Admin | 更新求片状态 |
 | DELETE | `/api/v1/admin/media-requests/{request_id}` | Admin | 删除求片 |
@@ -686,7 +684,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | POST | `/api/v2/admin/emby/users/{embyId}/enable` | Admin | 启用该 Emby 账号。远端不存在 404、远端管理员 403；已关联本地用户时受保护账号 403，且必须通过 `embyShouldEnableUser`（Web 禁用/过期返回 409，禁止绕过有效期）。写审计 `emby_user_enable` |
 | POST | `/api/v2/admin/emby/users/{embyId}/disable` | Admin | 停用该 Emby 账号，守卫同上（禁用方向不受有效期约束）。写审计 `emby_user_disable` |
 | POST | `/api/v2/admin/emby/users/{embyId}/kick` | Admin | 踢出该 Emby 用户的全部在线会话：先 `/Sessions/{id}/Playing/Stop`，再按 `DeviceId` 逐个 `DELETE /Devices`（同时清离线访问）。返回 `{emby_user_id, kicked_count}` |
-| GET | `/api/v2/admin/playback/summary` | Admin | 全站播放汇总：`since` 为可选 Unix 秒下界（缺省全量），返回 `total_plays` / `total_duration`（秒）/ `unique_users` / `since`。不含任何单个用户身份明细 |
 
 ### 安全与设备
 
@@ -721,8 +718,6 @@ V2 用户端媒体资源（WebUI 媒体页使用）：
 | GET | `/api/v2/users/assets/{kind}/{filename}` | User | 读取已上传的用户静态资源（二进制流）。`kind` 仅允许 `avatar` / `background`，`filename` 须匹配 `^[a-f0-9]{16}\.(jpg\|png\|gif\|webp\|bmp)$`；avatar 须是本人头像、background 须在本人的背景配置中，否则 404（Admin 不受限） |
 | GET | `/api/v2/users/{uid}/avatar` | User | 读取指定用户的头像配置；**非本人且非 Admin 按 404 处理**，避免按 uid 枚举他人账号 |
 | GET | `/api/v2/users/{uid}/background` | User | 读取指定用户的背景配置；同样的 404 收口，返回 JSON 字符串形式的背景参数 |
-| GET | `/api/v2/users/{uid}/playback/history` | User | 指定 uid 的播放记录明细：`since` 可选、`limit` 默认 100（上限 1000）。非本人且非 Admin 返回 403 |
-| GET | `/api/v2/users/{uid}/playback/sessions` | User | 指定 uid 的播放会话（连续播放聚合视图）：`limit` 默认 50（上限 500）。非本人且非 Admin 返回 403 |
 
 ### 注册、签到、业务模块
 

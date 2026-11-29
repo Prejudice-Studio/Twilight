@@ -2,30 +2,11 @@
 
 本文是 Twilight 后端 REST API 的完整参考手册，覆盖鉴权方式、请求/响应规范、错误码、限流策略，以及各业务模块下逐个端点的请求体、响应示例与 cURL 调用。完整路由速查见 [API 路由索引](../reference/api-index.md)，API Key 外部接入见 [API Key 外部接入](../reference/api-key.md)，注册码与卡码规则见 [注册码与卡码](../features/regcodes.md)，安全机制（CORS、限流、脱敏等）见 [安全加固](../guides/security.md)。
 
-> Emby ActivityLog 同步会配对 `playback.start` / `playback.stop` 并幂等写入 `store.PlaybackRecords`，供播放排行等内部流程复用。播放统计页面、统计 API 与导出入口已移除；仪表盘在线人数只显示总数，且只统计 `/Sessions` 中存在 `NowPlayingItem` 的正在播放会话，不展示观看用户或媒体条目。
+> 仪表盘在线人数只显示总数，且只统计 `/Sessions` 中存在 `NowPlayingItem` 的正在播放会话，不展示观看用户或媒体条目。播放排行榜与旧播放记录查询接口已移除。
 
 > 路由的鉴权级别、方法与路径以 `internal/api/routes.go`（v1）与 `internal/api/routes_v2.go`（v2）为准；本文已据此校准。接口若与下方示例冲突，以后端实际行为与运行时 API 控制台为准。
 
 ## 1. 文档说明
-
-### 播放排行榜图片
-
-排行榜响应新增可选的 `media[].poster_url` 和 `users[].avatar_url`；字段缺失时客户端显示缺图占位。剧集海报使用整剧的 Emby 图片，电影海报使用电影条目图片。
-
-`GET /api/v2/emby/play-rank/avatars/:filename` 需要登录。普通用户必须同时满足 `play_rank_enabled` 与 `play_rank_user_visible`，管理员可读取。只允许有播放记录的现存用户目前使用的本地头像，文件名必须匹配上传白名单；未分配、已更换或不存在的头像返回 404，普通用户在开关关闭时返回 403。响应为图片，缓存策略为 `private, no-store`。个人头像接口仍限本人/管理员，不因排行展示而放宽。
-
-头像会向排行榜读者展示，用户名继续打码且普通响应不包含 UID。完整行为见[播放排行榜](../features/playback-rank.md)。
-
-- Base URL（**默认**）：`http://localhost:5000/api/v2`
-- 兼容 Base URL：`http://localhost:5000/api/v1`，仅用于外部 API Key 集成，或前端显式设置 `NEXT_PUBLIC_USE_V1_COMPAT=true` 时回退
-- OpenAPI 文档：`GET /api/v2/openapi.json`（V1 `/api/v1/openapi.json` 继续兼容）
-- 响应统一为 JSON 信封（envelope），结构见下文 [2.4 响应结构](#24-响应结构)。
-- 变更接口时需同步更新 [API 路由索引](../reference/api-index.md)；若接口有请求体、响应体、限流或安全注意事项，还需更新本文对应章节。
-- **CI 会校验这件事**：`scripts/check_docs_drift.go` 扫描两张路由表，任一端点没在 `docs/*.md` 出现过就失败。v1 与 v2 路径是不同字符串，只写 v1 不算 v2 已文档化。
-
-V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/capabilities`、公开安全系统摘要 `GET /api/v2/system/info`、管理员独立健康资源、管理员统计、V2 认证/注册资源、受保护的 `GET /api/v2/dashboard/summary`、`GET /api/v2/announcements`、`GET /api/v2/signin/summary`。认证页通过 V2 资源读取能力并提交登录、注册、Telegram 注册绑定码和找回密码动作；响应按公开或私有会话边界使用 `no-store`，不会把 Cookie、密码、Token 或临时凭据写入浏览器状态。它们沿用统一 JSON envelope；仪表盘摘要一次返回当前用户、公开能力和在线人数状态。公告资源在一次私有 `no-store` 读取中返回可见公告和当前账号未确认的强制阅读公告，`POST /api/v2/announcements/ack` 只确认当前账号去重后的正整数 ID。Emby 读取失败时只将 `data.viewers.available` 设为 `false`，本地用户和能力数据仍然返回，不把故障伪装为零人在线。签到摘要一次返回 `summary`、`config` 和最近 30 条 `history`；签到、续期和自动续期开关也已经使用 V2 资源，后端仍在共享 handler 与 Store 中执行功能开关、Emby 资格、严格布尔解析、审计以及原子扣分。WebUI 管理员服务器状态页 `/admin/status` 并行读取 `/api/v2/admin/health/api`、`/api/v2/admin/health/database`、`/api/v2/admin/health/emby`、`/api/v2/system/info` 和 `/api/v2/admin/stats`；三个健康接口保持独立，每个只负责一个探针，统计不包含播放统计。上述接口不改变 `/api/v1` 写入状态机；`/api/v1` 仅保留给外部 API Key 集成与 `NEXT_PUBLIC_USE_V1_COMPAT` 回退。
-
-管理员状态资源均要求 `AuthAdmin`。`/api/v2/admin/health/api` 只检查 API 进程，`/api/v2/admin/health/database` 只检查数据库状态，`/api/v2/admin/health/emby` 从后端发起 Emby 服务探测；三者都返回 `private, no-store`，单项失败不影响其它响应。`/api/v2/admin/stats` 只返回有限的用户、注册码、运行时和 Redis 回退摘要，也使用 `private, no-store`。公共 `/api/v2/system/info` 只返回站点名称、版本、公开能力、受限额度和初始化状态，不返回 Emby/Telegram/数据库配置值，也不返回图标或认证页背景地址（二者由前端构建期环境变量决定）。
 
 ### V2 管理员配置资源
 

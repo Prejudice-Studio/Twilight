@@ -1,6 +1,6 @@
 # Emby 管理
 
-本文覆盖管理端的 Emby 运维面：账号管理、设备/IP 审查、活动日志同步、线路下发与探测，以及播放数据的可见性边界。用户侧的播放日榜/周榜见 [播放排行榜](./playback-rank.md)。
+本文覆盖管理端的 Emby 运维面：账号管理、设备/IP 审查、活动日志同步、线路下发与探测。
 
 ## 页面结构
 
@@ -26,8 +26,6 @@
 | `emby_whitelist_url` | 白名单单线路地址；留空则只使用上面的白名单线路列表 |
 | `emby_public_url` | 浏览器侧访问 Emby 的地址；留空则使用后端地址 |
 | `emby_stats_enabled` | 首页仪表盘 Emby 卡片是否显示电影/剧集/集数统计 |
-| `play_rank_enabled` | 播放日榜/周榜总开关，见 [播放排行榜](./playback-rank.md) |
-| `play_rank_user_visible` | 是否允许普通用户查看脱敏后的排行榜 |
 
 ## 接口清单
 
@@ -98,17 +96,5 @@
 - `GET /api/v2/admin/security/users/{uid}/login-history`、`GET /api/v2/admin/security/suspicious`
 - `GET|POST|DELETE /api/v2/admin/security/ip-blacklist`
 
-Emby 活动日志由后端同步写入 `twilight_playback_records`（配对播放开始/停止事件、幂等写入），页面上的「同步」是手动触发，不会自动轮询。同步写入后会立即失效排行榜缓存。
-
-## 播放数据的可见性约定
-
-| 数据 | 谁可以看 | 说明 |
-| ---- | -------- | ---- |
-| 在线人数 | 所有登录用户 | 只给总数，不暴露身份 |
-| 「谁在看什么」 | 仅 Admin | 前端不展示，只留给运维工具 |
-| 个人播放记录 | 本人 / Admin | 他人一律 403 |
-| 全站播放汇总 | Admin | 只有次数、时长、去重人数 |
-| 播放排行榜 | 登录用户（脱敏）/ Admin（完整） | 见 [播放排行榜](./playback-rank.md) |
-
-无账号访客没有任何播放数据入口。
+Emby ActivityLog 由管理员手动同步并保存到状态文档中的 `EmbyActivityLogs`；同步不会启动自动轮询。
 
