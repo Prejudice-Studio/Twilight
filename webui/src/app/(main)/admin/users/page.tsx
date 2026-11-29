@@ -63,7 +63,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import { PageError, PageLoading } from "@/components/layout/page-state";
 import { api, type UserInfo } from "@/lib/api";
 import { ApiError } from "@/lib/api-request";
-import { useI18n } from "@/lib/i18n";
+import { translate, useI18n } from "@/lib/i18n";
 import { ErrCodes } from "@/lib/errcode";
 import { formatDate, readStoredPerPage, storePerPage } from "@/lib/utils";
 
@@ -536,7 +536,7 @@ export default function AdminUsersPage() {
       const count = res.success && res.data ? res.data.total : users.filter((user) => Boolean(user.emby_id)).length;
       if (count <= 0) {
         clearUserSelection();
-        toast({ title: "没有可选择的 Emby 用户", description: "当前筛选条件下没有已绑定 Emby 的用户。" });
+        toast({ title: translate("adminUsers.i18nText.source_001"), description: translate("adminUsers.i18nText.source_002") });
         return;
       }
       setSelectedUserIds(new Set());
@@ -544,7 +544,7 @@ export default function AdminUsersPage() {
       setSelectionScope("emby");
       setSelectionScopeCount(count);
     } catch (error: any) {
-      toast({ title: "选择失败", description: error.message || "无法获取拥有 Emby 的用户数量", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_003"), description: error.message || translate("adminUsers.i18nText.source_004"), variant: "destructive" });
     } finally {
       setSelectEmbyLoading(false);
     }
@@ -589,15 +589,15 @@ export default function AdminUsersPage() {
   const handleForceSetEmbyPassword = async () => {
     const emby = forcePwdEmbyName.trim();
     if (!emby) {
-      toast({ title: "请输入 Emby 用户名", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_005"), variant: "destructive" });
       return;
     }
     if (!forcePwdAuto) {
       const pwd = forcePwdNewPwd;
       if (!hasStrongAdminPassword(pwd)) {
         toast({
-          title: "密码强度不足",
-          description: "至少 8 位，且包含大小写字母和数字",
+          title: translate("adminUsers.i18nText.source_006"),
+          description: translate("adminUsers.i18nText.source_007"),
           variant: "destructive",
         });
         return;
@@ -616,17 +616,17 @@ export default function AdminUsersPage() {
           new_password: res.data.new_password,
         });
         toast({
-          title: "Emby 密码已重置",
+          title: translate("adminUsers.i18nText.source_008"),
           description: res.data.linked_local_user
-            ? "本地账号密码已同步"
-            : "该 Emby 用户当前未绑定本地账号",
+            ? translate("adminUsers.i18nText.source_009")
+            : translate("adminUsers.i18nText.source_010"),
           variant: "success",
         });
       } else {
-        toast({ title: "重置失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_011"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "重置失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_011"), description: error.message, variant: "destructive" });
     } finally {
       setForcePwdLoading(false);
     }
@@ -647,10 +647,10 @@ export default function AdminUsersPage() {
         toast({
           title:
             renewMode === "cancelPermanent"
-              ? "已取消永久"
+              ? translate("adminUsers.i18nText.source_012")
               : renewMode === "setExact"
-                ? "到期时间已设置"
-                : "续期成功",
+                ? translate("adminUsers.i18nText.source_013")
+                : translate("adminUsers.i18nText.source_014"),
           variant: "success",
         });
         setRenewOpen(false);
@@ -658,10 +658,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: "续期失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_015"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "续期失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_015"), description: error.message, variant: "destructive" });
     } finally {
       setIsActionLoading(false);
     }
@@ -681,7 +681,7 @@ export default function AdminUsersPage() {
   const handleResetPasswordSubmit = async () => {
     if (!resetPwdUser) return;
     if (!resetPwdAuto && !resetPwdCustom.trim()) {
-      toast({ title: "请输入新密码", description: "或勾选随机生成", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_016"), description: translate("adminUsers.i18nText.source_017"), variant: "destructive" });
       return;
     }
     setResetPwdLoading(true);
@@ -692,12 +692,12 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         setResetPwdResult(res.data);
-        toast({ title: "密码已重置", variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_018"), variant: "success" });
       } else {
-        toast({ title: "重置失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_011"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "重置失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_011"), description: error.message, variant: "destructive" });
     } finally {
       setResetPwdLoading(false);
     }
@@ -705,7 +705,7 @@ export default function AdminUsersPage() {
 
   const handleCreateStandaloneEmby = async () => {
     if (!standaloneName.trim() || !standalonePwd) {
-      toast({ title: "请填写用户名与密码", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_019"), variant: "destructive" });
       return;
     }
     setStandaloneSubmitting(true);
@@ -717,8 +717,8 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: "Emby 账号已创建",
-          description: `用户名：${res.data.emby_username}（未绑定任何系统账号）`,
+          title: translate("adminUsers.i18nText.source_020"),
+          description: translate("adminUsers.i18nText.dynamic.createdStandalone", { username: res.data.emby_username }),
           variant: "success",
         });
         setStandaloneOpen(false);
@@ -726,10 +726,10 @@ export default function AdminUsersPage() {
         setStandalonePwd("");
         setStandaloneEmail("");
       } else {
-        toast({ title: "创建失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_021"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "创建出错", description: err?.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_022"), description: err?.message, variant: "destructive" });
     } finally {
       setStandaloneSubmitting(false);
     }
@@ -737,7 +737,7 @@ export default function AdminUsersPage() {
 
   const handleCreateWebUser = async () => {
     if (!webUserName.trim()) {
-      toast({ title: "请填写用户名", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_023"), variant: "destructive" });
       return;
     }
     setWebUserSubmitting(true);
@@ -750,8 +750,8 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: "Web 账号已创建",
-          description: `用户名：${res.data.user.username}，初始密码：${res.data.password}`,
+          title: translate("adminUsers.i18nText.source_024"),
+          description: translate("adminUsers.i18nText.dynamic.createdWebUser", { username: res.data.user.username, password: res.data.password }),
           variant: "success",
         });
         setWebUserOpen(false);
@@ -762,10 +762,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "创建失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_021"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "创建出错", description: err?.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_022"), description: err?.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setWebUserSubmitting(false);
     }
@@ -782,16 +782,16 @@ export default function AdminUsersPage() {
     if (!bindTarget) return;
     const name = bindEmbyName.trim();
     if (!name) {
-      toast({ title: "请输入 Emby 用户名", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_005"), variant: "destructive" });
       return;
     }
     setBindSubmitting(true);
     try {
       const res = await api.adminBindEmbyToUser(bindTarget.uid, { emby_username: name, force });
       if (res.success && res.data) {
-        const takeOver = res.data.force_taken ? `（已从 UID ${res.data.previous_uid} 夺取）` : "";
+        const takeOver = res.data.force_taken ? translate("adminUsers.i18nText.dynamic.bindingTakenOver", { uid: res.data.previous_uid }) : "";
         toast({
-          title: "绑定成功",
+          title: translate("adminUsers.i18nText.source_026"),
           description: `${bindTarget.username} → ${res.data.emby_username} ${takeOver}`,
           variant: "success",
         });
@@ -800,7 +800,7 @@ export default function AdminUsersPage() {
         setBindOpen(false);
         setBindConflict(null);
       } else {
-        toast({ title: "绑定失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_027"), description: res.message, variant: "destructive" });
       }
     } catch (error: unknown) {
       // 后端把"目标 emby 账号已被其它用户绑定"从 200+data.conflict 改为
@@ -832,8 +832,8 @@ export default function AdminUsersPage() {
           return;
         }
       }
-      const message = error instanceof Error ? error.message : "绑定失败";
-      toast({ title: "绑定失败", description: message, variant: "destructive" });
+      const message = error instanceof Error ? error.message : translate("adminUsers.i18nText.source_027");
+      toast({ title: translate("adminUsers.i18nText.source_027"), description: message, variant: "destructive" });
     } finally {
       setBindSubmitting(false);
     }
@@ -849,7 +849,7 @@ export default function AdminUsersPage() {
     if (!bindTgTarget) return;
     const tgId = parseInt(bindTgId.trim(), 10);
     if (!tgId || tgId <= 0) {
-      toast({ title: "请输入有效的 Telegram ID", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_028"), variant: "destructive" });
       return;
     }
     setBindTgSubmitting(true);
@@ -857,7 +857,7 @@ export default function AdminUsersPage() {
       const res = await api.adminBindTelegramToUser(bindTgTarget.uid, tgId);
       if (res.success) {
         toast({
-          title: "绑定成功",
+          title: translate("adminUsers.i18nText.source_026"),
           description: `${bindTgTarget.username} → Telegram ID ${res.data?.telegram_id}`,
           variant: "success",
         });
@@ -865,15 +865,15 @@ export default function AdminUsersPage() {
         loadUsers();
         setBindTgOpen(false);
       } else {
-        toast({ title: "绑定失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_027"), description: res.message, variant: "destructive" });
       }
     } catch (error: unknown) {
       if (error instanceof ApiError && error.errorCode === ErrCodes.TGIDTaken) {
-        toast({ title: "绑定失败", description: "该 Telegram ID 已被其他用户绑定", variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_027"), description: translate("adminUsers.i18nText.source_029"), variant: "destructive" });
         return;
       }
-      const message = error instanceof Error ? error.message : "绑定失败";
-      toast({ title: "绑定失败", description: message, variant: "destructive" });
+      const message = error instanceof Error ? error.message : translate("adminUsers.i18nText.source_027");
+      toast({ title: translate("adminUsers.i18nText.source_027"), description: message, variant: "destructive" });
     } finally {
       setBindTgSubmitting(false);
     }
@@ -881,60 +881,60 @@ export default function AdminUsersPage() {
 
   const handleForceUnbind = async (user: UserInfo) => {
     const scope = await confirmAction({
-      title: `强制解绑 ${user.username}`,
-      description: "仅解除本地绑定关系，不删除 Telegram/Emby 外部账号。",
+      title: translate("adminUsers.i18nText.dynamic.forceUnbindTitle", { username: user.username }),
+      description: translate("adminUsers.i18nText.source_030"),
       tone: "warning",
       actions: [
-        { label: "解绑 TG", value: "telegram", variant: "outline" },
-        { label: "解绑 Emby", value: "emby", variant: "outline" },
-        { label: "全部解绑", value: "both", variant: "destructive" },
+        { label: translate("adminUsers.i18nText.source_031"), value: "telegram", variant: "outline" },
+        { label: translate("adminUsers.i18nText.source_032"), value: "emby", variant: "outline" },
+        { label: translate("adminUsers.i18nText.source_033"), value: "both", variant: "destructive" },
       ],
     });
     if (!scope) return;
     try {
       const res = await api.forceUnbindUser(user.uid, scope as "telegram" | "emby" | "both");
       if (res.success) {
-        toast({ title: "解绑完成", description: res.message, variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_034"), description: res.message, variant: "success" });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "解绑失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_035"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "解绑失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_035"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     }
   };
 
   const handleClearRegistrationQueue = async (user: UserInfo) => {
     const ok = await confirmAction({
-      title: `清理 ${user.username} 的注册队列状态`,
-      description: "会清理该用户残留的注册码处理队列和 Emby 注册队列状态，用于修复旧队列堆积导致无法重新使用注册码的问题。正在执行中的外部 Emby 创建请求无法被强制中断。",
+      title: translate("adminUsers.i18nText.dynamic.clearQueueTitle", { username: user.username }),
+      description: translate("adminUsers.i18nText.source_036"),
       tone: "warning",
-      confirmLabel: "清理队列",
+      confirmLabel: translate("adminUsers.i18nText.source_037"),
     });
     if (!ok) return;
     try {
       const res = await api.clearUserRegistrationQueue(user.uid);
       if (res.success) {
-        toast({ title: "清理完成", description: res.message, variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_038"), description: res.message, variant: "success" });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "清理失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "清理失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_039"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     }
   };
 
   const handleGrantRegistrationEntitlement = async (user: UserInfo) => {
     const action = await confirmAction({
-      title: `给予 ${user.username} Emby 注册权利`,
-      description: "会清理该用户残留队列，并授予一次待补建 Emby 资格。用户登录后会在仪表盘注册码兑换下方看到开通入口。默认开通时长沿用后端配置。",
+      title: translate("adminUsers.i18nText.dynamic.grantEntitlementTitle", { username: user.username }),
+      description: translate("adminUsers.i18nText.source_040"),
       tone: "warning",
       actions: [
-        { label: "授予默认时长", value: "default", variant: "default" },
-        { label: "授予永久", value: "permanent", variant: "outline" },
+        { label: translate("adminUsers.i18nText.source_041"), value: "default", variant: "default" },
+        { label: translate("adminUsers.i18nText.source_042"), value: "permanent", variant: "outline" },
       ],
     });
     if (!action) return;
@@ -942,23 +942,23 @@ export default function AdminUsersPage() {
       const days = action === "permanent" ? -1 : undefined;
       const res = await api.grantUserRegistrationEntitlement(user.uid, days);
       if (res.success) {
-        toast({ title: "已授予注册权利", description: res.message, variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_043"), description: res.message, variant: "success" });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "授予失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_044"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "授予失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_044"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     }
   };
 
   const handleSyncBindings = async (options: { uid?: number; currentFilter?: boolean } = {}) => {
     const ok = await confirmAction({
-      title: options.uid ? "同步该用户绑定状态" : options.currentFilter ? "同步当前筛选用户" : "同步所有用户",
-      description: "会检查 TG/Emby 绑定，清理非法/重复 TGID 与失效 EmbyID，并同步 Emby 启停状态。",
+      title: options.uid ? translate("adminUsers.i18nText.source_045") : options.currentFilter ? translate("adminUsers.i18nText.source_046") : translate("adminUsers.i18nText.source_047"),
+      description: translate("adminUsers.i18nText.source_048"),
       tone: "warning",
-      confirmLabel: "开始同步",
+      confirmLabel: translate("adminUsers.i18nText.source_049"),
     });
     if (!ok) return;
     const filter: { role?: number; active?: boolean; emby?: "bound" | "unbound"; email_status?: "verified" | "unverified" | "bound" | "none"; search?: string } = {};
@@ -979,17 +979,17 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: "同步完成",
-          description: `匹配 ${res.data.matched}，TG修复 ${res.data.telegram_repaired}，Emby修复 ${res.data.emby_repaired}，失败 ${res.data.failed.length}`,
+          title: translate("adminUsers.i18nText.source_050"),
+          description: translate("adminUsers.i18nText.dynamic.bindingSyncSummary", { matched: res.data.matched, telegram: res.data.telegram_repaired, emby: res.data.emby_repaired, failed: res.data.failed.length }),
           variant: res.data.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "同步失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_051"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "同步失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_051"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     }
   };
 
@@ -1022,7 +1022,7 @@ export default function AdminUsersPage() {
         toast({ title: t("adminUsers.refreshStatusFail"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: t("adminUsers.refreshStatusFail"), description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: t("adminUsers.refreshStatusFail"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     }
   };
 
@@ -1052,7 +1052,7 @@ export default function AdminUsersPage() {
         toast({ title: t("adminUsers.embyToggleFail"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     }
   };
 
@@ -1071,7 +1071,7 @@ export default function AdminUsersPage() {
         toast({ title: t("adminUsers.embyToggleFail"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: t("adminUsers.embyToggleFail"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setEmbyDisableLoading(false);
     }
@@ -1094,13 +1094,13 @@ export default function AdminUsersPage() {
         reason: toggleReason.trim() || undefined,
       });
       if (res.success) {
-        const action = toggleTarget.active ? "禁用" : "启用";
+        const action = toggleTarget.active ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053");
         const affected = res.data?.affected?.length ?? 0;
         const skipped = res.data?.skipped?.length ?? 0;
         const desc = toggleCascadeDepth !== 1
-          ? `成功 ${affected}，跳过 ${skipped}（层级 ${toggleCascadeDepth === -1 ? "整棵子树" : toggleCascadeDepth}）`
+          ? translate("adminUsers.i18nText.dynamic.toggleSummary", { affected, skipped, depth: toggleCascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : toggleCascadeDepth })
           : undefined;
-        toast({ title: `已${action}`, description: desc, variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.dynamic.toggleSuccess", { action }), description: desc, variant: "success" });
         // 本地禁用成功但 Emby 远端关停失败时，后端会返回 emby_failed 让管理员知晓
         // 「Web 已禁用、Emby 可能仍可登录」，需要手动复核而不是以为已彻底禁用。
         const embyFailed = res.data?.emby_failed;
@@ -1115,10 +1115,10 @@ export default function AdminUsersPage() {
         loadUsers();
         setToggleOpen(false);
       } else {
-        toast({ title: "操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_055"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "操作失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_055"), description: error.message, variant: "destructive" });
     } finally {
       setIsToggling(false);
     }
@@ -1143,15 +1143,15 @@ export default function AdminUsersPage() {
       if (res.success) {
         const summary =
           res.data && (res.data.deleted?.length ?? 0) > 1
-            ? `成功 ${res.data.deleted.length}，跳过 ${res.data.skipped?.length ?? 0}`
+            ? translate("adminUsers.i18nText.dynamic.deleteSummary", { deleted: res.data.deleted.length, skipped: res.data.skipped?.length ?? 0 })
             : undefined;
         const titles: Record<string, string> = {
-          with_emby: "用户与 Emby 账户已删除",
-          local_only: "本地账户已删除（Emby 保留）",
-          emby_only: "Emby 账户已删除（本地与邀请关系保留）",
+          with_emby: translate("adminUsers.i18nText.source_056"),
+          local_only: translate("adminUsers.i18nText.source_057"),
+          emby_only: translate("adminUsers.i18nText.source_058"),
         };
         toast({
-          title: cascadeDepth !== 1 ? `级联完成（层级 ${cascadeDepth === -1 ? "整棵子树" : cascadeDepth}）` : titles[deleteScope],
+          title: cascadeDepth !== 1 ? translate("adminUsers.i18nText.dynamic.cascadeComplete", { depth: cascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : cascadeDepth }) : titles[deleteScope],
           description: summary,
           variant: "success",
         });
@@ -1159,10 +1159,10 @@ export default function AdminUsersPage() {
         loadUsers();
         setDeleteOpen(false);
       } else {
-        toast({ title: "操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_055"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "操作失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_055"), description: error.message, variant: "destructive" });
     } finally {
       setIsDeleting(false);
     }
@@ -1185,7 +1185,7 @@ export default function AdminUsersPage() {
     try {
       const res = await api.updateUser(selectedUser.uid, editForm);
       if (res.success) {
-        toast({ title: "更新成功", variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_059"), variant: "success" });
         // 改成禁用时若 Emby 远端关停失败，后端返回 emby_sync_failed，提示管理员复核。
         if (res.data?.emby_sync_failed) {
           toast({
@@ -1199,10 +1199,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: "更新失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_060"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "更新失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_060"), description: error.message, variant: "destructive" });
     } finally {
       setIsActionLoading(false);
     }
@@ -1223,16 +1223,16 @@ export default function AdminUsersPage() {
       const res = await api.batchToggleUsers(selectedBatchTarget(), enable);
       if (res.success && res.data) {
         toast({
-          title: enable ? "批量启用完成" : "批量禁用完成",
-          description: `成功 ${res.data.success} 个，失败 ${res.data.failed} 个`,
+          title: enable ? translate("adminUsers.i18nText.source_061") : translate("adminUsers.i18nText.source_062"),
+          description: translate("adminUsers.i18nText.dynamic.batchSummary", { success: res.data.success, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: "批量操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "批量操作失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1248,16 +1248,16 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         const skippedNoEmby = res.data.skipped_no_emby || 0;
         toast({
-          title: "已禁止自助解绑 Emby",
-          description: `成功 ${res.data.success} 个，跳过未绑定 Emby ${skippedNoEmby} 个，失败 ${res.data.failed} 个`,
+          title: translate("adminUsers.i18nText.source_064"),
+          description: translate("adminUsers.i18nText.dynamic.batchSkipUnboundSummary", { success: res.data.success, skipped: skippedNoEmby, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: "批量操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "批量操作失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1275,16 +1275,16 @@ export default function AdminUsersPage() {
         const skippedHasEmby = res.data.skipped_has_emby || 0;
         const skippedPending = res.data.skipped_pending || 0;
         toast({
-          title: "已清理注册资格记录",
-          description: `清理 ${cleared} 个，跳过已绑定 Emby ${skippedHasEmby} 个，跳过待开通 ${skippedPending} 个，失败 ${res.data.failed} 个`,
+          title: translate("adminUsers.i18nText.source_065"),
+          description: translate("adminUsers.i18nText.dynamic.queueCleanupSummary", { cleared, linked: skippedHasEmby, pending: skippedPending, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: "批量操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "批量操作失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1294,10 +1294,10 @@ export default function AdminUsersPage() {
   const handleSelectedEmbyToggle = async (enable: boolean) => {
     if (selectedCount === 0) return;
     const confirmed = await confirmAction({
-      title: enable ? "批量启用 Emby 账号？" : "批量禁用 Emby 账号（保留 Web）？",
-      description: `将对 ${selectedCount} 个已选用户单独${enable ? "启用" : "禁用"} Emby 账号，不改动其网页账号。受保护账号与未绑定 Emby 的用户会自动跳过。`,
+      title: enable ? translate("adminUsers.i18nText.source_066") : translate("adminUsers.i18nText.source_067"),
+      description: translate("adminUsers.i18nText.dynamic.batchEmbyToggleConfirm", { count: selectedCount, action: enable ? translate("adminUsers.i18nText.source_053") : translate("adminUsers.i18nText.source_052") }),
       tone: "warning",
-      confirmLabel: enable ? "启用 Emby" : "禁用 Emby",
+      confirmLabel: enable ? translate("adminUsers.i18nText.source_068") : translate("adminUsers.i18nText.source_069"),
     });
     if (!confirmed) return;
     setBatchUserLoading(true);
@@ -1306,16 +1306,16 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         const skippedNoEmby = res.data.skipped_no_emby || 0;
         toast({
-          title: enable ? "批量启用 Emby 完成" : "批量禁用 Emby 完成",
-          description: `成功 ${res.data.success} 个，跳过未绑定 ${skippedNoEmby} 个，失败 ${res.data.failed} 个`,
+          title: enable ? translate("adminUsers.i18nText.source_070") : translate("adminUsers.i18nText.source_071"),
+          description: translate("adminUsers.i18nText.dynamic.batchSkipUnboundSummary", { success: res.data.success, skipped: skippedNoEmby, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: "批量操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_063"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "批量操作失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_063"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1361,33 +1361,33 @@ export default function AdminUsersPage() {
   // 不限制数量，对所选全部用户处理；顺序外发，目标较多时耗时较长。
   const handleSelectedRefreshStatus = async (scope: "telegram" | "emby") => {
     if (selectedCount === 0) return;
-    const label = scope === "telegram" ? "Telegram 用户名" : "Emby 启停状态";
+    const label = scope === "telegram" ? translate("adminUsers.i18nText.source_072") : translate("adminUsers.i18nText.source_073");
     const confirmed = await confirmAction({
-      title: scope === "telegram" ? "批量刷新 Telegram 用户名？" : "批量刷新 Emby 状态？",
-      description: `将对 ${selectedCount} 个已选用户刷新${label}。这会对外发起请求，目标较多时耗时较长，请耐心等待。`,
+      title: scope === "telegram" ? translate("adminUsers.i18nText.source_074") : translate("adminUsers.i18nText.source_075"),
+      description: translate("adminUsers.i18nText.dynamic.batchRefreshConfirm", { count: selectedCount, label }),
       tone: "warning",
-      confirmLabel: "开始刷新",
+      confirmLabel: translate("adminUsers.i18nText.source_076"),
     });
     if (!confirmed) return;
     setBatchUserLoading(true);
     try {
       const res = await api.batchRefreshStatus(selectedBatchTarget(), scope);
       if (res.success && res.data) {
-        const parts = [`处理 ${res.data.success} 个`];
-        if (scope !== "emby") parts.push(`TG 更新 ${res.data.telegram_updated ?? 0}`);
-        if (scope !== "telegram") parts.push(`Emby 关停 ${res.data.emby_disabled ?? 0}`);
-        parts.push(`失败 ${res.data.failed} 个`);
+        const parts = [translate("adminUsers.i18nText.dynamic.refreshProcessed", { count: res.data.success })];
+        if (scope !== "emby") parts.push(translate("adminUsers.i18nText.dynamic.refreshTelegram", { count: res.data.telegram_updated ?? 0 }));
+        if (scope !== "telegram") parts.push(translate("adminUsers.i18nText.dynamic.refreshEmby", { count: res.data.emby_disabled ?? 0 }));
+        parts.push(translate("adminUsers.i18nText.dynamic.refreshFailed", { count: res.data.failed }));
         toast({
-          title: "批量刷新完成",
+          title: translate("adminUsers.i18nText.source_077"),
           description: parts.join("，"),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: "批量刷新失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_078"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "批量刷新失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_078"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
@@ -1407,24 +1407,24 @@ export default function AdminUsersPage() {
       const res = await api.batchDeleteUsers(selectedBatchTarget(), deleteEmby);
       if (res.success && res.data) {
         toast({
-          title: "批量删除完成",
-          description: `成功 ${res.data.success} 个，失败 ${res.data.failed} 个`,
+          title: translate("adminUsers.i18nText.source_079"),
+          description: translate("adminUsers.i18nText.dynamic.batchSummary", { success: res.data.success, failed: res.data.failed }),
           variant: res.data.failed ? "default" : "success",
         });
         await refreshAfterBatch();
       } else {
-        toast({ title: "批量删除失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_080"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "批量删除失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_080"), description: error.message, variant: "destructive" });
     } finally {
       setBatchUserLoading(false);
     }
   };
 
   const handleBulkExpire = async () => {
-    if (bulkExpireConfirmText.trim() !== "确认") {
-      toast({ title: "需要在文本框输入「确认」二字以继续", variant: "destructive" });
+    if (bulkExpireConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
+      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
       return;
     }
     let payload: Parameters<typeof api.adminBulkSetExpire>[0];
@@ -1433,7 +1433,7 @@ export default function AdminUsersPage() {
     } else {
       const days = parseInt(bulkExpireDays, 10);
       if (!Number.isFinite(days) || days <= 0) {
-        toast({ title: "请输入正整数天数", variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_083"), variant: "destructive" });
         return;
       }
       payload = { days };
@@ -1457,14 +1457,12 @@ export default function AdminUsersPage() {
         const d = res.data;
         const targetText =
           bulkExpireMode === "permanent"
-            ? "永久"
-            : `${bulkExpireDays} 天后`;
+            ? translate("adminUsers.i18nText.source_084")
+            : translate("adminUsers.i18nText.dynamic.daysAfter", { count: bulkExpireDays });
         toast({
-          title: `已更新 ${d.updated} 个用户到期时间为 ${targetText}`,
+          title: translate("adminUsers.i18nText.dynamic.bulkExpiryTitle", { count: d.updated, target: targetText }),
           description:
-            `匹配 ${d.matched}；跳过：管理员 ${d.skipped_admins}` +
-            `，白名单 ${d.skipped_whitelist}` +
-            `，未开通 Emby ${d.skipped_pending_emby}`,
+            translate("adminUsers.i18nText.dynamic.bulkExpirySummary", { matched: d.matched, admins: d.skipped_admins, whitelist: d.skipped_whitelist, pending: d.skipped_pending_emby }),
           variant: "success",
         });
         invalidateUsersCache();
@@ -1472,10 +1470,10 @@ export default function AdminUsersPage() {
         setBulkExpireOpen(false);
         setBulkExpireConfirmText("");
       } else {
-        toast({ title: "批量更新失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_085"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "批量更新失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_085"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setBulkExpireLoading(false);
     }
@@ -1483,11 +1481,11 @@ export default function AdminUsersPage() {
 
   const handleBulkEnableDisabled = async () => {
     if (activeFilter === "true") {
-      toast({ title: "当前筛选仅包含已启用账号", description: "请切换为全部状态或仅已禁用后再执行", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_086"), description: translate("adminUsers.i18nText.source_087"), variant: "destructive" });
       return;
     }
-    if (bulkEnableConfirmText.trim() !== "确认") {
-      toast({ title: "需要在文本框输入「确认」二字以继续", variant: "destructive" });
+    if (bulkEnableConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
+      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
       return;
     }
     const filter: NonNullable<Parameters<typeof api.adminBulkEnableDisabledUsers>[0]["filter"]> = {};
@@ -1508,8 +1506,8 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         const d = res.data;
         toast({
-          title: `已启用 ${d.enabled} 个禁用账号`,
-          description: `匹配 ${d.matched}；跳过：管理员 ${d.skipped_admins}，白名单 ${d.skipped_whitelist}，未识别 ${d.skipped_unrecognized}`,
+          title: translate("adminUsers.i18nText.dynamic.bulkEnableTitle", { count: d.enabled }),
+          description: translate("adminUsers.i18nText.dynamic.bulkEnableSummary", { matched: d.matched, admins: d.skipped_admins, whitelist: d.skipped_whitelist, unrecognized: d.skipped_unrecognized }),
           variant: d.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
@@ -1517,10 +1515,10 @@ export default function AdminUsersPage() {
         setBulkEnableOpen(false);
         setBulkEnableConfirmText("");
       } else {
-        toast({ title: "批量启用失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_088"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "批量启用失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_088"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setBulkEnableLoading(false);
     }
@@ -1542,18 +1540,18 @@ export default function AdminUsersPage() {
       if (statsRes.success && statsRes.data) setKickRoster(statsRes.data);
       if (dryRes.success && dryRes.data) setKickPreview(dryRes.data);
       else if (!dryRes.success) {
-        toast({ title: "无法预览", description: dryRes.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_089"), description: dryRes.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "预览失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_090"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setKickLoading(false);
     }
   };
 
   const handleKickConfirm = async () => {
-    if (kickConfirmText.trim() !== "确认") {
-      toast({ title: "需要在文本框输入「确认」二字以继续", variant: "destructive" });
+    if (kickConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
+      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
       return;
     }
     setKickLoading(true);
@@ -1562,15 +1560,15 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         setKickResult(res.data);
         toast({
-          title: `已踢出 ${res.data.kicked} 人`,
-          description: `失败 ${res.data.failed}，已不在群 ${res.data.not_in_group}`,
+          title: translate("adminUsers.i18nText.dynamic.kickedTitle", { count: res.data.kicked }),
+          description: translate("adminUsers.i18nText.dynamic.kickedSummary", { failed: res.data.failed, absent: res.data.not_in_group }),
           variant: "success",
         });
       } else {
-        toast({ title: "踢出失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_091"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "踢出失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_091"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setKickLoading(false);
     }
@@ -1585,18 +1583,18 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         setCleanupPreview(res.data.users || []);
       } else {
-        toast({ title: "预览失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_090"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "预览失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_090"), description: error.message, variant: "destructive" });
     } finally {
       setCleanupLoading(false);
     }
   };
 
   const handleCleanupConfirm = async () => {
-    if (cleanupConfirmText.trim() !== "确认") {
-      toast({ title: "需要在文本框输入「确认」二字以继续", variant: "destructive" });
+    if (cleanupConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
+      toast({ title: translate("adminUsers.i18nText.source_082"), variant: "destructive" });
       return;
     }
     setCleanupLoading(true);
@@ -1604,8 +1602,8 @@ export default function AdminUsersPage() {
       const res = await api.cleanupInvalidUsers(parseInt(cleanupMinDays) || 7, false);
       if (res.success && res.data) {
         toast({
-          title: "清理完成",
-          description: `已删除 ${res.data.count} 个无效用户`,
+          title: translate("adminUsers.i18nText.source_038"),
+          description: translate("adminUsers.i18nText.dynamic.invalidUsersDeleted", { count: res.data.count }),
           variant: "success",
         });
         setCleanupOpen(false);
@@ -1614,10 +1612,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: "清理失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "清理失败", description: error.message, variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_039"), description: error.message, variant: "destructive" });
     } finally {
       setCleanupLoading(false);
     }
@@ -1628,36 +1626,36 @@ export default function AdminUsersPage() {
     try {
       const preview = await api.clearStalePendingEmbyUsers({ dryRun: true });
       if (!preview.success || !preview.data) {
-        toast({ title: "预览失败", description: preview.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_090"), description: preview.message, variant: "destructive" });
         return;
       }
       if (preview.data.count === 0) {
-        toast({ title: "无需清理", description: "没有旧自由注册残留的 Emby 开通资格", variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_092"), description: translate("adminUsers.i18nText.source_093"), variant: "success" });
         return;
       }
 
       const ok = await confirmAction({
-        title: "清理旧 Emby 开通资格",
-        description: `将清理 ${preview.data.count} 个旧自由注册残留资格。使用注册码产生的待补建资格不会受影响。`,
+        title: translate("adminUsers.i18nText.source_094"),
+        description: translate("adminUsers.i18nText.dynamic.staleEntitlementConfirm", { count: preview.data.count }),
         tone: "warning",
-        confirmLabel: "确认清理",
+        confirmLabel: translate("adminUsers.i18nText.source_095"),
       });
       if (!ok) return;
 
       const res = await api.clearStalePendingEmbyUsers({ dryRun: false });
       if (res.success && res.data) {
         toast({
-          title: `已清理 ${res.data.cleared} 个旧资格`,
-          description: res.data.failed.length ? `失败 ${res.data.failed.length} 个` : "个人设置里的错误开通提示会消失",
+          title: translate("adminUsers.i18nText.dynamic.staleEntitlementsCleared", { count: res.data.cleared }),
+          description: res.data.failed.length ? translate("adminUsers.i18nText.dynamic.failedCount", { count: res.data.failed.length }) : translate("adminUsers.i18nText.source_096"),
           variant: res.data.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "清理失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "清理失败", description: error.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_039"), description: error.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setStalePendingLoading(false);
     }
@@ -1706,34 +1704,34 @@ export default function AdminUsersPage() {
     try {
       const preview = await api.previewRegistrationQueueUsers();
       if (!preview.success || !preview.data) {
-        toast({ title: "预览失败", description: preview.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_090"), description: preview.message, variant: "destructive" });
         return;
       }
       if (preview.data.count === 0) {
-        toast({ title: "无需清理", description: "当前没有注册队列用户", variant: "success" });
+        toast({ title: translate("adminUsers.i18nText.source_092"), description: translate("adminUsers.i18nText.source_097"), variant: "success" });
         return;
       }
       const ok = await confirmAction({
-        title: "清理注册队列用户",
-        description: `将从注册队列中移出 ${preview.data.count} 个尚未完成的用户。已开始 processing 的请求不会被强制移出。`,
+        title: translate("adminUsers.i18nText.source_098"),
+        description: translate("adminUsers.i18nText.dynamic.registrationQueueConfirm", { count: preview.data.count }),
         tone: "warning",
-        confirmLabel: "确认清理",
+        confirmLabel: translate("adminUsers.i18nText.source_095"),
       });
       if (!ok) return;
       const res = await api.clearRegistrationQueueUsers();
       if (res.success && res.data) {
         toast({
-          title: `已清理 ${res.data.cleared} 个队列项`,
-          description: res.data.blocked ? `${res.data.blocked} 个已开始处理，未移出` : undefined,
+          title: translate("adminUsers.i18nText.dynamic.queueItemsCleared", { count: res.data.cleared }),
+          description: res.data.blocked ? translate("adminUsers.i18nText.dynamic.queueItemsBlocked", { count: res.data.blocked }) : undefined,
           variant: res.data.blocked ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "清理失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "清理失败", description: error.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_039"), description: error.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setRegistrationQueueLoading(false);
     }
@@ -1741,12 +1739,12 @@ export default function AdminUsersPage() {
 
   const handleGrantRegistrationQueueUsersEntitlementAndClear = async () => {
     const action = await confirmAction({
-      title: "给予注册队列用户注册资格并清理",
-      description: "会先预览当前注册队列用户，之后给未绑定 Emby 且启用的用户授予补建资格，并只移出尚未开始处理的队列项。",
+      title: translate("adminUsers.i18nText.source_099"),
+      description: translate("adminUsers.i18nText.source_100"),
       tone: "warning",
       actions: [
-        { label: "默认时长", value: "default", variant: "default" },
-        { label: "永久", value: "permanent", variant: "outline" },
+        { label: translate("adminUsers.i18nText.source_101"), value: "default", variant: "default" },
+        { label: translate("adminUsers.i18nText.source_084"), value: "permanent", variant: "outline" },
       ],
     });
     if (!action) return;
@@ -1755,34 +1753,34 @@ export default function AdminUsersPage() {
     try {
       const preview = await api.previewGrantRegistrationQueueUsersEntitlement(days);
       if (!preview.success || !preview.data) {
-        toast({ title: "预览失败", description: preview.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_090"), description: preview.message, variant: "destructive" });
         return;
       }
       if (preview.data.eligible === 0) {
-        toast({ title: "没有可授权用户", description: `队列匹配 ${preview.data.matched}，可授权 0`, variant: "default" });
+        toast({ title: translate("adminUsers.i18nText.source_102"), description: translate("adminUsers.i18nText.dynamic.queueEntitlementPreview", { matched: preview.data.matched, eligible: 0 }), variant: "default" });
         return;
       }
       const ok = await confirmAction({
-        title: `确认授权 ${preview.data.eligible} 个队列用户？`,
-        description: `队列匹配 ${preview.data.matched}，将授予 Emby 补建资格（${preview.data.days === -1 ? "永久" : `${preview.data.days} 天`}）并清理未处理队列。`,
+        title: translate("adminUsers.i18nText.dynamic.queueEntitlementTitle", { count: preview.data.eligible }),
+        description: translate("adminUsers.i18nText.dynamic.queueEntitlementConfirm", { matched: preview.data.matched, days: preview.data.days === -1 ? translate("adminUsers.i18nText.source_084") : translate("adminUsers.i18nText.dynamic.days", { count: preview.data.days }) }),
         tone: "warning",
-        confirmLabel: "确认授权并清理",
+        confirmLabel: translate("adminUsers.i18nText.source_103"),
       });
       if (!ok) return;
       const res = await api.grantRegistrationQueueUsersEntitlementAndClear(days);
       if (res.success && res.data) {
         toast({
-          title: `已授权 ${res.data.granted} 个用户`,
-          description: `移出队列 ${res.data.dequeued}，已开始处理 ${res.data.blocked}，失败 ${res.data.failed.length}`,
+          title: translate("adminUsers.i18nText.dynamic.entitlementsGranted", { count: res.data.granted }),
+          description: translate("adminUsers.i18nText.dynamic.entitlementGrantSummary", { dequeued: res.data.dequeued, blocked: res.data.blocked, failed: res.data.failed.length }),
           variant: res.data.failed.length ? "default" : "success",
         });
         invalidateUsersCache();
         await loadUsers();
       } else {
-        toast({ title: "操作失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_055"), description: res.message, variant: "destructive" });
       }
     } catch (error: any) {
-      toast({ title: "操作失败", description: error.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_055"), description: error.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setRegistrationQueueLoading(false);
     }
@@ -1805,18 +1803,18 @@ export default function AdminUsersPage() {
       if (res.success && res.data) {
         setNoEmbyPreview(res.data);
       } else {
-        toast({ title: "预览失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_090"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "预览失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_090"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setNoEmbyLoading(false);
     }
   };
 
   const handleNoEmbyConfirm = async () => {
-    if (noEmbyConfirmText.trim() !== "确认") {
-      toast({ title: "请在输入框中输入「确认」以执行", variant: "destructive" });
+    if (noEmbyConfirmText.trim() !== translate("adminUsers.i18nText.source_081")) {
+      toast({ title: translate("adminUsers.i18nText.source_104"), variant: "destructive" });
       return;
     }
     setNoEmbyLoading(true);
@@ -1828,10 +1826,8 @@ export default function AdminUsersPage() {
       });
       if (res.success && res.data) {
         toast({
-          title: "清理完成",
-          description: `已删除 ${res.data.deleted_count} 个未绑 Emby 账号` + (
-            res.data.failed.length ? `，失败 ${res.data.failed.length} 个` : ""
-          ),
+          title: translate("adminUsers.i18nText.source_038"),
+          description: translate("adminUsers.i18nText.dynamic.unboundEmbyDeleted", { deleted: res.data.deleted_count, failed: res.data.failed.length }),
           variant: "success",
         });
         setNoEmbyOpen(false);
@@ -1840,10 +1836,10 @@ export default function AdminUsersPage() {
         invalidateUsersCache();
         loadUsers();
       } else {
-        toast({ title: "清理失败", description: res.message, variant: "destructive" });
+        toast({ title: translate("adminUsers.i18nText.source_039"), description: res.message, variant: "destructive" });
       }
     } catch (err: any) {
-      toast({ title: "清理失败", description: err.message || "网络异常", variant: "destructive" });
+      toast({ title: translate("adminUsers.i18nText.source_039"), description: err.message || translate("adminUsers.i18nText.source_025"), variant: "destructive" });
     } finally {
       setNoEmbyLoading(false);
     }
@@ -1912,30 +1908,27 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">用户管理</h1>
-          <p className="text-sm text-muted-foreground">管理所有注册用户</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">{translate("adminUsers.i18nText.source_105")}</h1>
+          <p className="text-sm text-muted-foreground">{translate("adminUsers.i18nText.source_106")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline" size="sm"
             onClick={() => { setWebUserName(""); setWebUserPwd(""); setWebUserEmail(""); setWebUserRole(1); setWebUserOpen(true); }}
-            title="创建新的 Web 面板账号"
+            title={translate("adminUsers.i18nText.source_107")}
           >
-            <UserPlus className="mr-1.5 h-4 w-4" />新建用户
-          </Button>
+            <UserPlus className="mr-1.5 h-4 w-4" />{translate("adminUsers.i18nText.source_108")}</Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" title="管理 Emby 账号与同步">
-                <MoreHorizontal className="mr-1.5 h-4 w-4" />管理
-              </Button>
+              <Button variant="outline" size="sm" title={translate("adminUsers.i18nText.source_109")}>
+                <MoreHorizontal className="mr-1.5 h-4 w-4" />{translate("adminUsers.i18nText.source_110")}</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <Key className="mr-2 h-4 w-4" />
-                  Emby 操作
-                </DropdownMenuSubTrigger>
+                  {translate("adminUsers.i18nText.source_111")}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56">
                   <DropdownMenuItem
                     onClick={() => {
@@ -1947,8 +1940,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <Key className="mr-2 h-4 w-4" />
-                    按 Emby 用户名改密
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_112")}</DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
                       setStandaloneName("");
@@ -1958,23 +1950,19 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserPlus className="mr-2 h-4 w-4" />
-                    新建独立 Emby 账号
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_113")}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => void handleSyncBindings({ currentFilter: true })}>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    同步当前筛选
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_114")}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => void handleSyncBindings()}>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    同步全部绑定
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_115")}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <CalendarClock className="mr-2 h-4 w-4" />
-                  批量处理
-                </DropdownMenuSubTrigger>
+                  {translate("adminUsers.i18nText.source_116")}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-56">
                   <DropdownMenuItem
                     onClick={() => {
@@ -1987,8 +1975,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <CalendarClock className="mr-2 h-4 w-4" />
-                    批量到期调控
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_117")}</DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={bulkEnableBlocked}
                     onClick={() => {
@@ -1999,8 +1986,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserCheck className="mr-2 h-4 w-4" />
-                    批量启用禁用账号
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_118")}</DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={clearEmailLoading}
                     onClick={() => void handleClearAllEmails()}
@@ -2022,8 +2008,7 @@ export default function AdminUsersPage() {
                     ) : (
                       <CalendarClock className="mr-2 h-4 w-4" />
                     )}
-                    清理注册队列
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_119")}</DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={registrationQueueLoading}
                     onClick={() => void handleGrantRegistrationQueueUsersEntitlementAndClear()}
@@ -2033,16 +2018,14 @@ export default function AdminUsersPage() {
                     ) : (
                       <UserCheck className="mr-2 h-4 w-4" />
                     )}
-                    队列用户授权并清理
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_120")}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSeparator />
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="text-destructive focus:text-destructive">
                   <UserX className="mr-2 h-4 w-4" />
-                  清理 / 踢出
-                </DropdownMenuSubTrigger>
+                  {translate("adminUsers.i18nText.source_121")}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-60">
                   <DropdownMenuItem
                     disabled={stalePendingLoading}
@@ -2053,8 +2036,7 @@ export default function AdminUsersPage() {
                     ) : (
                       <UserX className="mr-2 h-4 w-4" />
                     )}
-                    清理旧 Emby 开通资格
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_094")}</DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
                     onClick={() => {
@@ -2064,8 +2046,7 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserX className="mr-2 h-4 w-4" />
-                    清理无效用户
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_122")}</DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
                     onClick={() => {
@@ -2075,19 +2056,16 @@ export default function AdminUsersPage() {
                     }}
                   >
                     <UserX className="mr-2 h-4 w-4" />
-                    踢出未绑 Emby 账号
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_123")}</DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={openKickDialog}>
                     <Send className="mr-2 h-4 w-4" />
-                    踢出未绑 TG 成员
-                  </DropdownMenuItem>
+                    {translate("adminUsers.i18nText.source_124")}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             </DropdownMenuContent>
           </DropdownMenu>
           <Badge variant="outline" className="px-3 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-lg">
-            共 {total} 用户
-          </Badge>
+            {translate("adminUsers.i18nText.source_125")}{total} {translate("adminUsers.i18nText.source_126")}</Badge>
         </div>
       </div>
 
@@ -2098,7 +2076,7 @@ export default function AdminUsersPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="搜索用户名、邮箱、UID 或 Telegram ID..."
+                placeholder={translate("adminUsers.i18nText.source_127")}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -2114,9 +2092,9 @@ export default function AdminUsersPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="20">20 / 页</SelectItem>
-                  <SelectItem value="50">50 / 页</SelectItem>
-                  <SelectItem value="100">100 / 页</SelectItem>
+                  <SelectItem value="20">{translate("adminUsers.i18nText.source_128")}</SelectItem>
+                  <SelectItem value="50">{translate("adminUsers.i18nText.source_129")}</SelectItem>
+                  <SelectItem value="100">{translate("adminUsers.i18nText.source_130")}</SelectItem>
                 </SelectContent>
               </Select>
               <Button onClick={handleSearch} disabled={isLoading} className="flex-1 md:flex-none">
@@ -2125,7 +2103,7 @@ export default function AdminUsersPage() {
                 ) : (
                   <Search className="mr-2 h-4 w-4" />
                 )}
-                {isLoading ? "加载中" : "搜索"}
+                {isLoading ? translate("adminUsers.i18nText.source_131") : translate("adminUsers.i18nText.source_132")}
               </Button>
             </div>
           </div>
@@ -2133,55 +2111,55 @@ export default function AdminUsersPage() {
           {/* 筛选 / 排序 */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">角色</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_133")}</p>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="全部角色" />
+                  <SelectValue placeholder={translate("adminUsers.i18nText.source_134")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部角色</SelectItem>
-                  <SelectItem value="0">管理员</SelectItem>
-                  <SelectItem value="2">白名单</SelectItem>
-                  <SelectItem value="1">普通用户</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.i18nText.source_134")}</SelectItem>
+                  <SelectItem value="0">{translate("adminUsers.i18nText.source_135")}</SelectItem>
+                  <SelectItem value="2">{translate("adminUsers.i18nText.source_136")}</SelectItem>
+                  <SelectItem value="1">{translate("adminUsers.i18nText.source_137")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">状态</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_138")}</p>
               <Select value={activeFilter} onValueChange={setActiveFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="全部状态" />
+                  <SelectValue placeholder={translate("adminUsers.i18nText.source_139")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部状态</SelectItem>
-                  <SelectItem value="true">仅已启用</SelectItem>
-                  <SelectItem value="false">仅已禁用</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.i18nText.source_139")}</SelectItem>
+                  <SelectItem value="true">{translate("adminUsers.i18nText.source_140")}</SelectItem>
+                  <SelectItem value="false">{translate("adminUsers.i18nText.source_141")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">Emby 绑定</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_142")}</p>
               <Select value={embyFilter} onValueChange={setEmbyFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="全部" />
+                  <SelectValue placeholder={translate("adminUsers.i18nText.source_143")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部</SelectItem>
-                  <SelectItem value="bound">已绑定 Emby</SelectItem>
-                  <SelectItem value="unbound">未绑定 Emby</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.i18nText.source_143")}</SelectItem>
+                  <SelectItem value="bound">{translate("adminUsers.i18nText.source_144")}</SelectItem>
+                  <SelectItem value="unbound">{translate("adminUsers.i18nText.source_145")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">Emby 状态</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_146")}</p>
               <Select value={embyStatusFilter} onValueChange={setEmbyStatusFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="全部" />
+                  <SelectValue placeholder={translate("adminUsers.i18nText.source_143")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部</SelectItem>
-                  <SelectItem value="active">Emby 正常</SelectItem>
-                  <SelectItem value="disabled">Emby 已禁用</SelectItem>
+                  <SelectItem value="all">{translate("adminUsers.i18nText.source_143")}</SelectItem>
+                  <SelectItem value="active">{translate("adminUsers.i18nText.source_147")}</SelectItem>
+                  <SelectItem value="disabled">{translate("adminUsers.i18nText.source_148")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -2203,23 +2181,23 @@ export default function AdminUsersPage() {
               </div>
             )}
             <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">排序</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_149")}</p>
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger>
-                  <SelectValue placeholder="排序" />
+                  <SelectValue placeholder={translate("adminUsers.i18nText.source_149")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="uid_asc">UID 从旧到新（默认）</SelectItem>
-                  <SelectItem value="uid_desc">UID 从新到旧</SelectItem>
-                  <SelectItem value="username_asc">用户名 A→Z</SelectItem>
-                  <SelectItem value="username_desc">用户名 Z→A</SelectItem>
-                  <SelectItem value="register_time_desc">注册时间 新→旧</SelectItem>
-                  <SelectItem value="register_time_asc">注册时间 旧→新</SelectItem>
-                  <SelectItem value="expired_at_asc">到期时间 近→远</SelectItem>
-                  <SelectItem value="expired_at_desc">到期时间 远→近</SelectItem>
-                  <SelectItem value="role_asc">角色 管理→普通</SelectItem>
-                  <SelectItem value="active_desc">状态 启用优先</SelectItem>
-                  <SelectItem value="active_asc">状态 禁用优先</SelectItem>
+                  <SelectItem value="uid_asc">{translate("adminUsers.i18nText.source_150")}</SelectItem>
+                  <SelectItem value="uid_desc">{translate("adminUsers.i18nText.source_151")}</SelectItem>
+                  <SelectItem value="username_asc">{translate("adminUsers.i18nText.source_152")}</SelectItem>
+                  <SelectItem value="username_desc">{translate("adminUsers.i18nText.source_153")}</SelectItem>
+                  <SelectItem value="register_time_desc">{translate("adminUsers.i18nText.source_154")}</SelectItem>
+                  <SelectItem value="register_time_asc">{translate("adminUsers.i18nText.source_155")}</SelectItem>
+                  <SelectItem value="expired_at_asc">{translate("adminUsers.i18nText.source_156")}</SelectItem>
+                  <SelectItem value="expired_at_desc">{translate("adminUsers.i18nText.source_157")}</SelectItem>
+                  <SelectItem value="role_asc">{translate("adminUsers.i18nText.source_158")}</SelectItem>
+                  <SelectItem value="active_desc">{translate("adminUsers.i18nText.source_159")}</SelectItem>
+                  <SelectItem value="active_asc">{translate("adminUsers.i18nText.source_160")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -2227,7 +2205,7 @@ export default function AdminUsersPage() {
 
           {(roleFilter !== "all" || activeFilter !== "all" || embyFilter !== "all" || embyStatusFilter !== "all" || emailStatusFilter !== "all" || sortBy !== "uid_asc") && (
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>已应用筛选 / 排序</span>
+              <span>{translate("adminUsers.i18nText.source_161")}</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -2240,8 +2218,7 @@ export default function AdminUsersPage() {
                   setSortBy("uid_asc");
                 }}
               >
-                重置
-              </Button>
+                {translate("adminUsers.i18nText.source_162")}</Button>
             </div>
           )}
         </CardContent>
@@ -2252,22 +2229,20 @@ export default function AdminUsersPage() {
         <Card>
           <CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
-              <p className="text-sm font-medium whitespace-nowrap">批量选择</p>
+              <p className="text-sm font-medium whitespace-nowrap">{translate("adminUsers.i18nText.source_163")}</p>
               {selectedCount > 0 && (
-                <Badge variant="outline" className="text-[10px]">已选 {selectedCount} 个{selectionScope !== "manual" ? ` · ${selectionScope === "all" ? "全筛选" : "Emby"}` : ""}</Badge>
+                <Badge variant="outline" className="text-[10px]">{translate("adminUsers.i18nText.source_164")}{selectedCount} {translate("adminUsers.i18nText.source_165")}{selectionScope !== "manual" ? ` · ${selectionScope === "all" ? translate("adminUsers.i18nText.source_166") : "Emby"}` : ""}</Badge>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Button variant="ghost" size="sm" onClick={selectCurrentPageUsers} disabled={users.length === 0}>选中当前页</Button>
+              <Button variant="ghost" size="sm" onClick={selectCurrentPageUsers} disabled={users.length === 0}>{translate("adminUsers.i18nText.source_167")}</Button>
               <Button variant="ghost" size="sm" onClick={() => void selectEmbyMatchingUsers()} disabled={selectEmbyLoading || total === 0}>
-                {selectEmbyLoading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}拥有 Emby 的
-              </Button>
-              <Button variant="ghost" size="sm" onClick={selectAllMatchingUsers} disabled={total === 0}>全部 ({total})</Button>
+                {selectEmbyLoading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}{translate("adminUsers.i18nText.source_168")}</Button>
+              <Button variant="ghost" size="sm" onClick={selectAllMatchingUsers} disabled={total === 0}>{translate("adminUsers.i18nText.source_169")}{total})</Button>
               <Button variant="ghost" size="sm" onClick={invertPageSelection} disabled={users.length === 0}>
-                <FlipHorizontal2 className="mr-1 h-3.5 w-3.5" />反选本页
-              </Button>
-              <Button variant="ghost" size="sm" onClick={invertAllSelection} disabled={total === 0 || selectionScope === "emby"}>反选全部</Button>
-              <Button variant="ghost" size="sm" onClick={clearUserSelection} disabled={selectedCount === 0} className="text-muted-foreground">清除</Button>
+                <FlipHorizontal2 className="mr-1 h-3.5 w-3.5" />{translate("adminUsers.i18nText.source_170")}</Button>
+              <Button variant="ghost" size="sm" onClick={invertAllSelection} disabled={total === 0 || selectionScope === "emby"}>{translate("adminUsers.i18nText.source_171")}</Button>
+              <Button variant="ghost" size="sm" onClick={clearUserSelection} disabled={selectedCount === 0} className="text-muted-foreground">{translate("adminUsers.i18nText.source_172")}</Button>
             </div>
 
             <div className="flex-1 hidden sm:block" />
@@ -2275,78 +2250,65 @@ export default function AdminUsersPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={selectedCount === 0} title="对已选用户执行批量操作">
+                  <Button variant="outline" size="sm" disabled={selectedCount === 0} title={translate("adminUsers.i18nText.source_173")}>
                     <MoreHorizontal className="mr-1.5 h-3.5 w-3.5" />
-                    批量操作
-                    <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                    {translate("adminUsers.i18nText.source_174")}<ChevronDown className="ml-1 h-3.5 w-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <UserCheck className="mr-2 h-4 w-4" />
-                      Web 账号
-                    </DropdownMenuSubTrigger>
+                      {translate("adminUsers.i18nText.source_175")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-56">
                       <DropdownMenuItem onClick={() => void handleSelectedToggleActive(true)}>
                         <UserCheck className="mr-2 h-4 w-4" />
-                        启用 Web 账号
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_176")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedToggleActive(false)}>
                         <Ban className="mr-2 h-4 w-4" />
-                        禁用 Web 账号
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_177")}</DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <MonitorCheck className="mr-2 h-4 w-4" />
-                      Emby 账号
-                    </DropdownMenuSubTrigger>
+                      {translate("adminUsers.i18nText.source_178")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-60">
                       <DropdownMenuItem onClick={() => void handleSelectedEmbyToggle(true)}>
                         <MonitorCheck className="mr-2 h-4 w-4" />
-                        启用 Emby
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_068")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedEmbyToggle(false)}>
                         <MonitorX className="mr-2 h-4 w-4" />
-                        禁用 Emby
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_069")}</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => void handleSelectedGrantAllLibraries()}>
                         <BookOpen className="mr-2 h-4 w-4" />
-                        修复媒体库权限
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_179")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedLockEmbyUnbind()}>
                         <LockKeyhole className="mr-2 h-4 w-4" />
-                        禁止用户自助解绑
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_180")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedClearEmbyGrant()}>
                         <Eraser className="mr-2 h-4 w-4" />
-                        清理 Emby 授权标记
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_181")}</DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <RefreshCcw className="mr-2 h-4 w-4" />
-                      刷新状态
-                    </DropdownMenuSubTrigger>
+                      {translate("adminUsers.i18nText.source_182")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="w-56">
                       <DropdownMenuItem onClick={() => void handleSelectedRefreshStatus("telegram")}>
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        刷新 Telegram
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_183")}</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => void handleSelectedRefreshStatus("emby")}>
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        刷新 Emby
-                      </DropdownMenuItem>
+                        {translate("adminUsers.i18nText.source_184")}</DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void handleSelectedDelete()}>
                     <Trash2 className="mr-2 h-4 w-4" />
-                    删除已选用户 ({selectedCount})
+                    {translate("adminUsers.i18nText.source_185")}{selectedCount})
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -2373,7 +2335,7 @@ export default function AdminUsersPage() {
                         checked={isUserSelected(user)}
                         onChange={() => toggleSelectedUser(user.uid)}
                         className="mt-1 h-4 w-4"
-                        aria-label={`选择 ${user.username}`}
+                        aria-label={translate("adminUsers.i18nText.dynamic.selectUser", { username: user.username })}
                       />
                       <Avatar className="h-10 w-10 shrink-0 ring-1 ring-border/50">
                               <AvatarImage src={normalizeAssetUrl(user.avatar)} />
@@ -2385,8 +2347,8 @@ export default function AdminUsersPage() {
                         <p className="truncate text-base font-medium">{user.username}</p>
                         <p className="mt-1 text-xs text-muted-foreground">UID: {user.uid}</p>
                         <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className="truncate text-xs text-muted-foreground" title={user.email || "未设置"}>
-                            邮箱: {user.email || "未设置"}
+                          <span className="truncate text-xs text-muted-foreground" title={user.email || translate("adminUsers.i18nText.source_186")}>
+                            {translate("adminUsers.i18nText.source_187")}{user.email || translate("adminUsers.i18nText.source_186")}
                           </span>
                           {emailEnabled && user.email && (
                             <Badge variant="outline" className={`shrink-0 px-1.5 py-0 text-[10px] ${user.email_verified ? "border-emerald-500/40 text-emerald-600" : "border-amber-500/40 text-amber-600"}`}>
@@ -2401,19 +2363,19 @@ export default function AdminUsersPage() {
 
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <p className="text-xs text-muted-foreground">角色</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_133")}</p>
                       <div className="mt-1">{getRoleBadge(user.role)}</div>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Web 账号状态</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_188")}</p>
                       <div className="mt-1">{renderWebStatusBadge(user)}</div>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Emby 账号状态</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_189")}</p>
                       <div className="mt-1 flex min-w-0 flex-col gap-0.5">{renderEmbyStatusCell(user)}</div>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">到期时间</p>
+                      <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_190")}</p>
                       <p className="mt-1">{renderExpireCell(user, t)}</p>
                     </div>
                   </div>
@@ -2442,15 +2404,15 @@ export default function AdminUsersPage() {
                         checked={allPageSelected}
                         onChange={toggleSelectCurrentPage}
                         className="h-4 w-4"
-                        aria-label="选择当前页用户"
+                        aria-label={translate("adminUsers.i18nText.source_191")}
                       />
                     </th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">用户</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">角色</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">Web 账号状态</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">Emby 账号状态</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium">到期时间</th>
-                    <th className="px-4 py-3 text-right text-sm font-medium">操作</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_126")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_133")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_188")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_189")}</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium">{translate("adminUsers.i18nText.source_190")}</th>
+                    <th className="px-4 py-3 text-right text-sm font-medium">{translate("adminUsers.i18nText.source_192")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2463,7 +2425,7 @@ export default function AdminUsersPage() {
                           checked={isUserSelected(user)}
                           onChange={() => toggleSelectedUser(user.uid)}
                           className="h-4 w-4"
-                          aria-label={`选择 ${user.username}`}
+                          aria-label={translate("adminUsers.i18nText.dynamic.selectUser", { username: user.username })}
                         />
                       </td>
                       <td className="px-4 py-3">
@@ -2493,8 +2455,8 @@ export default function AdminUsersPage() {
                               )}
                             </p>
                             <div className="flex items-center gap-1.5">
-                              <span className="max-w-[260px] truncate text-xs text-muted-foreground" title={user.email || "未设置"}>
-                                邮箱: {user.email || "未设置"}
+                              <span className="max-w-[260px] truncate text-xs text-muted-foreground" title={user.email || translate("adminUsers.i18nText.source_186")}>
+                                {translate("adminUsers.i18nText.source_187")}{user.email || translate("adminUsers.i18nText.source_186")}
                               </span>
                               {emailEnabled && user.email && (
                                 <Badge variant="outline" className={`shrink-0 px-1.5 py-0 text-[10px] ${user.email_verified ? "border-emerald-500/40 text-emerald-600" : "border-amber-500/40 text-amber-600"}`}>
@@ -2527,14 +2489,14 @@ export default function AdminUsersPage() {
                         <td colSpan={7} className="px-4 py-3 text-sm text-muted-foreground">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <div>
-                              <p className="font-medium">更多信息</p>
-                              <p>邮箱: {user.email || "未设置"}</p>
-                              <p>注册时间: {user.register_time ? formatDate(user.register_time) : "未知"}</p>
-                              <p>创建时间: {user.created_at ? formatDate(user.created_at) : "未记录"}</p>
+                              <p className="font-medium">{translate("adminUsers.i18nText.source_193")}</p>
+                              <p>{translate("adminUsers.i18nText.source_187")}{user.email || translate("adminUsers.i18nText.source_186")}</p>
+                              <p>{translate("adminUsers.i18nText.source_194")}{user.register_time ? formatDate(user.register_time) : translate("adminUsers.i18nText.source_195")}</p>
+                              <p>{translate("adminUsers.i18nText.source_196")}{user.created_at ? formatDate(user.created_at) : translate("adminUsers.i18nText.source_197")}</p>
                             </div>
                             <div>
-                              <p className="font-medium">账号详情</p>
-                              <p>Emby ID: {user.emby_id || "未绑定"}</p>
+                              <p className="font-medium">{translate("adminUsers.i18nText.source_198")}</p>
+                              <p>Emby ID: {user.emby_id || translate("adminUsers.i18nText.source_199")}</p>
                             </div>
                           </div>
                         </td>
@@ -2572,12 +2534,12 @@ export default function AdminUsersPage() {
             <Button variant="outline" size="icon" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="text-sm">第 {page} 页，共 {pages} 页</span>
+            <span className="text-sm">{translate("adminUsers.i18nText.source_200")}{page} {translate("adminUsers.i18nText.source_201")}{pages} {translate("adminUsers.i18nText.source_202")}</span>
             <Button variant="outline" size="icon" onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page === pages}>
               <ChevronRight className="h-4 w-4" />
             </Button>
             <div className="flex items-center gap-1 ml-2">
-              <span className="text-xs text-muted-foreground">跳转：</span>
+              <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_203")}</span>
               <Input type="number" min={1} max={pages} className="h-8 w-16 text-xs"
                 onKeyDown={(e) => { if (e.key === "Enter") { const v = parseInt((e.target as HTMLInputElement).value, 10); if (v >= 1 && v <= pages) setPage(v); }}} />
             </div>
@@ -2671,7 +2633,7 @@ export default function AdminUsersPage() {
         onSubmit={handleResetPasswordSubmit}
         onCopyPassword={(pwd) => {
           void navigator.clipboard.writeText(pwd);
-          toast({ title: "已复制到剪贴板", variant: "success" });
+          toast({ title: translate("adminUsers.i18nText.source_204"), variant: "success" });
         }}
         isLoading={resetPwdLoading}
       />
@@ -2698,7 +2660,7 @@ export default function AdminUsersPage() {
         onSubmit={handleForceSetEmbyPassword}
         onCopyPassword={(pwd) => {
           void navigator.clipboard.writeText(pwd);
-          toast({ title: "已复制到剪贴板", variant: "success" });
+          toast({ title: translate("adminUsers.i18nText.source_204"), variant: "success" });
         }}
         isLoading={forcePwdLoading}
       />
@@ -2801,8 +2763,8 @@ export default function AdminUsersPage() {
       <Dialog open={bindTgOpen} onOpenChange={setBindTgOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>绑定 Telegram 到 {bindTgTarget?.username}</DialogTitle>
-            <DialogDescription>强制将指定 Telegram ID 绑定到此用户。此操作会覆盖用户当前的 Telegram 绑定。</DialogDescription>
+            <DialogTitle>{translate("adminUsers.i18nText.source_205")}{bindTgTarget?.username}</DialogTitle>
+            <DialogDescription>{translate("adminUsers.i18nText.source_206")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="bind-tg-id">Telegram ID</Label>
@@ -2811,18 +2773,16 @@ export default function AdminUsersPage() {
               type="number"
               value={bindTgId}
               onChange={(e) => setBindTgId(e.target.value)}
-              placeholder="请输入 Telegram 数字 ID"
+              placeholder={translate("adminUsers.i18nText.source_207")}
             />
-            <p className="text-xs text-muted-foreground">Telegram 用户 ID 可以通过 @userinfobot 获取</p>
+            <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_208")}</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBindTgOpen(false)} disabled={bindTgSubmitting}>
-              取消
-            </Button>
+              {translate("adminUsers.i18nText.source_209")}</Button>
             <Button onClick={() => void submitBindTelegram()} disabled={bindTgSubmitting}>
               {bindTgSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              确认绑定
-            </Button>
+              {translate("adminUsers.i18nText.source_210")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2858,24 +2818,24 @@ export default function AdminUsersPage() {
         filterSummary={{
           role:
             roleFilter === "all"
-              ? "全部"
+              ? translate("adminUsers.i18nText.source_143")
               : roleFilter === "0"
-                ? "管理员"
+                ? translate("adminUsers.i18nText.source_135")
                 : roleFilter === "1"
-                  ? "普通用户"
-                  : "白名单",
+                  ? translate("adminUsers.i18nText.source_137")
+                  : translate("adminUsers.i18nText.source_136"),
           active:
             activeFilter === "all"
-              ? "全部"
+              ? translate("adminUsers.i18nText.source_143")
               : activeFilter === "true"
-                ? "仅已启用"
-                : "仅已禁用",
+                ? translate("adminUsers.i18nText.source_140")
+                : translate("adminUsers.i18nText.source_141"),
           emby:
             embyFilter === "all"
-              ? "全部"
+              ? translate("adminUsers.i18nText.source_143")
               : embyFilter === "bound"
-                ? "已绑定"
-                : "未绑定",
+                ? translate("adminUsers.i18nText.source_211")
+                : translate("adminUsers.i18nText.source_199"),
         }}
         onSubmit={handleBulkExpire}
         isLoading={bulkExpireLoading}
@@ -2892,27 +2852,27 @@ export default function AdminUsersPage() {
         confirmText={bulkEnableConfirmText}
         onConfirmTextChange={setBulkEnableConfirmText}
         filterSummary={{
-          search: search.trim() || "无",
+          search: search.trim() || translate("adminUsers.i18nText.source_212"),
           role:
             roleFilter === "all"
-              ? "全部"
+              ? translate("adminUsers.i18nText.source_143")
               : roleFilter === "0"
-                ? "管理员"
+                ? translate("adminUsers.i18nText.source_135")
                 : roleFilter === "1"
-                  ? "普通用户"
-                  : "白名单",
+                  ? translate("adminUsers.i18nText.source_137")
+                  : translate("adminUsers.i18nText.source_136"),
           active:
             activeFilter === "all"
-              ? "全部（实际只处理已禁用）"
+              ? translate("adminUsers.i18nText.source_213")
               : activeFilter === "true"
-                ? "仅已启用（不会匹配禁用账号）"
-                : "仅已禁用",
+                ? translate("adminUsers.i18nText.source_214")
+                : translate("adminUsers.i18nText.source_141"),
           emby:
             embyFilter === "all"
-              ? "全部"
+              ? translate("adminUsers.i18nText.source_143")
               : embyFilter === "bound"
-                ? "已绑定"
-                : "未绑定",
+                ? translate("adminUsers.i18nText.source_211")
+                : translate("adminUsers.i18nText.source_199"),
         }}
         blocked={bulkEnableBlocked}
         onSubmit={handleBulkEnableDisabled}

@@ -34,6 +34,8 @@ export function LocaleSwitcher({
 }: LocaleSwitcherProps) {
   const { locale, setLocale, t } = useI18n();
 
+  if (supportedLocales.length < 2) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -41,7 +43,7 @@ export function LocaleSwitcher({
           type="button"
           variant="outline"
           className={cn("i18n-control min-w-0 gap-2", className)}
-          title={`${t("common.currentLanguage")}: ${localeLabels[locale]}`}
+          title={`${t("common.currentLanguage")}: ${localeLabels[locale] || localeLabels["zh-Hans"]}`}
           aria-label={t("common.switchLanguage")}
         >
           <Globe2 className="h-4 w-4 shrink-0" />

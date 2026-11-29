@@ -5,21 +5,18 @@ import basicMessages from "@/locales/basic.json";
 
 const localeStorageKey = "twilight:locale";
 
-export const supportedLocales = ["zh-Hans", "zh-Hant", "en-US"] as const;
+// 当前只开放简体中文，翻译框架仍保留扩展入口。
+export const supportedLocales = ["zh-Hans"] as const;
 export type Locale = (typeof supportedLocales)[number];
 
 export const defaultLocale: Locale = "zh-Hans";
 
 export const localeLabels: Record<Locale, string> = {
   "zh-Hans": "\u7b80\u4f53\u4e2d\u6587",
-  "zh-Hant": "\u7e41\u9ad4\u4e2d\u6587",
-  "en-US": "English",
 };
 
 export const localeShortLabels: Record<Locale, string> = {
   "zh-Hans": "\u7b80\u4e2d",
-  "zh-Hant": "\u7e41\u4e2d",
-  "en-US": "EN",
 };
 
 type MessageCatalog = typeof basicMessages;
@@ -31,15 +28,9 @@ const localeOverlays: Record<string, Record<string, unknown> | undefined> = {};
 
 async function preloadLocale(locale: Locale): Promise<void> {
   if (localeOverlays[locale]) return;
+  if (locale !== "zh-Hans") return;
   try {
-    let mod: { default: Record<string, unknown> };
-    if (locale === "zh-Hans") {
-      mod = await import("@/locales/zh-Hans.json");
-    } else if (locale === "zh-Hant") {
-      mod = await import("@/locales/zh-Hant.json");
-    } else {
-      mod = await import("@/locales/en-US.json");
-    }
+    const mod = await import("@/locales/zh-Hans.json");
     localeOverlays[locale] = mod.default;
   } catch {
     // 加载失败静默降级到 basic.json 兜底
@@ -68,8 +59,6 @@ function normalizeLocale(value?: string | null): Locale | null {
   const exact = supportedLocales.find((item) => item.toLowerCase() === normalized);
   if (exact) return exact;
   if (normalized === "zh" || normalized === "zh-cn" || normalized === "zh-sg" || normalized.startsWith("zh-hans")) return "zh-Hans";
-  if (["zh-tw", "zh-hk", "zh-mo"].includes(normalized) || normalized.startsWith("zh-hant")) return "zh-Hant";
-  if (normalized === "en" || normalized === "en-us" || normalized.startsWith("en-")) return "en-US";
   return null;
 }
 

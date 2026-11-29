@@ -32,7 +32,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { UserInfo } from "@/lib/api";
-import type { MessageKey, MessageParams } from "@/lib/i18n";
+import { translate, type MessageKey, type MessageParams } from "@/lib/i18n";
 import { formatDate, isPermanentDateValue } from "@/lib/utils";
 import { sanitizeImageUrl } from "@/lib/safe-url";
 import { API_BASE } from "@/lib/api-request";
@@ -40,19 +40,19 @@ import { API_BASE } from "@/lib/api-request";
 type TFunc = (key: MessageKey, params?: MessageParams) => string;
 
 export function renderRoleBadge(role: number, t: TFunc) {
-  if (role === 0) return <Badge variant="destructive">管理员</Badge>;
-  if (role === 2) return <Badge variant="secondary">白名单</Badge>;
-  return <Badge variant="outline">普通用户</Badge>;
+  if (role === 0) return <Badge variant="destructive">{translate("adminUsers.i18nText.source_135")}</Badge>;
+  if (role === 2) return <Badge variant="secondary">{translate("adminUsers.i18nText.source_136")}</Badge>;
+  return <Badge variant="outline">{translate("adminUsers.i18nText.source_137")}</Badge>;
 }
 
 export function renderWebStatusBadge(user: UserInfo) {
   return user.active
-    ? <Badge variant="default">已启用</Badge>
-    : <Badge variant="destructive">已禁用</Badge>;
+    ? <Badge variant="default">{translate("adminUsers.i18nText.source_405")}</Badge>
+    : <Badge variant="destructive">{translate("adminUsers.i18nText.source_406")}</Badge>;
 }
 
 export function renderEmbyStatusCell(user: UserInfo) {
-  if (!user.emby_id) return <span className="text-xs text-muted-foreground">未绑定</span>;
+  if (!user.emby_id) return <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_199")}</span>;
   const disabled = user.emby_disabled;
   return (
     <div className="space-y-1">
@@ -60,17 +60,17 @@ export function renderEmbyStatusCell(user: UserInfo) {
         {user.emby_username || user.emby_id}
       </span>
       {disabled
-        ? <Badge variant="destructive" className="text-[10px]">Emby 已禁用</Badge>
-        : <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-600">Emby 正常</Badge>}
+        ? <Badge variant="destructive" className="text-[10px]">{translate("adminUsers.i18nText.source_148")}</Badge>
+        : <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-600">{translate("adminUsers.i18nText.source_147")}</Badge>}
     </div>
   );
 }
 
 export function renderExpireCell(user: UserInfo, t: TFunc) {
   const raw = user.expired_at;
-  if (raw === null || raw === undefined) return <span className="text-xs text-muted-foreground">未设置</span>;
-  if (raw === 0) return <span className="text-xs text-muted-foreground">未设置</span>;
-  if (isPermanentDateValue(raw)) return <Badge variant="default">永久</Badge>;
+  if (raw === null || raw === undefined) return <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_186")}</span>;
+  if (raw === 0) return <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_186")}</span>;
+  if (isPermanentDateValue(raw)) return <Badge variant="default">{translate("adminUsers.i18nText.source_084")}</Badge>;
   const date = formatDate(raw);
   const now = Date.now();
   const expired = typeof raw === "string" ? new Date(raw).getTime() < now : raw * 1000 < now;
@@ -150,38 +150,38 @@ export function UserActionsMenu({
   const entitlementDisabled = actionState ? !actionState.can_grant_registration_entitlement : Boolean(user.emby_id) || !user.active;
   const entitlementReason = actionState?.reasons?.grant_registration_entitlement || (
     entitlementDisabled
-      ? Boolean(user.emby_id) ? "已绑定 Emby，无需授予资格" : "账号已禁用，先启用"
+      ? Boolean(user.emby_id) ? translate("adminUsers.i18nText.source_407") : translate("adminUsers.i18nText.source_408")
       : ""
   );
   const canClearRegistrationQueue = actionState?.can_clear_registration_queue ?? (!user.emby_id && user.active);
   const canEnableEmby = actionState?.can_enable_emby ?? (Boolean(user.emby_id) && user.active);
-  const enableEmbyReason = actionState?.reasons?.enable_emby || (user.active ? "恢复 Emby 访问" : "Web 已禁用，不能启用 Emby");
+  const enableEmbyReason = actionState?.reasons?.enable_emby || (user.active ? translate("adminUsers.i18nText.source_409") : translate("adminUsers.i18nText.source_410"));
   const canDelete = actionState?.can_delete ?? user.role !== 0;
   const deleteReason = actionState?.reasons?.delete || "";
   const showRegistrationActions = canClearRegistrationQueue || !user.emby_id || user.pending_emby;
   const isAdmin = user.role === 0;
-  const toggleTitle = user.active ? "禁用此账号" : "启用此账号";
-  const toggleDesc = user.active ? "可选择级联邀请树" : "恢复 Web 登录";
+  const toggleTitle = user.active ? translate("adminUsers.i18nText.source_411") : translate("adminUsers.i18nText.source_412");
+  const toggleDesc = user.active ? translate("adminUsers.i18nText.source_413") : translate("adminUsers.i18nText.source_414");
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`操作 ${user.username}`}>
+        <Button variant="ghost" size="icon" aria-label={translate("adminUsers.i18nText.dynamic.rowActions", { username: user.username })}>
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="custom-scrollbar max-h-[min(82dvh,640px)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain">
         <DropdownMenuItem onClick={() => handlers.onEdit(user)}>
           <Edit className="mr-2 h-4 w-4" />
-          <MenuTitle title="编辑信息" desc="角色、Emby ID 与状态" />
+          <MenuTitle title={translate("adminUsers.i18nText.source_415")} desc={translate("adminUsers.i18nText.source_416")} />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handlers.onRenew(user)}>
           <CalendarClock className="mr-2 h-4 w-4" />
-          <MenuTitle title="续期" desc="在现有到期时间上追加天数" />
+          <MenuTitle title={translate("adminUsers.i18nText.source_417")} desc={translate("adminUsers.i18nText.source_418")} />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handlers.onResetPassword(user)}>
           <Key className="mr-2 h-4 w-4" />
-          <MenuTitle title="重置密码" desc="系统密码、Emby 密码或同时重置" />
+          <MenuTitle title={translate("adminUsers.i18nText.source_393")} desc={translate("adminUsers.i18nText.source_419")} />
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
@@ -189,7 +189,7 @@ export function UserActionsMenu({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Ban className="mr-2 h-4 w-4" />
-            <MenuText title="账号状态" desc="Web 登录与到期" />
+            <MenuText title={translate("adminUsers.i18nText.source_420")} desc={translate("adminUsers.i18nText.source_421")} />
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-[min(18rem,calc(100vw-1.5rem))]">
             <DropdownMenuItem onClick={() => handlers.onToggleActive(user)} className={user.active ? "text-amber-600 focus:text-amber-600" : ""}>
@@ -198,12 +198,12 @@ export function UserActionsMenu({
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handlers.onSetExpiry(user)}>
               <CalendarClock className="mr-2 h-4 w-4" />
-              <MenuTitle title="设定到期时间" desc="直接覆盖为指定的到期日期" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_422")} desc={translate("adminUsers.i18nText.source_423")} />
             </DropdownMenuItem>
             {showCancelPermanent && (
               <DropdownMenuItem onClick={() => handlers.onCancelPermanent(user)}>
                 <CalendarClock className="mr-2 h-4 w-4" />
-                <MenuTitle title="取消永久" desc="将永久账号改回固定到期日" />
+                <MenuTitle title={translate("adminUsers.i18nText.source_424")} desc={translate("adminUsers.i18nText.source_425")} />
               </DropdownMenuItem>
             )}
           </DropdownMenuSubContent>
@@ -212,33 +212,33 @@ export function UserActionsMenu({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <MonitorCheck className="mr-2 h-4 w-4" />
-            <MenuText title="Emby 账号" desc="绑定、启停、解绑" />
+            <MenuText title={translate("adminUsers.i18nText.source_178")} desc={translate("adminUsers.i18nText.source_426")} />
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-[min(18rem,calc(100vw-1.5rem))]">
             <DropdownMenuItem onClick={() => handlers.onBindEmby(user)}>
               <ExternalLink className="mr-2 h-4 w-4" />
-              <MenuTitle title="Emby 绑定" desc="绑定或强绑远端 Emby 用户" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_142")} desc={translate("adminUsers.i18nText.source_427")} />
             </DropdownMenuItem>
             {user.emby_id && (
               <>
                 <DropdownMenuItem onClick={() => handlers.onEmbyDisable(user)}>
                   <MonitorX className="mr-2 h-4 w-4" />
-                  <MenuTitle title="禁用 Emby" desc="仅禁用 Emby，不影响 Web 登录" />
+                  <MenuTitle title={translate("adminUsers.i18nText.source_069")} desc={translate("adminUsers.i18nText.source_428")} />
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handlers.onEmbyEnable(user)} disabled={!canEnableEmby} title={enableEmbyReason}>
                   <MonitorCheck className="mr-2 h-4 w-4" />
-                  <MenuTitle title="启用 Emby" desc={enableEmbyReason} />
+                  <MenuTitle title={translate("adminUsers.i18nText.source_068")} desc={enableEmbyReason} />
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handlers.onForceUnbind(user)}>
                   <UserX className="mr-2 h-4 w-4" />
-                  <MenuTitle title="解绑 Emby" desc="解除本地绑定，不删远端" />
+                  <MenuTitle title={translate("adminUsers.i18nText.source_032")} desc={translate("adminUsers.i18nText.source_429")} />
                 </DropdownMenuItem>
               </>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => handlers.onRefreshStatus(user, "emby")}>
               <RefreshCcw className="mr-2 h-4 w-4" />
-              <MenuTitle title="刷新 Emby 状态" desc="重新核对远端启停" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_430")} desc={translate("adminUsers.i18nText.source_431")} />
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
@@ -246,25 +246,25 @@ export function UserActionsMenu({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Mail className="mr-2 h-4 w-4" />
-            <MenuText title="身份绑定" desc="邮箱、Telegram、同步" />
+            <MenuText title={translate("adminUsers.i18nText.source_432")} desc={translate("adminUsers.i18nText.source_433")} />
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-[min(18rem,calc(100vw-1.5rem))]">
             <DropdownMenuItem onClick={() => handlers.onBindEmail(user)}>
               <Mail className="mr-2 h-4 w-4" />
-              <MenuTitle title="邮箱管理" desc="强制绑定邮箱或调整验证状态" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_434")} desc={translate("adminUsers.i18nText.source_435")} />
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handlers.onBindTelegram(user)}>
               <ExternalLink className="mr-2 h-4 w-4" />
-              <MenuTitle title="TG 绑定" desc="指定 Telegram ID 绑定" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_436")} desc={translate("adminUsers.i18nText.source_437")} />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => handlers.onSyncBindings(user)}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              <MenuTitle title="同步绑定" desc="同步该用户远端绑定" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_438")} desc={translate("adminUsers.i18nText.source_439")} />
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handlers.onRefreshStatus(user, "telegram")}>
               <RefreshCcw className="mr-2 h-4 w-4" />
-              <MenuTitle title="刷新 TG 状态" desc="重新读取 Telegram 用户名" />
+              <MenuTitle title={translate("adminUsers.i18nText.source_440")} desc={translate("adminUsers.i18nText.source_441")} />
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
@@ -273,16 +273,16 @@ export function UserActionsMenu({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <UserPlus className="mr-2 h-4 w-4" />
-              <MenuText title="注册资格" desc="待开通与队列" />
+              <MenuText title={translate("adminUsers.i18nText.source_442")} desc={translate("adminUsers.i18nText.source_443")} />
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-[min(18rem,calc(100vw-1.5rem))]">
               <DropdownMenuItem onClick={() => handlers.onClearRegistrationQueue(user)} disabled={!canClearRegistrationQueue}>
                 <CalendarClock className="mr-2 h-4 w-4" />
-                <MenuTitle title="清理注册队列" desc={canClearRegistrationQueue ? "移除待补建 Emby 状态" : "当前用户无需清理"} />
+                <MenuTitle title={translate("adminUsers.i18nText.source_119")} desc={canClearRegistrationQueue ? translate("adminUsers.i18nText.source_444") : translate("adminUsers.i18nText.source_445")} />
               </DropdownMenuItem>
             <DropdownMenuItem onClick={() => handlers.onGrantRegistrationEntitlement(user)} disabled={entitlementDisabled} title={entitlementReason}>
               <UserPlus className="mr-2 h-4 w-4" />
-              <MenuTitle title="授予注册资格" desc={entitlementReason || "允许后续自助创建 Emby"} />
+              <MenuTitle title={translate("adminUsers.i18nText.source_446")} desc={entitlementReason || translate("adminUsers.i18nText.source_447")} />
             </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
@@ -293,7 +293,7 @@ export function UserActionsMenu({
         {!isAdmin && (
           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handlers.onDelete(user)} disabled={!canDelete} title={deleteReason}>
             <Trash2 className="mr-2 h-4 w-4" />
-            <MenuTitle title="删除用户" desc={deleteReason || "删除本地账号"} />
+            <MenuTitle title={translate("adminUsers.i18nText.source_289")} desc={deleteReason || translate("adminUsers.i18nText.source_448")} />
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

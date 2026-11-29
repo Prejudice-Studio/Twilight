@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -239,16 +240,62 @@ func (a *App) embyUserByName(ctx context.Context, username string) (map[string]a
 	if username == "" {
 		return nil, false, nil
 	}
-	var users []map[string]any
-	if err := a.embyGet(ctx, "/Users", &users); err != nil {
-		return nil, false, err
+	const pageSize = 100
+	const maxPages = 100
+	lookupCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	query := url.Values{
+		"NameStartsWith":         {username},
+		"EnableTotalRecordCount": {"true"},
+		"Limit":                  {strconv.Itoa(pageSize)},
 	}
-	for _, user := range users {
-		if strings.EqualFold(asString(user["Name"]), username) {
-			return user, true, nil
+	for page := 0; page < maxPages; page++ {
+		query.Set("StartIndex", strconv.Itoa(page*pageSize))
+		var result struct {
+			Items            []map[string]any `json:"Items"`
+			TotalRecordCount int              `json:"TotalRecordCount"`
+		}
+		if err := a.embyGet(lookupCtx, "/Users/Query?"+query.Encode(), &result); err != nil {
+			return nil, false, err
+		}
+		for _, user := range result.Items {
+			if strings.EqualFold(asString(user["Name"]), username) {
+				return user, true, nil
+			}
+		}
+		if len(result.Items) < pageSize || (result.TotalRecordCount > 0 && (page+1)*pageSize >= result.TotalRecordCount) {
+			return nil, false, nil
 		}
 	}
-	return nil, false, nil
+	return nil, false, fmt.Errorf("Emby username lookup exceeded %d pages", maxPages)
+}
+
+// embyUsers reads the remote user directory in bounded pages. Emby /Users can
+// exceed the shared JSON response limit on larger installations, so callers
+// must not fetch the entire directory in one response.
+func (a *App) embyUsers(ctx context.Context) ([]map[string]any, error) {
+	const pageSize = 200
+	const maxPages = 500 // Bound a single operation to 100,000 remote accounts.
+	query := url.Values{
+		"EnableTotalRecordCount": {"true"},
+		"Limit":                  {strconv.Itoa(pageSize)},
+	}
+	users := make([]map[string]any, 0, pageSize)
+	for page := 0; page < maxPages; page++ {
+		query.Set("StartIndex", strconv.Itoa(page*pageSize))
+		var result struct {
+			Items            []map[string]any `json:"Items"`
+			TotalRecordCount int              `json:"TotalRecordCount"`
+		}
+		if err := a.embyGet(ctx, "/Users/Query?"+query.Encode(), &result); err != nil {
+			return nil, err
+		}
+		users = append(users, result.Items...)
+		if len(result.Items) < pageSize || (result.TotalRecordCount > 0 && len(users) >= result.TotalRecordCount) {
+			return users, nil
+		}
+	}
+	return nil, fmt.Errorf("Emby user list exceeded %d accounts", pageSize*maxPages)
 }
 
 func (a *App) embyUserByID(ctx context.Context, id string) (map[string]any, bool, error) {

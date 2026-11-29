@@ -342,7 +342,9 @@ func (a *App) runSchedulerJob(r *http.Request, jobID string) (map[string]any, []
 		// embyRetryOn5xx 的注释）。一开局拉用户列表如果直接挂掉，整轮 sync 全
 		// 部 user 都被记成 missing，下一轮还要再炸一遍。
 		if err := embyRetryOn5xx(syncCtx, func(ctx context.Context) error {
-			return a.embyGet(ctx, "/Users", &remote)
+			var err error
+			remote, err = a.embyUsers(ctx)
+			return err
 		}); err != nil {
 			return map[string]any{"success": false}, nil, err
 		}
@@ -874,7 +876,9 @@ func (a *App) runSchedulerJob(r *http.Request, jobID string) (map[string]any, []
 		syncCtx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
 		defer cancel()
 		if err := embyRetryOn5xx(syncCtx, func(ctx context.Context) error {
-			return a.embyGet(ctx, "/Users", &remote)
+			var err error
+			remote, err = a.embyUsers(ctx)
+			return err
 		}); err != nil {
 			return map[string]any{"success": false}, nil, err
 		}

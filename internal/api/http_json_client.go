@@ -14,6 +14,8 @@ import (
 	"time"
 )
 
+const maxJSONResponseBytes = 4 << 20
+
 // sharedHTTPTransport 为所有外部 HTTP 调用（emby / telegram / 系统更新自检）
 // 共享连接池，避免之前每次调用都 `&http.Client{}` 导致 TCP / TLS 握手不复用、
 // 文件描述符累积、GC 压力上升等问题。
@@ -204,9 +206,12 @@ func doJSONRequestWithTimeout(req *http.Request, dst any, timeout time.Duration)
 		return err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxJSONResponseBytes+1))
 	if err != nil {
 		return err
+	}
+	if len(data) > maxJSONResponseBytes {
+		return fmt.Errorf("remote response exceeds %d bytes", maxJSONResponseBytes)
 	}
 	if resp.StatusCode >= 400 {
 		detail := strings.TrimSpace(string(data))

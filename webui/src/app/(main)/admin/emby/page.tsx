@@ -55,6 +55,7 @@ interface TestResult {
   latency_ms?: number;
   message: string;
   error_category?: string;
+  count?: number;
 }
 
 interface ConnectivityResult {
@@ -446,27 +447,30 @@ export default function AdminEmbyPage() {
               )}
               {/* Test results */}
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {testResult.tests.map((t, i) => (
+                {testResult.tests.map((test, i) => (
                   <div
                     key={i}
                     className={`rounded-lg border p-3 ${
-                      t.success
+                      test.success
                         ? "border-emerald-500/20 bg-emerald-500/5"
                         : "border-red-500/20 bg-red-500/5"
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      {t.success ? (
+                      {test.success ? (
                         <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                       ) : (
                         <XCircle className="h-4 w-4 text-red-500" />
                       )}
-                      <span className="font-medium text-sm">{t.label || t.name}</span>
-                      {!t.success && t.error_category ? (
-                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-[10px] text-red-500">{t.error_category}</span>
+                      <span className="font-medium text-sm">{test.label || test.name}</span>
+                      {!test.success && test.error_category ? (
+                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-[10px] text-red-500">{test.error_category}</span>
                       ) : null}
                     </div>
-                    <p className="break-words text-xs text-muted-foreground">{t.message}</p>
+                    <p className="break-words text-xs text-muted-foreground">{test.message}</p>
+                    {test.name === "backend_users" && typeof test.count === "number" ? (
+                      <p className="mt-1 text-xs text-muted-foreground">{t("adminEmby.userCount", { count: test.count })}</p>
+                    ) : null}
                   </div>
                 ))}
               </div>

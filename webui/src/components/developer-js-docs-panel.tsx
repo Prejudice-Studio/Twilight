@@ -845,8 +845,7 @@ const typeSections: Record<TextLocale, Array<{ name: string; description: string
 };
 
 function asTextLocale(locale: Locale): TextLocale {
-  if (locale === "zh-Hant") return "zh-Hant";
-  if (locale === "en-US") return "en-US";
+  // Product locale support is currently Simplified Chinese only.
   return "zh-Hans";
 }
 

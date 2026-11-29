@@ -37,7 +37,11 @@ func (a *App) runEmbyStateReconcile(ctx context.Context, dryRun bool, maxChanges
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
 	var remote []map[string]any
-	if err := embyRetryOn5xx(ctx, func(c context.Context) error { return a.embyGet(c, "/Users", &remote) }); err != nil {
+	if err := embyRetryOn5xx(ctx, func(c context.Context) error {
+		var err error
+		remote, err = a.embyUsers(c)
+		return err
+	}); err != nil {
 		result["success"] = false
 		return result, nil, err
 	}

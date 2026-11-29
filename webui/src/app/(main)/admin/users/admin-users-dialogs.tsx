@@ -1,5 +1,6 @@
 // 用户管理页面的 Dialog 组件集合。
-// 拆出来的目的：page.tsx 中堆叠了十几个 <Dialog>（编辑 / 重置密码 / 强制改 Emby 密码 /
+// 从 page.tsx 拆出多个对话框，避免主组件中的 JSX 过长；交互仍通过 props 注入。
+import { translate } from "@/lib/i18n";
 // 批量到期 / 批量启用 / 删除 / 启停 等），主组件读起来需要在 JSX 内来回滚动。
 // 这里按"无副作用 + 通过 props 注入交互"的原则只挪 JSX，主组件依旧持有 state；
 // 行为完全保持向后兼容，新人接手时只需读 props 类型就能掌握每个对话框的契约。
@@ -59,14 +60,13 @@ export function EditUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>编辑用户信息</DialogTitle>
+          <DialogTitle>{translate("adminUsers.i18nText.source_215")}</DialogTitle>
           <DialogDescription>
-            编辑用户 {user?.username} 的详细信息
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_216")}{user?.username} {translate("adminUsers.i18nText.source_217")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>角色</Label>
+            <Label>{translate("adminUsers.i18nText.source_133")}</Label>
             <Select
               value={form.role.toString()}
               onValueChange={(v) => onFormChange({ ...form, role: parseInt(v) })}
@@ -75,16 +75,16 @@ export function EditUserDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">管理员</SelectItem>
-                <SelectItem value="1">普通用户</SelectItem>
-                <SelectItem value="2">白名单</SelectItem>
+                <SelectItem value="0">{translate("adminUsers.i18nText.source_135")}</SelectItem>
+                <SelectItem value="1">{translate("adminUsers.i18nText.source_137")}</SelectItem>
+                <SelectItem value="2">{translate("adminUsers.i18nText.source_136")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Emby ID（可选）</Label>
+            <Label>{translate("adminUsers.i18nText.source_218")}</Label>
             <Input
-              placeholder="输入 Emby 用户 ID"
+              placeholder={translate("adminUsers.i18nText.source_219")}
               value={form.emby_id}
               onChange={(e) => onFormChange({ ...form, emby_id: e.target.value })}
             />
@@ -99,18 +99,15 @@ export function EditUserDialog({
               className="h-4 w-4 rounded border-gray-300"
             />
             <Label htmlFor="active" className="cursor-pointer">
-              启用账号
-            </Label>
+              {translate("adminUsers.i18nText.source_220")}</Label>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            保存更改
-          </Button>
+            {translate("adminUsers.i18nText.source_221")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -145,37 +142,35 @@ export function WebUserCreateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            新建 Web 账号
-          </DialogTitle>
+            {translate("adminUsers.i18nText.source_222")}</DialogTitle>
           <DialogDescription>
-            仅创建 Twilight 本地账号，不创建或绑定 Emby 账号。密码留空时后端会生成一次性强密码。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_223")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="web-user-username">用户名</Label>
+            <Label htmlFor="web-user-username">{translate("adminUsers.i18nText.source_224")}</Label>
             <Input
               id="web-user-username"
               value={form.username}
               onChange={(e) => onFormChange({ ...form, username: e.target.value })}
-              placeholder="如 alice"
+              placeholder={translate("adminUsers.i18nText.source_225")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="web-user-password">密码（可选）</Label>
+            <Label htmlFor="web-user-password">{translate("adminUsers.i18nText.source_226")}</Label>
             <Input
               id="web-user-password"
               type="password"
               value={form.password}
               onChange={(e) => onFormChange({ ...form, password: e.target.value })}
-              placeholder="留空自动生成"
+              placeholder={translate("adminUsers.i18nText.source_227")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="web-user-email">邮箱（可选）</Label>
+            <Label htmlFor="web-user-email">{translate("adminUsers.i18nText.source_228")}</Label>
             <Input
               id="web-user-email"
               value={form.email}
@@ -185,7 +180,7 @@ export function WebUserCreateDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label>角色</Label>
+            <Label>{translate("adminUsers.i18nText.source_133")}</Label>
             <Select
               value={String(form.role)}
               onValueChange={(value) => onFormChange({ ...form, role: Number(value) })}
@@ -195,9 +190,9 @@ export function WebUserCreateDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">普通用户</SelectItem>
-                <SelectItem value="2">白名单</SelectItem>
-                <SelectItem value="0">管理员</SelectItem>
+                <SelectItem value="1">{translate("adminUsers.i18nText.source_137")}</SelectItem>
+                <SelectItem value="2">{translate("adminUsers.i18nText.source_136")}</SelectItem>
+                <SelectItem value="0">{translate("adminUsers.i18nText.source_135")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -205,12 +200,10 @@ export function WebUserCreateDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            创建
-          </Button>
+            {translate("adminUsers.i18nText.source_229")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -248,42 +241,40 @@ export function StandaloneEmbyCreateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            新建独立 Emby 账号
-          </DialogTitle>
+            {translate("adminUsers.i18nText.source_113")}</DialogTitle>
           <DialogDescription>
-            直接调用 Emby API 创建一个新账号；该账号不会写入本地用户表、不参与 Twilight 系统的过期/权限管理。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_230")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="standalone-name">Emby 用户名</Label>
+            <Label htmlFor="standalone-name">{translate("adminUsers.i18nText.source_231")}</Label>
             <Input
               id="standalone-name"
               value={form.name}
               onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-              placeholder="如 guest123"
+              placeholder={translate("adminUsers.i18nText.source_232")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="standalone-pwd">Emby 密码</Label>
+            <Label htmlFor="standalone-pwd">{translate("adminUsers.i18nText.source_233")}</Label>
             <Input
               id="standalone-pwd"
               type="password"
               value={form.pwd}
               onChange={(e) => onFormChange({ ...form, pwd: e.target.value })}
-              placeholder="至少 8 位，含大小写和数字"
+              placeholder={translate("adminUsers.i18nText.source_234")}
               disabled={isSubmitting}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="standalone-email">邮箱（可选）</Label>
+            <Label htmlFor="standalone-email">{translate("adminUsers.i18nText.source_228")}</Label>
             <Input
               id="standalone-email"
               value={form.email}
               onChange={(e) => onFormChange({ ...form, email: e.target.value })}
-              placeholder="仅做备注，不会同步到 Emby"
+              placeholder={translate("adminUsers.i18nText.source_235")}
               disabled={isSubmitting}
             />
           </div>
@@ -295,12 +286,10 @@ export function StandaloneEmbyCreateDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
           >
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            创建
-          </Button>
+            {translate("adminUsers.i18nText.source_229")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -340,12 +329,12 @@ export function ToggleActiveDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isActive ? "禁用" : "启用"}用户 {target?.username}
+            {isActive ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053")}{translate("adminUsers.i18nText.source_126")}{target?.username}
           </DialogTitle>
           <DialogDescription>
             {isActive
-              ? "禁用后用户将无法登录系统与 Emby，但邀请树结构（上下级关系、已发出邀请码）完全不变；重新启用即可恢复访问。"
-              : "启用后用户可以重新登录系统与 Emby。"}
+              ? translate("adminUsers.i18nText.source_236")
+              : translate("adminUsers.i18nText.source_237")}
           </DialogDescription>
         </DialogHeader>
 
@@ -353,12 +342,11 @@ export function ToggleActiveDialog({
           {isActive && (
             <div className="space-y-1.5">
               <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-                原因（可选）
-              </Label>
+                {translate("adminUsers.i18nText.source_238")}</Label>
               <Input
                 value={reason}
                 onChange={(e) => onReasonChange(e.target.value)}
-                placeholder="将记入操作日志，留空也可"
+                placeholder={translate("adminUsers.i18nText.source_239")}
                 maxLength={200}
               />
             </div>
@@ -367,10 +355,9 @@ export function ToggleActiveDialog({
           <div className="space-y-2 rounded-md border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-                邀请树级联深度
-              </Label>
+                {translate("adminUsers.i18nText.source_240")}</Label>
               <span className="text-[10px] text-muted-foreground">
-                当前：{cascadeDepth === -1 ? "整棵子树" : `${cascadeDepth} 层`}
+                {translate("adminUsers.i18nText.source_241")}{cascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : translate("adminUsers.i18nText.dynamic.depth", { count: cascadeDepth })}
               </span>
             </div>
 
@@ -384,7 +371,7 @@ export function ToggleActiveDialog({
                   className="h-7 px-2 text-[11px]"
                   onClick={() => onCascadeDepthChange(preset)}
                 >
-                  {preset === -1 ? "全部" : `${preset} 层`}
+                  {preset === -1 ? translate("adminUsers.i18nText.source_143") : translate("adminUsers.i18nText.dynamic.depth", { count: preset })}
                 </Button>
               ))}
             </div>
@@ -403,26 +390,22 @@ export function ToggleActiveDialog({
                   onCascadeDepthChange(Math.max(-1, Math.min(999, v)));
                 }
               }}
-              placeholder="自定义层级，输入 -1 表示整棵子树"
+              placeholder={translate("adminUsers.i18nText.source_242")}
               className="h-9"
             />
 
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {cascadeDepth === 1 ? (
-                <>仅处理该用户本人；下级账号不受影响。</>
+                <>{translate("adminUsers.i18nText.source_243")}</>
               ) : cascadeDepth === -1 ? (
                 <>
-                  将
-                  <span className="font-semibold text-foreground">
-                    {isActive ? "禁用" : "启用"}
+                  {translate("adminUsers.i18nText.source_244")}<span className="font-semibold text-foreground">
+                    {isActive ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053")}
                   </span>
-                  该用户及其全部后代（沿邀请关系递归）。已经处于目标状态的会被跳过。
-                </>
+                  {translate("adminUsers.i18nText.source_245")}</>
               ) : (
                 <>
-                  将{isActive ? "禁用" : "启用"}该用户及向下 {cascadeDepth - 1} 层的所有下级；
-                  其他管理员账号会被跳过。
-                </>
+                  {translate("adminUsers.i18nText.source_244")}{isActive ? translate("adminUsers.i18nText.source_052") : translate("adminUsers.i18nText.source_053")}{translate("adminUsers.i18nText.source_246")}{cascadeDepth - 1} {translate("adminUsers.i18nText.source_247")}</>
               )}
             </p>
           </div>
@@ -430,15 +413,14 @@ export function ToggleActiveDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button
             variant={isActive ? "destructive" : "default"}
             onClick={onConfirm}
             disabled={isLoading}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isActive ? "确认禁用" : "确认启用"}
+            {isActive ? translate("adminUsers.i18nText.source_248") : translate("adminUsers.i18nText.source_249")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -479,24 +461,24 @@ export function RenewUserDialog({
 }) {
   const title =
     mode === "cancelPermanent"
-      ? "取消永久有效期"
+      ? translate("adminUsers.i18nText.source_250")
       : mode === "setExact"
-        ? "设置到期时间"
-        : "用户续期";
+        ? translate("adminUsers.i18nText.source_251")
+        : translate("adminUsers.i18nText.source_252");
   const description =
     mode === "cancelPermanent"
-      ? `将用户 ${user?.username} 改为指定天数后到期`
+      ? translate("adminUsers.i18nText.dynamic.expiryCancelDescription", { username: user?.username })
       : mode === "setExact"
-        ? `将用户 ${user?.username} 的到期时间直接设为「从现在起 N 天后」（覆盖现有时间，而非在原有基础上叠加）`
-        : `为用户 ${user?.username} 延长账号时间`;
+        ? translate("adminUsers.i18nText.dynamic.expirySetDescription", { username: user?.username })
+        : translate("adminUsers.i18nText.dynamic.expiryRenewDescription", { username: user?.username });
   const daysLabel =
-    mode === "renew" ? "续期天数" : "从现在起多少天后到期";
+    mode === "renew" ? translate("adminUsers.i18nText.source_253") : translate("adminUsers.i18nText.source_254");
   const submitLabel =
     mode === "cancelPermanent"
-      ? "确认取消永久"
+      ? translate("adminUsers.i18nText.source_255")
       : mode === "setExact"
-        ? "确认设置"
-        : "确认续期";
+        ? translate("adminUsers.i18nText.source_256")
+        : translate("adminUsers.i18nText.source_257");
   return (
     <Dialog
       open={open}
@@ -516,7 +498,7 @@ export function RenewUserDialog({
             <Input
               type="number"
               min={1}
-              placeholder="输入天数"
+              placeholder={translate("adminUsers.i18nText.source_258")}
               value={days}
               onChange={(e) => onDaysChange(e.target.value)}
               disabled={permanent}
@@ -530,14 +512,12 @@ export function RenewUserDialog({
                 onChange={(e) => onPermanentChange(e.target.checked)}
                 className="h-4 w-4"
               />
-              设置为永久有效
-            </label>
+              {translate("adminUsers.i18nText.source_259")}</label>
           )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button onClick={onSubmit} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {submitLabel}
@@ -599,17 +579,14 @@ export function BulkExpireDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarClock className="h-5 w-5" />
-            一键批量调控到期时间
-          </DialogTitle>
+            {translate("adminUsers.i18nText.source_260")}</DialogTitle>
           <DialogDescription>
-            将根据上方筛选条件（角色/状态/Emby 绑定）批量覆盖普通用户的到期时间。
-            管理员、白名单与未开通 Emby 的账号默认会被跳过，避免误伤。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_261")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">目标到期时间</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_262")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -617,8 +594,7 @@ export function BulkExpireDialog({
                 variant={mode === "permanent" ? "default" : "outline"}
                 onClick={() => onModeChange("permanent")}
               >
-                永久
-              </Button>
+                {translate("adminUsers.i18nText.source_084")}</Button>
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
@@ -626,8 +602,7 @@ export function BulkExpireDialog({
                   variant={mode === "days" ? "default" : "outline"}
                   onClick={() => onModeChange("days")}
                 >
-                  自定义天数
-                </Button>
+                  {translate("adminUsers.i18nText.source_263")}</Button>
                 <Input
                   type="number"
                   min={1}
@@ -636,30 +611,30 @@ export function BulkExpireDialog({
                     onDaysChange(e.target.value);
                     onModeChange("days");
                   }}
-                  placeholder="天数"
+                  placeholder={translate("adminUsers.i18nText.source_264")}
                   className="h-8 w-24"
                 />
-                <span className="text-xs text-muted-foreground">天</span>
+                <span className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_265")}</span>
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">
               {mode === "permanent"
-                ? "将设置为永久（EXPIRED_AT=-1）。"
-                : "从当前时间起 N 天后过期。"}
+                ? translate("adminUsers.i18nText.source_266")
+                : translate("adminUsers.i18nText.source_267")}
             </p>
           </div>
 
           <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-            <p className="text-xs font-medium">作用范围（当前筛选条件）</p>
+            <p className="text-xs font-medium">{translate("adminUsers.i18nText.source_268")}</p>
             <div className="text-xs text-muted-foreground space-y-0.5">
-              <p>角色：{filterSummary.role}</p>
-              <p>启用状态：{filterSummary.active}</p>
-              <p>Emby 绑定：{filterSummary.emby}</p>
+              <p>{translate("adminUsers.i18nText.source_269")}{filterSummary.role}</p>
+              <p>{translate("adminUsers.i18nText.source_270")}{filterSummary.active}</p>
+              <p>{translate("adminUsers.i18nText.source_271")}{filterSummary.emby}</p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">额外选项</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_272")}</Label>
             <div className="space-y-1.5">
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -669,8 +644,7 @@ export function BulkExpireDialog({
                   className="mt-0.5 h-4 w-4 rounded"
                 />
                 <span>
-                  包含管理员账号（默认跳过；包含后<strong>仍不会改你自己</strong>，除非把「永久」选项手动改成具体天数前请慎重）
-                </span>
+                  {translate("adminUsers.i18nText.source_273")}<strong>{translate("adminUsers.i18nText.source_274")}</strong>{translate("adminUsers.i18nText.source_275")}</span>
               </label>
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -679,25 +653,22 @@ export function BulkExpireDialog({
                   onChange={(e) => onIncludeWhitelistChange(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded"
                 />
-                <span>包含白名单用户（一旦取消勾选，白名单的「永久」标签将被覆盖）</span>
+                <span>{translate("adminUsers.i18nText.source_276")}</span>
               </label>
               <p className="rounded-md border border-muted-foreground/20 bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-                ⚠ 未绑定 Emby 的账号一律强制跳过，「未开通」sentinel（EXPIRED_AT=0）由系统保护，无法通过批量操作覆盖。
-              </p>
+                {translate("adminUsers.i18nText.source_277")}</p>
             </div>
           </div>
 
           <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 p-3">
             <Label className="text-xs uppercase tracking-wider text-destructive">
-              二次确认
-            </Label>
+              {translate("adminUsers.i18nText.source_278")}</Label>
             <p className="text-xs text-muted-foreground">
-              请在下方输入 <span className="font-mono text-foreground">确认</span> 二字以继续：
-            </p>
+              {translate("adminUsers.i18nText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.i18nText.source_081")}</span> {translate("adminUsers.i18nText.source_280")}</p>
             <Input
               value={confirmText}
               onChange={(e) => onConfirmTextChange(e.target.value)}
-              placeholder="确认"
+              placeholder={translate("adminUsers.i18nText.source_081")}
               className="h-9"
             />
           </div>
@@ -705,16 +676,14 @@ export function BulkExpireDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button
             variant="destructive"
             onClick={onSubmit}
-            disabled={isLoading || confirmText.trim() !== "确认"}
+            disabled={isLoading || confirmText.trim() !== translate("adminUsers.i18nText.source_081")}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            执行批量调控
-          </Button>
+            {translate("adminUsers.i18nText.source_281")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -766,26 +735,24 @@ export function BulkEnableDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserCheck className="h-5 w-5" />
-            批量启用已禁用账号
-          </DialogTitle>
+            {translate("adminUsers.i18nText.source_282")}</DialogTitle>
           <DialogDescription>
-            将按当前搜索、角色、状态与 Emby 筛选查找已禁用账号，并同步启用对应 Emby 账户。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_283")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-            <p className="text-xs font-medium">作用范围（当前筛选条件）</p>
+            <p className="text-xs font-medium">{translate("adminUsers.i18nText.source_268")}</p>
             <div className="text-xs text-muted-foreground space-y-0.5">
-              <p>搜索：{filterSummary.search}</p>
-              <p>角色：{filterSummary.role}</p>
-              <p>启用状态：{filterSummary.active}</p>
-              <p>Emby 绑定：{filterSummary.emby}</p>
+              <p>{translate("adminUsers.i18nText.source_284")}{filterSummary.search}</p>
+              <p>{translate("adminUsers.i18nText.source_269")}{filterSummary.role}</p>
+              <p>{translate("adminUsers.i18nText.source_270")}{filterSummary.active}</p>
+              <p>{translate("adminUsers.i18nText.source_271")}{filterSummary.emby}</p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">额外选项</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_272")}</Label>
             <div className="space-y-1.5">
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -794,7 +761,7 @@ export function BulkEnableDialog({
                   onChange={(e) => onIncludeAdminChange(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded"
                 />
-                <span>包含管理员账号（默认跳过，避免误恢复管理员访问权限）</span>
+                <span>{translate("adminUsers.i18nText.source_285")}</span>
               </label>
               <label className="flex items-start gap-2 text-xs cursor-pointer">
                 <input
@@ -803,25 +770,22 @@ export function BulkEnableDialog({
                   onChange={(e) => onIncludeWhitelistChange(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded"
                 />
-                <span>包含白名单用户（默认跳过）</span>
+                <span>{translate("adminUsers.i18nText.source_286")}</span>
               </label>
               <p className="rounded-md border border-muted-foreground/20 bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-                未识别角色会被后端强制跳过；单次最多启用 5000 个账号。
-              </p>
+                {translate("adminUsers.i18nText.source_287")}</p>
             </div>
           </div>
 
           <div className="space-y-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
             <Label className="text-xs uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              二次确认
-            </Label>
+              {translate("adminUsers.i18nText.source_278")}</Label>
             <p className="text-xs text-muted-foreground">
-              请在下方输入 <span className="font-mono text-foreground">确认</span> 二字以继续：
-            </p>
+              {translate("adminUsers.i18nText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.i18nText.source_081")}</span> {translate("adminUsers.i18nText.source_280")}</p>
             <Input
               value={confirmText}
               onChange={(e) => onConfirmTextChange(e.target.value)}
-              placeholder="确认"
+              placeholder={translate("adminUsers.i18nText.source_081")}
               className="h-9"
             />
           </div>
@@ -829,15 +793,13 @@ export function BulkEnableDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button
             onClick={onSubmit}
-            disabled={isLoading || confirmText.trim() !== "确认" || blocked}
+            disabled={isLoading || confirmText.trim() !== translate("adminUsers.i18nText.source_081") || blocked}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            执行批量启用
-          </Button>
+            {translate("adminUsers.i18nText.source_288")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -878,15 +840,14 @@ export function DeleteUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>删除用户 {target?.username}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.i18nText.source_289")}{target?.username}</DialogTitle>
           <DialogDescription>
-            本地账户与（可选）Emby 账户的删除不可恢复。请同时选择是否级联删除该用户邀请的下级。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_290")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">删除范围</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{translate("adminUsers.i18nText.source_291")}</Label>
             <Select
               value={scope}
               onValueChange={(v) => onScopeChange(v as DeleteScope)}
@@ -896,11 +857,11 @@ export function DeleteUserDialog({
               </SelectTrigger>
               <SelectContent>
                 {target?.emby_id && (
-                  <SelectItem value="with_emby">同时删除本地账户 + Emby 账户</SelectItem>
+                  <SelectItem value="with_emby">{translate("adminUsers.i18nText.source_292")}</SelectItem>
                 )}
-                <SelectItem value="local_only">仅删除本地账户</SelectItem>
+                <SelectItem value="local_only">{translate("adminUsers.i18nText.source_293")}</SelectItem>
                 {target?.emby_id && (
-                  <SelectItem value="emby_only">仅删除 Emby 账户（不动本地）</SelectItem>
+                  <SelectItem value="emby_only">{translate("adminUsers.i18nText.source_294")}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -909,10 +870,9 @@ export function DeleteUserDialog({
           <div className="space-y-2 rounded-md border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-                邀请树级联深度
-              </Label>
+                {translate("adminUsers.i18nText.source_240")}</Label>
               <span className="text-[10px] text-muted-foreground">
-                当前：{cascadeDepth === -1 ? "整棵子树" : `${cascadeDepth} 层`}
+                {translate("adminUsers.i18nText.source_241")}{cascadeDepth === -1 ? translate("adminUsers.i18nText.source_054") : translate("adminUsers.i18nText.dynamic.depth", { count: cascadeDepth })}
               </span>
             </div>
 
@@ -926,7 +886,7 @@ export function DeleteUserDialog({
                   className="h-7 px-2 text-[11px]"
                   onClick={() => onCascadeDepthChange(preset)}
                 >
-                  {preset === -1 ? "全部" : `${preset} 层`}
+                  {preset === -1 ? translate("adminUsers.i18nText.source_143") : translate("adminUsers.i18nText.dynamic.depth", { count: preset })}
                 </Button>
               ))}
             </div>
@@ -946,54 +906,48 @@ export function DeleteUserDialog({
                     onCascadeDepthChange(Math.max(-1, Math.min(999, v)));
                   }
                 }}
-                placeholder="自定义层级，输入 -1 表示整棵子树"
+                placeholder={translate("adminUsers.i18nText.source_242")}
                 className="h-9"
               />
             </div>
 
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {cascadeDepth === 1 ? (
-                <>仅处理该用户本人；被他邀请的下级会自动成为新树根，互相之间不再有上下级关系。</>
+                <>{translate("adminUsers.i18nText.source_295")}</>
               ) : cascadeDepth === -1 ? (
                 <>
-                  将沿邀请关系，一路处理该用户及其
-                  <span className="font-semibold text-foreground"> 全部后代</span>
+                  {translate("adminUsers.i18nText.source_296")}<span className="font-semibold text-foreground"> {translate("adminUsers.i18nText.source_297")}</span>
                   （
                   {scope === "with_emby"
-                    ? "本地账号 + Emby 账号"
+                    ? translate("adminUsers.i18nText.source_298")
                     : scope === "local_only"
-                      ? "仅本地账号，Emby 保留"
-                      : "仅 Emby 账号，本地账号与邀请关系保留"}
-                  ）。请二次确认。
-                </>
+                      ? translate("adminUsers.i18nText.source_299")
+                      : translate("adminUsers.i18nText.source_300")}
+                  {translate("adminUsers.i18nText.source_301")}</>
               ) : (
                 <>
-                  将一并处理该用户向下 {cascadeDepth - 1} 层的所有下级（
-                  {scope === "with_emby"
-                    ? "本地 + Emby"
+                  {translate("adminUsers.i18nText.source_302")}{cascadeDepth - 1} {translate("adminUsers.i18nText.source_303")}{scope === "with_emby"
+                    ? translate("adminUsers.i18nText.source_304")
                     : scope === "local_only"
-                      ? "仅本地"
-                      : "仅 Emby"}
+                      ? translate("adminUsers.i18nText.source_305")
+                      : translate("adminUsers.i18nText.source_306")}
                   ）。
                 </>
               )}
             </p>
             {scope === "emby_only" && cascadeDepth !== 1 && (
               <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                注意：「仅删除 Emby」级联只会删除下级用户的 Emby 账号，本地账号与邀请关系完全保留。
-              </p>
+                {translate("adminUsers.i18nText.source_307")}</p>
             )}
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button variant="destructive" onClick={onConfirm} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            确认删除
-          </Button>
+            {translate("adminUsers.i18nText.source_308")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1036,50 +990,45 @@ export function BindEmbyDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Link2 className="h-5 w-5" />
-            绑定 Emby 账号
-          </DialogTitle>
+            {translate("adminUsers.i18nText.source_309")}</DialogTitle>
           <DialogDescription>
-            将一个已存在的 Emby 账号强制绑定到系统账号 {target?.username}（UID {target?.uid}）。
+            {translate("adminUsers.i18nText.source_310")}{target?.username}（UID {target?.uid}）。
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-2">
           <div className="space-y-2">
-            <Label htmlFor="bind-emby-name">Emby 用户名</Label>
+            <Label htmlFor="bind-emby-name">{translate("adminUsers.i18nText.source_231")}</Label>
             <Input
               id="bind-emby-name"
               value={embyName}
               onChange={(e) => onEmbyNameChange(e.target.value)}
-              placeholder="输入要绑定的 Emby 用户名"
+              placeholder={translate("adminUsers.i18nText.source_311")}
               disabled={isSubmitting}
             />
             <p className="text-xs text-muted-foreground">
-              若该 Emby 已被其他系统账号占用，将出现确认按钮以「夺取」绑定。
-            </p>
+              {translate("adminUsers.i18nText.source_312")}</p>
           </div>
 
           {conflict && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
               <div className="mb-1 flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="h-4 w-4" />
-                <span className="font-medium">绑定冲突</span>
+                <span className="font-medium">{translate("adminUsers.i18nText.source_313")}</span>
               </div>
               <p>
-                Emby 用户 <span className="font-mono">{conflict.emby_username}</span> 当前已绑定到
-                系统账号 <span className="font-mono">{conflict.conflict_username}</span>
+                {translate("adminUsers.i18nText.source_314")}<span className="font-mono">{conflict.emby_username}</span> {translate("adminUsers.i18nText.source_315")}<span className="font-mono">{conflict.conflict_username}</span>
                 （UID {conflict.conflict_uid}）。
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                确认「夺取」将清空旧账号的 EMBYID，旧账号会被标记为「待重新绑定 Emby」状态。
-              </p>
+                {translate("adminUsers.i18nText.source_316")}</p>
             </div>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           {conflict ? (
             <Button
               variant="destructive"
@@ -1087,13 +1036,11 @@ export function BindEmbyDialog({
               disabled={isSubmitting}
             >
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              确认夺取并绑定
-            </Button>
+              {translate("adminUsers.i18nText.source_317")}</Button>
           ) : (
             <Button onClick={() => onSubmit(false)} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              绑定
-            </Button>
+              {translate("adminUsers.i18nText.source_318")}</Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -1148,25 +1095,20 @@ export function KickUnboundDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send className="h-5 w-5" />
-            一键踢出未绑 Web 账号的 TG 成员
-          </DialogTitle>
+            {translate("adminUsers.i18nText.source_319")}</DialogTitle>
           <DialogDescription>
-            Bot API 没法主动枚举群成员，本功能依赖 Bot 长期被动累积的「花名册」
-            （chat_member 事件 + 群消息观察）。Bot 必须在群里是有「封禁成员」权限的管理员。
-            群管理员、Bot、配置中的 ADMIN_ID 与所有持有 Web 账号的人都会被自动排除；
-            踢出策略是 ban + 立即 unban（临时移除，仍可重新加入）。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_320")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
           {roster && (
             <div className="rounded-md border bg-muted/30 p-3 space-y-1 text-xs">
-              <p className="font-medium">花名册概况（chat_id: {roster.chat_id || "—"}）</p>
-              <p>活跃: {roster.active ?? 0}　已离群: {roster.inactive ?? 0}　Bot: {roster.bots ?? 0}</p>
+              <p className="font-medium">{translate("adminUsers.i18nText.source_321")}{roster.chat_id || "—"}）</p>
+              <p>{translate("adminUsers.i18nText.source_322")}{roster.active ?? 0}　{translate("adminUsers.i18nText.source_323")}{roster.inactive ?? 0}　Bot: {roster.bots ?? 0}</p>
               {roster.first_seen_at && (
                 <p className="text-muted-foreground">
-                  最早观察：{formatDate(roster.first_seen_at)}
-                  　最新观察：{formatDate(roster.last_seen_at || roster.first_seen_at)}
+                  {translate("adminUsers.i18nText.source_324")}{formatDate(roster.first_seen_at)}
+                  　{translate("adminUsers.i18nText.source_325")}{formatDate(roster.last_seen_at || roster.first_seen_at)}
                 </p>
               )}
             </div>
@@ -1175,23 +1117,23 @@ export function KickUnboundDialog({
           {loading && !preview ? (
             <div className="flex items-center justify-center py-6">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-xs text-muted-foreground">正在统计候选人...</span>
+              <span className="ml-2 text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_326")}</span>
             </div>
           ) : preview ? (
             <div className="rounded-md border p-3 space-y-1 text-xs">
-              <p>花名册成员: <strong>{preview.roster_size}</strong>（含 bot {preview.bots_in_roster}）</p>
-              <p>系统内活跃且已绑 Emby: <strong>{preview.preserved_bound}</strong></p>
-              <p>群管理员排除: <strong>{preview.admins_excluded}</strong></p>
-              <p>排除总数: <strong>{preview.excluded_total}</strong></p>
+              <p>{translate("adminUsers.i18nText.source_327")}<strong>{preview.roster_size}</strong>{translate("adminUsers.i18nText.source_328")}{preview.bots_in_roster}）</p>
+              <p>{translate("adminUsers.i18nText.source_329")}<strong>{preview.preserved_bound}</strong></p>
+              <p>{translate("adminUsers.i18nText.source_330")}<strong>{preview.admins_excluded}</strong></p>
+              <p>{translate("adminUsers.i18nText.source_331")}<strong>{preview.excluded_total}</strong></p>
               <p className="text-destructive">
-                实际待踢: <strong>{preview.targets}</strong>
+                {translate("adminUsers.i18nText.source_332")}<strong>{preview.targets}</strong>
                 <span className="ml-2 text-muted-foreground font-normal">
-                  （无账号 {preview.reason_no_account} · 无 Emby {preview.reason_no_emby} · 已禁用 {preview.reason_disabled}）
+                  {translate("adminUsers.i18nText.source_333")}{preview.reason_no_account} {translate("adminUsers.i18nText.source_334")}{preview.reason_no_emby} {translate("adminUsers.i18nText.source_335")}{preview.reason_disabled}）
                 </span>
               </p>
               {preview.preview_targets && preview.preview_targets.length > 0 && (
                 <div className="pt-1">
-                  <p className="text-muted-foreground">前 {preview.preview_targets.length} 个目标：</p>
+                  <p className="text-muted-foreground">{translate("adminUsers.i18nText.source_336")}{preview.preview_targets.length} {translate("adminUsers.i18nText.source_337")}</p>
                   <p className="break-all text-[10px] text-muted-foreground">
                     {preview.preview_targets
                       .map((t) => `${t.tg_id}(${t.reason})`)
@@ -1204,20 +1146,19 @@ export function KickUnboundDialog({
 
           {result ? (
             <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 p-3 space-y-1 text-xs">
-              <p className="font-medium text-emerald-600 dark:text-emerald-400">执行结果</p>
-              <p>已踢出: {result.kicked}　跳过: {result.skipped}</p>
-              <p>已不在群: {result.not_in_group}　失败: {result.failed}</p>
+              <p className="font-medium text-emerald-600 dark:text-emerald-400">{translate("adminUsers.i18nText.source_338")}</p>
+              <p>{translate("adminUsers.i18nText.source_339")}{result.kicked}　{translate("adminUsers.i18nText.source_340")}{result.skipped}</p>
+              <p>{translate("adminUsers.i18nText.source_341")}{result.not_in_group}　{translate("adminUsers.i18nText.source_342")}{result.failed}</p>
             </div>
           ) : (
             <div className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 p-3">
-              <Label className="text-xs uppercase tracking-wider text-destructive">二次确认</Label>
+              <Label className="text-xs uppercase tracking-wider text-destructive">{translate("adminUsers.i18nText.source_278")}</Label>
               <p className="text-xs text-muted-foreground">
-                请在下方输入 <span className="font-mono text-foreground">确认</span> 二字以继续执行：
-              </p>
+                {translate("adminUsers.i18nText.source_279")}<span className="font-mono text-foreground">{translate("adminUsers.i18nText.source_081")}</span> {translate("adminUsers.i18nText.source_343")}</p>
               <Input
                 value={confirmText}
                 onChange={(e) => onConfirmTextChange(e.target.value)}
-                placeholder="确认"
+                placeholder={translate("adminUsers.i18nText.source_081")}
                 className="h-9"
                 disabled={loading}
               />
@@ -1227,22 +1168,20 @@ export function KickUnboundDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
-            关闭
-          </Button>
+            {translate("adminUsers.i18nText.source_344")}</Button>
           {!result && (
             <Button
               variant="destructive"
               onClick={onConfirm}
               disabled={
                 loading ||
-                confirmText.trim() !== "确认" ||
+                confirmText.trim() !== translate("adminUsers.i18nText.source_081") ||
                 !preview ||
                 (preview && preview.targets === 0)
               }
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              确认踢出 {preview ? preview.targets : 0} 人
-            </Button>
+              {translate("adminUsers.i18nText.source_345")}{preview ? preview.targets : 0} {translate("adminUsers.i18nText.source_346")}</Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -1288,36 +1227,34 @@ export function CleanupInvalidUsersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>清理无效用户</DialogTitle>
+          <DialogTitle>{translate("adminUsers.i18nText.source_122")}</DialogTitle>
           <DialogDescription>
-            删除未绑定 Telegram 且未绑定 Emby 的非管理员 / 白名单用户
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_347")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>最少注册天数</Label>
+            <Label>{translate("adminUsers.i18nText.source_348")}</Label>
             <Input
               type="number"
               min={1}
-              placeholder="注册超过多少天的无效用户"
+              placeholder={translate("adminUsers.i18nText.source_349")}
               value={minDays}
               onChange={(e) => onMinDaysChange(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              仅清理注册超过 {minDays || 7} 天的无效用户
-            </p>
+              {translate("adminUsers.i18nText.source_350")}{minDays || 7} {translate("adminUsers.i18nText.source_351")}</p>
           </div>
 
           {preview !== null && (
             <div className="space-y-2">
-              <Label>匹配到 {preview.length} 个无效用户</Label>
+              <Label>{translate("adminUsers.i18nText.source_352")}{preview.length} {translate("adminUsers.i18nText.source_353")}</Label>
               {preview.length > 0 ? (
                 <div className="custom-scrollbar max-h-[min(40dvh,12rem)] overflow-auto overscroll-contain rounded-md border">
                   <table className="w-full min-w-[28rem] text-sm">
                     <thead className="sticky top-0 z-10 bg-muted">
                       <tr className="border-b bg-muted/50">
-                        <th className="px-3 py-2 text-left">用户名</th>
-                        <th className="px-3 py-2 text-left">注册时间</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_224")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_354")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1335,41 +1272,37 @@ export function CleanupInvalidUsersDialog({
                   </table>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">没有符合条件的无效用户</p>
+                <p className="text-sm text-muted-foreground">{translate("adminUsers.i18nText.source_355")}</p>
               )}
             </div>
           )}
 
           {preview !== null && preview.length > 0 && (
             <div className="space-y-2">
-              <Label>输入「确认」以执行</Label>
+              <Label>{translate("adminUsers.i18nText.source_356")}</Label>
               <Input
                 value={confirmText}
                 onChange={(e) => onConfirmTextChange(e.target.value)}
-                placeholder="确认"
+                placeholder={translate("adminUsers.i18nText.source_081")}
               />
               <p className="text-xs text-muted-foreground">
-                后端仍会要求确认短语，避免误触或脚本错误直接删除账号。
-              </p>
+                {translate("adminUsers.i18nText.source_357")}</p>
             </div>
           )}
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button variant="outline" onClick={onPreview} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            预览
-          </Button>
+            {translate("adminUsers.i18nText.source_358")}</Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
-            disabled={isLoading || !preview || preview.length === 0 || confirmText.trim() !== "确认"}
+            disabled={isLoading || !preview || preview.length === 0 || confirmText.trim() !== translate("adminUsers.i18nText.source_081")}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            确认清理
-          </Button>
+            {translate("adminUsers.i18nText.source_095")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1430,27 +1363,25 @@ export function NoEmbyKickDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>踢出未绑 Emby 账号</DialogTitle>
+          <DialogTitle>{translate("adminUsers.i18nText.source_123")}</DialogTitle>
           <DialogDescription>
-            删除未绑定 Emby 的系统账号。管理员 / 白名单 / 未识别角色 / 当前正在 Emby
-            注册队列里的 UID 一律跳过。可选限制最少注册天数。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_359")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 text-sm">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <div className="space-y-2">
-              <Label>最少注册天数</Label>
+              <Label>{translate("adminUsers.i18nText.source_348")}</Label>
               <Input
                 type="number"
                 min={0}
                 value={minDays}
                 onChange={(e) => onMinDaysChange(e.target.value)}
-                placeholder="0 表示不卡注册时间"
+                placeholder={translate("adminUsers.i18nText.source_360")}
               />
               <p className="text-[11px] text-muted-foreground">
                 {minDaysParsed > 0
-                  ? `仅清理注册超过 ${minDaysParsed} 天的账号`
-                  : "无视注册时间，匹配所有未绑 Emby 的账号"}
+                  ? translate("adminUsers.i18nText.dynamic.cleanupOlderThan", { days: minDaysParsed })
+                  : translate("adminUsers.i18nText.source_361")}
               </p>
             </div>
             <label className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2">
@@ -1461,31 +1392,28 @@ export function NoEmbyKickDialog({
                 className="h-4 w-4 rounded border-gray-300"
               />
               <span className="text-xs">
-                保留可直接补建 Emby 的用户
-                <span className="block text-[10px] text-muted-foreground">
-                  (已绑 Telegram 的待激活账号)
-                </span>
+                {translate("adminUsers.i18nText.source_362")}<span className="block text-[10px] text-muted-foreground">
+                  {translate("adminUsers.i18nText.source_363")}</span>
               </span>
             </label>
           </div>
 
           <p className="rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-amber-700 dark:text-amber-300">
-            ⚠️ 请先「预览」确认范围后再确认执行。
-          </p>
+            {translate("adminUsers.i18nText.source_364")}</p>
 
           {preview && (
             <div className="space-y-2">
-              <Label>匹配到 {preview.candidate_count} 个待清理账号</Label>
+              <Label>{translate("adminUsers.i18nText.source_352")}{preview.candidate_count} {translate("adminUsers.i18nText.source_365")}</Label>
               <div className="flex flex-wrap gap-1.5 text-[10px]">
-                <Badge variant="outline">管理员 {preview.skipped_admins}</Badge>
-                <Badge variant="outline">白名单 {preview.skipped_whitelist}</Badge>
-                <Badge variant="outline">未识别 {preview.skipped_unrecognized}</Badge>
-                <Badge variant="outline">注册队列 {preview.skipped_in_queue}</Badge>
+                <Badge variant="outline">{translate("adminUsers.i18nText.source_135")}{preview.skipped_admins}</Badge>
+                <Badge variant="outline">{translate("adminUsers.i18nText.source_136")}{preview.skipped_whitelist}</Badge>
+                <Badge variant="outline">{translate("adminUsers.i18nText.source_366")}{preview.skipped_unrecognized}</Badge>
+                <Badge variant="outline">{translate("adminUsers.i18nText.source_367")}{preview.skipped_in_queue}</Badge>
                 {preview.skipped_pending_register > 0 && (
-                  <Badge variant="outline">可补建 Emby {preview.skipped_pending_register}</Badge>
+                  <Badge variant="outline">{translate("adminUsers.i18nText.source_368")}{preview.skipped_pending_register}</Badge>
                 )}
                 {preview.skipped_too_recent > 0 && (
-                  <Badge variant="outline">注册时间不够 {preview.skipped_too_recent}</Badge>
+                  <Badge variant="outline">{translate("adminUsers.i18nText.source_369")}{preview.skipped_too_recent}</Badge>
                 )}
               </div>
               {preview.candidate_count > 0 ? (
@@ -1494,9 +1422,9 @@ export function NoEmbyKickDialog({
                     <thead className="sticky top-0 z-10 bg-muted">
                       <tr className="border-b bg-muted/50">
                         <th className="px-3 py-2 text-left">UID</th>
-                        <th className="px-3 py-2 text-left">用户名</th>
-                        <th className="px-3 py-2 text-left">注册时间</th>
-                        <th className="px-3 py-2 text-left">状态</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_224")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_354")}</th>
+                        <th className="px-3 py-2 text-left">{translate("adminUsers.i18nText.source_138")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1510,7 +1438,7 @@ export function NoEmbyKickDialog({
                               : "-"}
                           </td>
                           <td className="px-3 py-1.5 text-xs">
-                            {u.pending_emby ? "待激活" : "未绑定"}
+                            {u.pending_emby ? translate("adminUsers.i18nText.source_370") : translate("adminUsers.i18nText.source_199")}
                           </td>
                         </tr>
                       ))}
@@ -1518,35 +1446,32 @@ export function NoEmbyKickDialog({
                   </table>
                   {preview.candidates.length > 200 && (
                     <p className="px-3 py-1.5 text-xs text-muted-foreground">
-                      仅展示前 200 个，实际仍会按候选总数执行
-                    </p>
+                      {translate("adminUsers.i18nText.source_371")}</p>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">没有需要清理的账号</p>
+                <p className="text-sm text-muted-foreground">{translate("adminUsers.i18nText.source_372")}</p>
               )}
             </div>
           )}
 
           {preview && preview.candidate_count > 0 && (
             <div className="space-y-2">
-              <Label>输入「确认」以执行</Label>
+              <Label>{translate("adminUsers.i18nText.source_356")}</Label>
               <Input
                 value={confirmText}
                 onChange={(e) => onConfirmTextChange(e.target.value)}
-                placeholder="确认"
+                placeholder={translate("adminUsers.i18nText.source_081")}
               />
             </div>
           )}
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
+            {translate("adminUsers.i18nText.source_209")}</Button>
           <Button variant="outline" onClick={onPreview} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            预览
-          </Button>
+            {translate("adminUsers.i18nText.source_358")}</Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
@@ -1554,12 +1479,11 @@ export function NoEmbyKickDialog({
               isLoading ||
               !preview ||
               preview.candidate_count === 0 ||
-              confirmText.trim() !== "确认"
+              confirmText.trim() !== translate("adminUsers.i18nText.source_081")
             }
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            确认踢出
-          </Button>
+            {translate("adminUsers.i18nText.source_345")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1610,64 +1534,57 @@ export function ResetPasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>重置密码 · {user?.username}</DialogTitle>
+          <DialogTitle>{translate("adminUsers.i18nText.source_373")}{user?.username}</DialogTitle>
           <DialogDescription>
-            可单独重置系统登录密码或 Emby 播放密码；同时支持自定义新密码或随机生成。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_374")}</DialogDescription>
         </DialogHeader>
 
         {result ? (
           <div className="space-y-3">
             <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
               <p className="text-sm">
-                <span className="text-muted-foreground">重置范围：</span>
+                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_375")}</span>
                 <span className="font-medium">
                   {result.scope === "system"
-                    ? "仅系统密码"
+                    ? translate("adminUsers.i18nText.source_376")
                     : result.scope === "emby"
-                      ? "仅 Emby 密码"
-                      : "系统 + Emby"}
+                      ? translate("adminUsers.i18nText.source_377")
+                      : translate("adminUsers.i18nText.source_378")}
                 </span>
               </p>
               <p className="text-sm text-muted-foreground">
-                {result.auto_generated ? "随机生成" : "管理员指定"}的新密码：
-              </p>
+                {result.auto_generated ? translate("adminUsers.i18nText.source_379") : translate("adminUsers.i18nText.source_380")}{translate("adminUsers.i18nText.source_381")}</p>
               <code className="block break-all rounded bg-background px-2 py-1.5 text-base font-mono">
                 {result.new_password}
               </code>
               <p className="text-xs text-muted-foreground">
-                请尽快告知用户。本对话框关闭后无法再次查看明文。
-              </p>
+                {translate("adminUsers.i18nText.source_382")}</p>
             </div>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => onCopyPassword(result.new_password)}>
-                复制密码
-              </Button>
-              <Button onClick={() => onOpenChange(false)}>完成</Button>
+                {translate("adminUsers.i18nText.source_383")}</Button>
+              <Button onClick={() => onOpenChange(false)}>{translate("adminUsers.i18nText.source_384")}</Button>
             </DialogFooter>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>重置范围</Label>
+              <Label>{translate("adminUsers.i18nText.source_385")}</Label>
               <Select value={scope} onValueChange={(v) => onScopeChange(v as "system" | "emby" | "both")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="both" disabled={!user?.emby_bound}>
-                    系统 + Emby（同一个密码）
-                  </SelectItem>
-                  <SelectItem value="system">仅系统登录密码</SelectItem>
+                    {translate("adminUsers.i18nText.source_386")}</SelectItem>
+                  <SelectItem value="system">{translate("adminUsers.i18nText.source_387")}</SelectItem>
                   <SelectItem value="emby" disabled={!user?.emby_bound}>
-                    仅 Emby 密码
-                  </SelectItem>
+                    {translate("adminUsers.i18nText.source_377")}</SelectItem>
                 </SelectContent>
               </Select>
               {!user?.emby_bound && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                  该用户未绑定 Emby，只能重置系统密码。
-                </p>
+                  {translate("adminUsers.i18nText.source_388")}</p>
               )}
             </div>
 
@@ -1678,22 +1595,21 @@ export function ResetPasswordDialog({
                 onChange={(e) => onAutoChange(e.target.checked)}
                 className="h-4 w-4 rounded border-gray-300"
               />
-              <span>随机生成 12 位强密码</span>
+              <span>{translate("adminUsers.i18nText.source_389")}</span>
             </label>
 
             {!auto && (
               <div className="space-y-2">
-                <Label>自定义新密码</Label>
+                <Label>{translate("adminUsers.i18nText.source_390")}</Label>
                 <Input
                   type="text"
                   value={custom}
                   onChange={(e) => onCustomChange(e.target.value)}
-                  placeholder="≥ 8 位，含大小写字母 + 数字"
+                  placeholder={translate("adminUsers.i18nText.source_391")}
                   autoComplete="new-password"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  至少 8 位，且包含大小写字母与数字。
-                </p>
+                  {translate("adminUsers.i18nText.source_392")}</p>
               </div>
             )}
           </div>
@@ -1702,12 +1618,10 @@ export function ResetPasswordDialog({
         {!result && (
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              取消
-            </Button>
+              {translate("adminUsers.i18nText.source_209")}</Button>
             <Button onClick={onSubmit} disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              重置密码
-            </Button>
+              {translate("adminUsers.i18nText.source_393")}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -1756,43 +1670,41 @@ export function ForceEmbyPasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>强制重置 Emby 密码</DialogTitle>
+          <DialogTitle>{translate("adminUsers.i18nText.source_394")}</DialogTitle>
           <DialogDescription>
-            通过 Emby 用户名直接重置密码。即使该 Emby 账号没有绑定本地系统账号也可执行。
-          </DialogDescription>
+            {translate("adminUsers.i18nText.source_395")}</DialogDescription>
         </DialogHeader>
         {result ? (
           <div className="space-y-3">
             <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
               <p className="text-sm">
-                <span className="text-muted-foreground">Emby 用户：</span>
+                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_396")}</span>
                 <span className="font-medium break-all">{result.emby_username}</span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">绑定本地账号：</span>
-                <span className="font-medium">{result.linked_local_user ? "是" : "否"}</span>
+                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_397")}</span>
+                <span className="font-medium">{result.linked_local_user ? translate("adminUsers.i18nText.source_398") : translate("adminUsers.i18nText.source_399")}</span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">新密码：</span>
+                <span className="text-muted-foreground">{translate("adminUsers.i18nText.source_400")}</span>
               </p>
               <code className="block break-all rounded bg-background px-2 py-1.5 text-base font-mono">
                 {result.new_password}
               </code>
-              <p className="text-xs text-muted-foreground">请尽快将新密码告知用户。该密码仅本次显示。</p>
+              <p className="text-xs text-muted-foreground">{translate("adminUsers.i18nText.source_401")}</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => onCopyPassword(result.new_password)}>
-                复制密码
-              </Button>
-              <Button onClick={() => onOpenChange(false)}>完成</Button>
+                {translate("adminUsers.i18nText.source_383")}</Button>
+              <Button onClick={() => onOpenChange(false)}>{translate("adminUsers.i18nText.source_384")}</Button>
             </DialogFooter>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Emby 用户名</Label>
+              <Label>{translate("adminUsers.i18nText.source_231")}</Label>
               <Input
-                placeholder="输入要重置密码的 Emby 用户名"
+                placeholder={translate("adminUsers.i18nText.source_402")}
                 value={embyName}
                 onChange={(e) => onEmbyNameChange(e.target.value)}
               />
@@ -1806,29 +1718,26 @@ export function ForceEmbyPasswordDialog({
                 className="h-4 w-4 rounded"
               />
               <Label htmlFor="forcePwdAuto" className="cursor-pointer">
-                自动生成 12 位强密码
-              </Label>
+                {translate("adminUsers.i18nText.source_403")}</Label>
             </div>
             {!auto && (
               <div className="space-y-2">
-                <Label>自定义新密码</Label>
+                <Label>{translate("adminUsers.i18nText.source_390")}</Label>
                 <Input
                   type="text"
                   value={newPwd}
                   onChange={(e) => onNewPwdChange(e.target.value)}
-                  placeholder="≥ 8 位，含大小写字母 + 数字"
+                  placeholder={translate("adminUsers.i18nText.source_391")}
                   autoComplete="new-password"
                 />
               </div>
             )}
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                取消
-              </Button>
+                {translate("adminUsers.i18nText.source_209")}</Button>
               <Button onClick={onSubmit} disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                强制重置
-              </Button>
+                {translate("adminUsers.i18nText.source_404")}</Button>
             </DialogFooter>
           </div>
         )}

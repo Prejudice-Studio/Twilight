@@ -59,7 +59,7 @@ import { api, type UserSettings, type TelegramStatus, type EmbyStatus } from "@/
 import type { TelegramLinkIssue } from "@/lib/api-types-v2";
 import { ApiError } from "@/lib/api-request";
 import { ErrCodes } from "@/lib/errcode";
-import { localeLabels, supportedLocales, useI18n, type Locale } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { passwordStrengthLabel, validatePasswordStrength } from "@/lib/password";
 import { friendlyError } from "@/lib/validators";
 import { EmailCodeInput } from "@/components/email-code-input";
@@ -68,7 +68,7 @@ import { telegramBotUrl } from "@/lib/safe-url";
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { locale, setLocale, t } = useI18n();
+  const { t } = useI18n();
   const { user, fetchUser } = useAuthStore();
   const { info: systemInfo, fetchInfo: fetchSystemInfo } = useSystemStore();
   const [settings, setSettings] = useState<UserSettings | null>(null);
@@ -815,36 +815,6 @@ export default function SettingsPage() {
             </Card>
           </Link>
         </div>
-      </div>
-
-      <div className="order-[80]">
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Globe className="h-5 w-5" />
-              {t("settings.localeTitle")}
-            </CardTitle>
-            <CardDescription>
-              {t("settings.localeDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Label>{t("settings.localeLabel")}</Label>
-            <Select value={locale} onValueChange={(value) => setLocale(value as Locale)}>
-              <SelectTrigger className="w-full sm:w-[240px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {supportedLocales.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {localeLabels[item]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">{t("settings.localeHelp")}</p>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Account Info */}

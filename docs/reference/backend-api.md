@@ -1060,7 +1060,9 @@ curl -X POST "http://localhost:5000/api/v1/admin/emby/sync" \
 `POST /admin/emby/test`
 
 - 请求体：无需请求体，使用当前后端配置中的 `Emby.emby_url` 与 `Emby.emby_token`。
-- 行为：从 Twilight 后端发起检测，依次验证配置、系统信息、用户列表、媒体库列表；同时尝试 `http://127.0.0.1:8096` 与 `http://localhost:8096` 这两个后端本机候选地址（若与已配置地址相同则跳过），用于排查「公网/反代地址不可达但同机 Emby 可达」的部署问题。
+- 行为：从 Twilight 后端发起检测，验证配置、公开服务器信息、带 Token 的 `/System/Info` API 有效性、分页用户查询和媒体库列表；用户探测只读取一条记录并用 `TotalRecordCount` 返回总数，不再下载完整 `/Users` 响应。同时尝试 `http://127.0.0.1:8096` 与 `http://localhost:8096` 这两个后端本机候选地址（若与已配置地址相同则跳过），用于排查「公网/反代地址不可达但同机 Emby 可达」的部署问题。
+
+Emby 用户名查重使用 `/Users/Query` 的名称前缀过滤和分页，每页最多 100 条，最多读取 100 页并受 12 秒总超时限制。共享 JSON 客户端将响应体限制为 4 MiB，并额外读取一个字节识别超限；超限会返回 `response_too_large` 类别，不会再以 `unexpected end of JSON input` 伪装成 JSON 格式错误。
 
 #### 导入 Emby 用户
 

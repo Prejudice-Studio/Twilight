@@ -158,6 +158,8 @@ func classifyEmbyError(err error) embyFailure {
 		return embyFailure{Category: "forbidden", Label: "权限不足", Message: "Emby 拒绝了请求（403），请检查 API Key 或账号权限"}
 	case strings.Contains(text, "remote status 404") || strings.Contains(text, "not found"):
 		return embyFailure{Category: "not_found", Label: "资源不存在", Message: "Emby 未找到目标资源（404），可能已被删除或版本不支持"}
+	case strings.Contains(text, "response exceeds"):
+		return embyFailure{Category: "response_too_large", Label: "响应过大", Message: "Emby 返回数据超过安全读取上限，请使用分页接口或检查上游响应"}
 	case strings.Contains(text, "redirect") || strings.Contains(text, "tls") || strings.Contains(text, "certificate") || strings.Contains(text, "x509"):
 		return embyFailure{Category: "tls_or_redirect", Label: "证书/重定向", Message: "Emby 连接存在重定向或 TLS 证书问题"}
 	case strings.Contains(text, "remote status"):
