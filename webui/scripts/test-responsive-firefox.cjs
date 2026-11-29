@@ -11,7 +11,7 @@ const user = { uid: 1, username: "LongAdministratorName_abcdefghijklmnopqrstuvwx
 const code = { code: "LONG-REGISTRATION-CODE-ABCDEFGHIJKLMNOPQRSTUVWXYZ-123456", type: 1, days: 30, use_count: 1, use_count_limit: 10, active: true, status: "available", source: "admin", note: "A long registration note for narrow screens", created_time: 1790000000, created_at: 1790000000, validity_time: 72, target_username: "VeryLongTargetUsernameWithoutSpacesABCDEFGHIJKLMNOPQRSTUVWXYZ" };
 const fixtures = {
   "/auth/me": user,
-  "/system/info": { name: "Twilight", icon: "", version: "test", auth_background_url: "/api/v2/system/auth-background", features: { register: true, telegram: true, emby_stats: true, signin: true, media_request: true, invite: true }, limits: {}, setup: { available: false } },
+  "/system/info": { name: "Twilight", icon: "", version: "test", auth_background_url: "/api/v2/system/auth-background", features: { register: true, telegram: true, emby_stats: true, signin: true, media_request: true }, limits: {}, setup: { available: false } },
   "/telegram/status": { bound: true },
   "/emby/status": { online: true, server_name: "Long Emby server name", version: "4.9", movie_count: 12345, series_count: 12345, episode_count: 123456 },
   "/system/emby-urls": { lines: [{ name: "A very long line name", url: "https://media.example/" + "longpath".repeat(20) }] },
@@ -62,13 +62,11 @@ async function checkDialog(page) {
   const browser = await firefox.launch({ headless: true });
   let cases = 0;
   try {
-    for (const locale of ["zh-Hans", "zh-Hant", "en-US"]) {
-      for (const width of [360, 768, 1024, 1280, 1536]) {
-        const context = await browser.newContext({ viewport: { width, height: width === 360 ? 640 : 900 }, locale });
-        await context.addInitScript(({ locale }) => {
+    for (const width of [360, 768, 1024, 1280, 1536]) {
+        const context = await browser.newContext({ viewport: { width, height: width === 360 ? 640 : 900 }, locale: "zh-CN" });
+        await context.addInitScript(() => {
           localStorage.setItem("twilight-auth", JSON.stringify({ state: { isAuthenticated: true }, version: 0 }));
-          localStorage.setItem("twilight:locale", locale);
-        }, { locale });
+        });
         let backgroundRequests = 0;
         await context.route("**/api/**", (route) => {
           assert.equal(route.request().method(), "GET", "Layout checks must not mutate data");
@@ -86,7 +84,7 @@ async function checkDialog(page) {
           await page.goto(baseURL + route);
           const root = route === "/login" ? ".auth-panel" : "#main-content";
           await page.locator(root).waitFor();
-          await page.waitForFunction((locale) => document.documentElement.lang === locale, locale);
+          await page.waitForFunction(() => document.documentElement.lang === "zh-Hans");
           await page.waitForTimeout(600);
           await assertFits(page, root);
           if (width >= 1024 && route !== "/login") await assertFits(page, ".sidebar-surface");
@@ -104,13 +102,13 @@ async function checkDialog(page) {
             }, imageURL);
             assert.ok(decoded, "Configured background must decode as an image");
           }
-          if (locale === "en-US" && width <= 1024) {
+          if (width <= 1024) {
             if (route === "/dashboard") {
-              await page.getByRole("button", { name: /View lines/ }).click();
+              await page.getByRole("button", { name: /查看线路/ }).click();
               await checkDialog(page);
             }
             if (route === "/admin/regcodes") {
-              await page.getByRole("button", { name: "Generate Codes", exact: true }).click();
+              await page.getByRole("button", { name: "生成卡码", exact: true }).click();
               await checkDialog(page);
               await page.getByRole("combobox").first().click();
               await page.getByRole("listbox").waitFor();
@@ -118,14 +116,13 @@ async function checkDialog(page) {
               await page.keyboard.press("Escape");
             }
           }
-          await page.screenshot({ path: path.join(output, `${locale}-${width}-${route.split("/").pop()}.png`), fullPage: true });
+          await page.screenshot({ path: path.join(output, `zh-CN-${width}-${route.split("/").pop()}.png`), fullPage: true });
           cases++;
         }
         assert.deepEqual(errors, []);
         await context.close();
-      }
     }
-    console.log(`Firefox: ${cases} page/locale/viewport cases passed, including background loading and narrow-screen dialogs.`);
+    console.log(`Firefox: ${cases} Simplified Chinese page/viewport cases passed, including background loading and narrow-screen dialogs.`);
   } finally {
     await browser.close();
   }

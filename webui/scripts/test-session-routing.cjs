@@ -18,8 +18,8 @@ function load(file) {
 const routes = load("src/lib/auth-routes.ts");
 const events = load("src/lib/session-events.ts");
 
-test("protected prefixes cover tickets, bangumi and playrank", () => {
-  for (const page of ["/tickets", "/tickets/12", "/bangumi", "/playrank"]) {
+test("protected prefixes cover tickets and playrank", () => {
+  for (const page of ["/tickets", "/tickets/12", "/playrank"]) {
     assert.equal(routes.safeProtectedRedirectTarget(page), page);
   }
 });

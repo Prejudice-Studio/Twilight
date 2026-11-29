@@ -2,9 +2,9 @@ name: Tests
 
 on:
   push:
-    branches: [ main, golang, develop ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, golang, develop ]
+    branches: [ main ]
   workflow_dispatch:
 
 # 最小权限：CI 只需读取仓库内容。显式收口避免默认的宽松 GITHUB_TOKEN 权限
@@ -26,7 +26,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Set up Go
       uses: actions/setup-go@v6
@@ -77,7 +77,7 @@ jobs:
       TWILIGHT_TEST_DSN: postgres://twilight_test:twilight_ci_only@127.0.0.1:5432/twilight_test?sslmode=disable
       TWILIGHT_DATABASE_URL: postgres://twilight_test:twilight_ci_only@127.0.0.1:5432/twilight_test?sslmode=disable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Set up Go
       uses: actions/setup-go@v6
@@ -138,7 +138,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install Nix
       uses: cachix/install-nix-action@v31
@@ -160,7 +160,7 @@ jobs:
     env:
       CI: 'true'
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup pnpm
       # 不传 version，让 action 从 webui/package.json 的 packageManager 字段读，
@@ -185,7 +185,7 @@ jobs:
     - name: Frontend unit tests
       # 逐个跑 package.json 里所有 test:* 脚本（node --test），新增脚本无需再改这里。
       run: |
-        for script in $(node -e 'const s=require("./package.json").scripts;console.log(Object.keys(s).filter(k=>k.startsWith("test:")).join(" "))'); do
+        for script in $(node -e 'const s=require("./package.json").scripts;console.log(Object.keys(s).filter(k=>k.startsWith("test:") && k !== "test:responsive-firefox").join(" "))'); do
           echo "::group::pnpm $script"
           pnpm -s "$script"
           echo "::endgroup::"
@@ -196,6 +196,26 @@ jobs:
 
     - name: Build
       run: pnpm build
+
+    - name: Install Firefox for responsive checks
+      run: pnpm exec playwright install --with-deps firefox
+
+    - name: Start production WebUI
+      run: |
+        pnpm start --hostname 127.0.0.1 --port 3100 > /tmp/twilight-webui.log 2>&1 &
+        for attempt in $(seq 1 60); do
+          if curl --fail --silent http://127.0.0.1:3100/login > /dev/null; then
+            exit 0
+          fi
+          sleep 2
+        done
+        cat /tmp/twilight-webui.log
+        exit 1
+
+    - name: Firefox responsive checks
+      run: pnpm test:responsive-firefox
+      env:
+        WEBUI_TEST_URL: http://127.0.0.1:3100
 
     - name: Audit (high+ fails)
       run: pnpm audit --registry=https://registry.npmjs.org --audit-level=high --prod

@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source, {
 const exportsQR = {};
 vm.runInNewContext(compiled, {
   exports: exportsQR, URL,
-  require: (name) => name === "@/lib/i18n" ? {} : require(name),
+  require: (name) => name === "@/lib/copy" ? { useCopy: () => ({ t: (key) => key }) } : require(name),
 });
 
 test("QR accepts only bounded Telegram bot start links", () => {
