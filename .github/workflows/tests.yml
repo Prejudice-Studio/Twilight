@@ -141,7 +141,7 @@ jobs:
     - uses: actions/checkout@v7
 
     - name: Install Nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
 
     - name: Check flake outputs
       run: nix flake show --no-write-lock-file
