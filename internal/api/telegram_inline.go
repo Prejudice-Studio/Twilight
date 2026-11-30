@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"strconv"
@@ -16,6 +17,8 @@ import (
 const (
 	telegramPanelTTL             = time.Minute
 	telegramPanelMaxEntries      = 256
+	telegramPanelRemoteInfoTTL   = 10 * time.Second
+	telegramPanelRemoteCacheSize = 512
 	telegramUserSelectionMax     = 8
 	telegramUserSearchQueryLimit = 128
 )
@@ -37,6 +40,11 @@ type telegramPanelContext struct {
 	// 极端场景下单个 panel 能挂出几十个未释放的 closure。结构体被拷贝到栈 / map
 	// 时共享同一个 *Timer 实例，map 内的副本始终是定时器的"主人"。
 	timer *time.Timer
+}
+
+type telegramPanelRemoteCacheEntry struct {
+	info      telegramPanelRemoteInfo
+	expiresAt time.Time
 }
 
 func telegramIsAnonymousGroupMessage(message *telegramMessage) bool {
@@ -555,6 +563,7 @@ func (a *App) telegramApplyPanelAction(ctx context.Context, panel telegramPanelC
 	}
 	switch action {
 	case "refresh":
+		a.telegramInvalidatePanelRemoteInfo(target.EmbyID)
 		panel.ConfirmAction = ""
 		a.telegramTouchPanel(panel)
 		a.telegramEditPanel(ctx, panel)
@@ -616,6 +625,7 @@ func (a *App) telegramApplyPanelAction(ctx context.Context, panel telegramPanelC
 			a.telegramEditPanelWithNotice(ctx, panel, target, "Emby 状态更新失败: "+telegramPanelSafeError(err))
 			return
 		}
+		a.telegramInvalidatePanelRemoteInfo(target.EmbyID)
 		verb := "禁用"
 		if enableEmby {
 			verb = "启用"
@@ -692,10 +702,6 @@ func (a *App) telegramApplyPanelAction(ctx context.Context, panel telegramPanelC
 			a.telegramEditPanelWithNotice(ctx, panel, target, "受保护账号禁止通过 Telegram 面板删除 Emby 账号。")
 			return
 		}
-		if a.userHasEmbyGrantHistory(target) {
-			a.telegramEditPanelWithNotice(ctx, panel, target, "该账号的 Emby 注册资格来自注册码、邀请码或管理员授予，禁止通过 Telegram 面板删除 Emby 后重复注册。")
-			return
-		}
 		if target.EmbyID == "" {
 			a.telegramEditPanelWithNotice(ctx, panel, target, "目标用户未绑定 Emby 账号。")
 			return
@@ -710,10 +716,6 @@ func (a *App) telegramApplyPanelAction(ctx context.Context, panel telegramPanelC
 		}
 		if a.telegramProtectedTarget(target) {
 			a.telegramEditPanelWithNotice(ctx, panel, target, "受保护账号禁止通过 Telegram 面板删除 Emby 账号。")
-			return
-		}
-		if a.userHasEmbyGrantHistory(target) {
-			a.telegramEditPanelWithNotice(ctx, panel, target, "该账号的 Emby 注册资格来自注册码、邀请码或管理员授予，禁止通过 Telegram 面板删除 Emby 后重复注册。")
 			return
 		}
 		updated, err := a.telegramDeleteTargetEmby(ctx, target)
@@ -1016,38 +1018,93 @@ func (a *App) telegramGroupUserPanelRemoteInfo(ctx context.Context, u store.User
 		info.Status = "本地已绑定，远端未配置或 Token 缺失，无法查询"
 		return finish(append(lines, "状态: "+info.Status))
 	}
-	remote, found, err := a.embyUserByID(ctx, u.EmbyID)
-	if err != nil {
+	remoteInfo, ok := a.telegramCachedPanelRemoteInfo(ctx, u)
+	if !ok {
 		info.Status = "查询失败（详情见后端日志）"
 		return finish(append(lines, "状态: "+info.Status))
 	}
+	return remoteInfo
+}
+
+// Panel edits often redraw the same Emby account several times while an admin
+// navigates or confirms an action. Reuse the remote projection briefly; explicit
+// refresh and successful Emby mutations invalidate it immediately.
+func (a *App) telegramCachedPanelRemoteInfo(ctx context.Context, u store.User) (telegramPanelRemoteInfo, bool) {
+	key := a.telegramPanelRemoteCacheKey(u.EmbyID)
+	now := time.Now()
+	a.telegramPanelRemoteMu.Lock()
+	for cachedKey, entry := range a.telegramPanelRemoteCache {
+		if !now.Before(entry.expiresAt) {
+			delete(a.telegramPanelRemoteCache, cachedKey)
+		}
+	}
+	if entry, found := a.telegramPanelRemoteCache[key]; found {
+		a.telegramPanelRemoteMu.Unlock()
+		return entry.info, true
+	}
+	a.telegramPanelRemoteMu.Unlock()
+
+	remote, found, err := a.embyUserByID(ctx, u.EmbyID)
+	if err != nil {
+		return telegramPanelRemoteInfo{}, false
+	}
+	info := telegramPanelRemoteInfo{Status: "已找到", Username: "-", Enabled: "-", Role: "-", Hidden: "-", LastActivity: "-"}
 	if !found {
 		info.Status = "远端未找到，本地仍保留绑定"
-		return finish(append(lines, "状态: "+info.Status))
+	} else {
+		policy := embyPolicy(remote)
+		info.Username = firstNonEmpty(asString(remote["Name"]), u.EmbyUsername, "-")
+		info.Enabled = "启用"
+		if boolish(policy["IsDisabled"]) {
+			info.Enabled = "禁用"
+		}
+		info.Role = "普通用户"
+		if boolish(policy["IsAdministrator"]) {
+			info.Role = "管理员"
+		}
+		info.Hidden = telegramYesNoLabel(boolish(policy["IsHidden"]))
+		info.LastActivity = telegramActivityTimeLabel(remote["LastActivityDate"], remote["DateLastActivity"], remote["LastLoginDate"])
 	}
-	policy := embyPolicy(remote)
-	remoteName := firstNonEmpty(asString(remote["Name"]), u.EmbyUsername, "-")
-	remoteStatus := "启用"
-	if boolish(policy["IsDisabled"]) {
-		remoteStatus = "禁用"
+	if found {
+		info.Block = strings.Join([]string{
+			"", "== Emby 远端 ==",
+			"远端用户名: " + info.Username,
+			"远端状态: " + info.Enabled,
+			"远端权限: " + info.Role,
+			"隐藏状态: " + info.Hidden,
+			"最近活动: " + info.LastActivity,
+		}, "\n")
+	} else {
+		info.Block = strings.Join([]string{"", "== Emby 远端 ==", "状态: " + info.Status}, "\n")
 	}
-	adminState := "普通用户"
-	if boolish(policy["IsAdministrator"]) {
-		adminState = "管理员"
+	a.telegramPanelRemoteMu.Lock()
+	if a.telegramPanelRemoteCache == nil {
+		a.telegramPanelRemoteCache = make(map[string]telegramPanelRemoteCacheEntry)
 	}
-	info.Status = "已找到"
-	info.Username = remoteName
-	info.Enabled = remoteStatus
-	info.Role = adminState
-	info.Hidden = telegramYesNoLabel(boolish(policy["IsHidden"]))
-	info.LastActivity = telegramActivityTimeLabel(remote["LastActivityDate"], remote["DateLastActivity"], remote["LastLoginDate"])
-	return finish(append(lines,
-		"远端用户名: "+remoteName,
-		"远端状态: "+remoteStatus,
-		"远端权限: "+adminState,
-		"隐藏状态: "+info.Hidden,
-		"最近活动: "+info.LastActivity,
-	))
+	if len(a.telegramPanelRemoteCache) >= telegramPanelRemoteCacheSize {
+		for cachedKey := range a.telegramPanelRemoteCache {
+			delete(a.telegramPanelRemoteCache, cachedKey)
+			break
+		}
+	}
+	a.telegramPanelRemoteCache[key] = telegramPanelRemoteCacheEntry{info: info, expiresAt: now.Add(telegramPanelRemoteInfoTTL)}
+	a.telegramPanelRemoteMu.Unlock()
+	return info, true
+}
+
+func (a *App) telegramInvalidatePanelRemoteInfo(embyID string) {
+	if strings.TrimSpace(embyID) == "" {
+		return
+	}
+	a.telegramPanelRemoteMu.Lock()
+	delete(a.telegramPanelRemoteCache, a.telegramPanelRemoteCacheKey(embyID))
+	a.telegramPanelRemoteMu.Unlock()
+}
+
+func (a *App) telegramPanelRemoteCacheKey(embyID string) string {
+	cfg := a.cfg()
+	keyHash := sha256.Sum256([]byte(strings.TrimSpace(cfg.EmbyURL) + "\x00" + strings.TrimSpace(cfg.EmbyToken) + "\x00" + strings.TrimSpace(embyID)))
+	return hex.EncodeToString(keyHash[:])
 }
 
 func (a *App) telegramGroupUserPanelMarkup(token string, u store.User, confirmAction string) any {
@@ -1198,13 +1255,17 @@ func (a *App) telegramDeleteTargetEmby(ctx context.Context, target store.User) (
 	if err := a.embyDelete(ctx, "/Users/"+urlPathEscape(target.EmbyID)); err != nil && !strings.Contains(err.Error(), "remote status 404") {
 		return target, err
 	}
-	return a.store().UpdateUser(target.UID, func(u *store.User) error {
+	updated, err := a.store().UpdateUser(target.UID, func(u *store.User) error {
 		u.EmbyID = ""
 		u.EmbyUsername = ""
 		u.PendingEmby = false
 		u.PendingEmbyDays = nil
 		return nil
 	})
+	if err == nil {
+		a.telegramInvalidatePanelRemoteInfo(target.EmbyID)
+	}
+	return updated, err
 }
 
 func telegramPanelSafeError(err error) string {

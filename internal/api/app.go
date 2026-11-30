@@ -100,6 +100,8 @@ type App struct {
 	telegramEmbyHealth        telegramEmbyHealthCache
 	telegramPanelMu           sync.Mutex
 	telegramPanels            map[string]telegramPanelContext
+	telegramPanelRemoteMu     sync.Mutex
+	telegramPanelRemoteCache  map[string]telegramPanelRemoteCacheEntry
 	telegramPanelThrottle     telegramCooldown
 	developerJSMu             sync.Mutex
 	developerJSCallbacks      map[string]developerJSCallbackContext

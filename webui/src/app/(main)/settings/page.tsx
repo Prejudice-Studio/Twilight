@@ -791,14 +791,14 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 pb-8">
+    <div className="flex min-w-0 flex-col gap-7 pb-8 sm:gap-8">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{t("settings.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("settings.description")}</p>
       </div>
 
       <nav aria-label={t("settings.title")} className="sticky top-[4.5rem] z-20 order-[5] min-w-0 rounded-xl border bg-background/95 p-2 shadow-sm backdrop-blur md:top-24">
-        <div className="custom-scrollbar flex min-w-0 flex-nowrap gap-1 overflow-x-auto">
+        <div className="grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4">
           {[
             ["#settings-account", t("settings.accountInfo")],
             ["#settings-telegram", t("settings.telegramTitle")],
@@ -807,19 +807,19 @@ export default function SettingsPage() {
             ["#settings-security", t("settings.passwordSecurityTitle")],
             ...(!linesRequireRenewal && !linesRequireEmby ? [["#settings-lines", t("settings.serverLinesTitle")]] : []),
           ].map(([href, label]) => (
-            <a key={href} href={href} className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-center text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-sm">
+            <a key={href} href={href} className="flex min-h-10 min-w-0 items-center justify-center rounded-lg px-2 py-2 text-center text-xs leading-tight text-muted-foreground transition-[background-color,color,box-shadow] duration-200 ease-out hover:bg-accent hover:text-foreground sm:px-3 sm:text-sm">
               {label}
             </a>
           ))}
-          {user?.emby_id && <a href="#settings-apikey" className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-center text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-sm">{t("settings.apiKeyTitle")}</a>}
-          <Link href="/settings/appearance" className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-center text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:text-sm">
+          {user?.emby_id && <a href="#settings-apikey" className="flex min-h-10 min-w-0 items-center justify-center rounded-lg px-2 py-2 text-center text-xs leading-tight text-muted-foreground transition-[background-color,color,box-shadow] duration-200 ease-out hover:bg-accent hover:text-foreground sm:px-3 sm:text-sm">{t("settings.apiKeyTitle")}</a>}
+          <Link href="/settings/appearance" className="flex min-h-10 min-w-0 items-center justify-center rounded-lg px-2 py-2 text-center text-xs leading-tight text-muted-foreground transition-[background-color,color,box-shadow] duration-200 ease-out hover:bg-accent hover:text-foreground sm:px-3 sm:text-sm">
             {t("settings.appearanceTitle")}
           </Link>
         </div>
       </nav>
 
       {/* Account Info */}
-      <div id="settings-account" className="order-[10] scroll-mt-24">
+      <div id="settings-account" className="order-[10] scroll-mt-36 md:scroll-mt-44">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -876,7 +876,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Telegram Binding */}
-      <div id="settings-telegram" className="order-[20] scroll-mt-24">
+      <div id="settings-telegram" className="order-[20] scroll-mt-36 md:scroll-mt-44">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1070,7 +1070,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Emby Binding */}
-      <div id="settings-emby" className="order-[30] scroll-mt-24">
+      <div id="settings-emby" className="order-[30] scroll-mt-36 md:scroll-mt-44">
         <Card className="glass-card border-primary/20 bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1176,7 +1176,7 @@ export default function SettingsPage() {
 
       {/* API Key Management */}
       {user?.emby_id && (
-        <div id="settings-apikey" className="order-[35] scroll-mt-24">
+        <div id="settings-apikey" className="order-[35] scroll-mt-36 md:scroll-mt-44">
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1208,7 +1208,7 @@ export default function SettingsPage() {
       )}
 
       {/* Password Change & Emby URLs */}
-      <div id="settings-password" className="order-[40] scroll-mt-24">
+      <div id="settings-password" className="order-[40] scroll-mt-36 md:scroll-mt-44">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1261,7 +1261,7 @@ export default function SettingsPage() {
           </Card>
         </div>
       ) : !linesRequireEmby && (
-      <div id="settings-lines" className="order-[50] scroll-mt-24">
+      <div id="settings-lines" className="order-[50] scroll-mt-36 md:scroll-mt-44">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1369,7 +1369,7 @@ export default function SettingsPage() {
       </div>
       )}
 
-      <div id="settings-security" className="order-[42] scroll-mt-24">
+      <div id="settings-security" className="order-[42] scroll-mt-36 md:scroll-mt-44">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1430,7 +1430,7 @@ export default function SettingsPage() {
         </Card>
       </div>
 
-      {settings && <div className="order-[70]">
+      {settings && <div className="order-[70] space-y-7 sm:space-y-8">
         <TwoFactorSettings />
         <NotificationPreferences settings={settings} telegramBound={hasTelegramBinding} emailVerified={hasVerifiedEmail}
           onSaved={(patch) => setSettings((current) => current ? { ...current, ...patch } : current)} />
