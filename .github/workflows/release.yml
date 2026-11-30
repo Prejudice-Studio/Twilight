@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir -p dist
           go build -trimpath -o "dist/twilight-${GOOS}-${GOARCH}${{ matrix.extension }}" ./cmd/twilight
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: backend-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/*
@@ -77,7 +77,7 @@ jobs:
           cp -r .next/static .next/standalone/.next/static
           if [ -d public ]; then cp -r public .next/standalone/public; fi
           tar -C .next/standalone -czf "$RUNNER_TEMP/twilight-webui-${GITHUB_REF_NAME}.tar.gz" .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: webui-standalone
           path: ${{ runner.temp }}/twilight-webui-*.tar.gz
