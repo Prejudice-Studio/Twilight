@@ -65,6 +65,8 @@
 
 域名名单与「注册」共用，归在 `[SAR]` 段（后台「注册/邀请」配置区）：
 
+`register_require_email = true` 可要求每次注册提交邮箱；此条件独立于 `register_mode` 和 `register_code_limit`，注册码不能绕过邮箱要求。当前注册流程先校验邮箱格式与唯一性，再原子创建用户并消费注册码；缺少邮箱时注册会被拒绝，注册码保持可用。默认值为 `false`。
+
 | 键（环境变量） | 默认 | 说明 |
 | ---- | ---- | ---- |
 | `email_validation_mode`（`TWILIGHT_EMAIL_VALIDATION_MODE`） | `""` | `whitelist`=仅允许名单内域名；`blacklist`=禁止名单内域名；留空=不限制。 |

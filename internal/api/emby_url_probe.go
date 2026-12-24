@@ -73,6 +73,10 @@ func (a *App) handleEmbyURLProbe(w http.ResponseWriter, r *http.Request, _ Param
 		return
 	}
 	p := current(r)
+	if p.User.Role == store.RoleNormal && p.User.EmbyID != "" && (p.User.EmbyDisabled || !p.User.Active || (p.User.ExpiredAt > 0 && p.User.ExpiredAt < time.Now().Unix())) {
+		failWithCode(w, http.StatusForbidden, ErrForbidden, "Emby 账号已停用或已过期，不能测速")
+		return
+	}
 	if !a.allowRate(r.Context(), rateKey("emby-probe:", p.User.UID), embyProbeRateLimit, embyProbeRateWindow) {
 		failWithCode(w, http.StatusTooManyRequests, ErrRateLimited, "测速请求过于频繁，请稍后再试")
 		return

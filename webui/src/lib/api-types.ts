@@ -767,6 +767,7 @@ export interface RegisterAvailability {
   enabled?: boolean;
   can_register?: boolean;
   requires_reg_code?: boolean;
+  requires_email?: boolean;
   available: boolean;
   message: string;
   current_users: number;
@@ -859,6 +860,10 @@ export interface RuntimeStatus {
   load_average?: number[];
   memory?: Record<string, number>;
   host_memory?: Record<string, number>;
+  services?: {
+    bot?: { state: string; configured: boolean; process_online: boolean; heartbeat_at?: number | null; last_ok_at?: number | null; last_error_at?: number | null };
+    scheduler?: { state: string; enabled: boolean; process_online: boolean; heartbeat_at?: number | null; last_ok_at?: number | null; last_error_at?: number | null };
+  };
 }
 
 export interface Regcode {
@@ -1165,6 +1170,7 @@ export interface SchedulerJobRun {
   started_at: number;
   finished_at: number | null;
   error: string | null;
+  message?: string;
   summary?: Record<string, unknown> | null;
   logs?: string[];
 }
@@ -1202,6 +1208,11 @@ export interface SchedulerJobItem {
    */
   manual_only?: boolean;
   runtime_params?: Record<string, unknown> | null;
+}
+
+export interface SchedulerHistoryPolicy {
+  max_entries_per_job: number;
+  retention_days: number;
 }
 
 

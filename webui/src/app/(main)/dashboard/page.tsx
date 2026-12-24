@@ -772,7 +772,7 @@ export default function DashboardPage() {
           </div>
           <p className="mt-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t("dashboard.embyBinding")}</p>
           <h3 className="text-2xl sm:text-3xl font-black mt-1 truncate">
-            {!user?.emby_id ? t("dashboard.unbound") : user?.active ? t("dashboard.normal") : t("dashboard.disabled")}
+            {!user?.emby_id ? t("dashboard.unbound") : user?.emby_disabled || !user?.active ? t("dashboard.disabled") : t("dashboard.normal")}
           </h3>
         </div>
       </div>
@@ -800,8 +800,9 @@ export default function DashboardPage() {
             {telegramStatus?.bound ? (
               <>
                 <p className="text-base font-bold truncate">
-                  {t("dashboard.telegramBound")}
+                  {user?.telegram_username ? `@${user.telegram_username.length > 4 ? `${user.telegram_username.slice(0, 2)}•••${user.telegram_username.slice(-2)}` : "••••"}` : t("dashboard.telegramBound")}
                 </p>
+                {user?.telegram_id && <p className="text-xs text-muted-foreground font-mono">ID {String(user.telegram_id).length > 5 ? `${String(user.telegram_id).slice(0, 2)}••••${String(user.telegram_id).slice(-2)}` : "••••"}</p>}
                 <p className="text-xs text-muted-foreground truncate">{t("dashboard.telegramManageHint")}</p>
                 {telegramStatus.pending_rebind_request && (
                   <p className="text-xs text-amber-500">{t("dashboard.telegramRebindPending")}</p>
@@ -842,8 +843,8 @@ export default function DashboardPage() {
               {t("dashboard.version", { version: embyInfo?.version || "--" })}
             </p>
             {user?.emby_id ? (
-              <p className="text-xs text-muted-foreground break-all" title={user.emby_id}>
-                {t("dashboard.myEmby")}<span className="font-mono">{user.emby_id}</span>
+              <p className="text-xs text-muted-foreground truncate">
+                {t("dashboard.myEmby")}<span className="font-mono">{user.emby_id.length > 8 ? `${user.emby_id.slice(0, 3)}••••${user.emby_id.slice(-3)}` : "••••"}</span>
               </p>
             ) : (
               <p className="text-xs text-amber-500">{t("dashboard.embyUnbound")}</p>

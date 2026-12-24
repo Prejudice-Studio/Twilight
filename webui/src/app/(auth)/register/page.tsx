@@ -64,6 +64,8 @@ export default function RegisterPage() {
   );
   const forceBindTelegram = Boolean(systemInfo?.features?.force_bind_telegram);
   const emailEnabled = Boolean(systemInfo?.features?.email_enabled);
+  const requiresRegistrationEmail = Boolean(registerAvailability?.requires_email);
+  const showEmailField = emailEnabled || requiresRegistrationEmail;
   const TOTAL_STEPS = hasTelegramStep ? 2 : 1;
   const [step, setStep] = useState(0);
 
@@ -72,7 +74,7 @@ export default function RegisterPage() {
     registerAvailability?.requires_reg_code && (registerAvailability?.current_users ?? 0) > 0,
   );
   const canRegister =
-    registerAvailability?.can_register ?? registerAvailability?.available ?? true;
+    registerAvailability?.can_register ?? registerAvailability?.available ?? false;
 
   // Telegram links
   const requiredTelegramLinks = [
@@ -213,6 +215,10 @@ export default function RegisterPage() {
       });
       return false;
     }
+    if (requiresRegistrationEmail && !formData.email.trim()) {
+      toast({ title: t("auth.register.unavailable"), description: t("common.email"), variant: "destructive" });
+      return false;
+    }
     if (registerRequiresCode && !formData.regCode.trim()) {
       toast({
         title: t("auth.register.regCodeRequired"),
@@ -321,7 +327,7 @@ export default function RegisterPage() {
 
   const step0 = (
     <>
-      <div className={`grid grid-cols-1 gap-4 ${emailEnabled ? "sm:grid-cols-2" : ""}`}>
+      <div className={`grid grid-cols-1 gap-4 ${showEmailField ? "sm:grid-cols-2" : ""}`}>
         <div className="space-y-2">
           <Label htmlFor="username" className="ml-1">
             {t("auth.register.requiredUsername")}
@@ -336,16 +342,16 @@ export default function RegisterPage() {
             className="h-11"
           />
         </div>
-        {emailEnabled && (
+        {showEmailField && (
           <div className="space-y-2">
             <Label htmlFor="email" className="ml-1">
-              {t("common.email")}
+              {t("common.email")}{requiresRegistrationEmail ? " *" : ""}
             </Label>
             <Input
               id="email"
               name="email"
               type="email"
-              placeholder="Email (Optional)"
+              placeholder={requiresRegistrationEmail ? t("common.email") : t("auth.register.emailOptional")}
               value={formData.email}
               onChange={handleChange}
               autoComplete="email"

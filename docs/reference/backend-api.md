@@ -869,7 +869,7 @@ V2 管理员用户资源为 `/api/v2/admin/users`。集合接口返回：
 
 管理员数据库页使用 `/api/v2/admin/database/*`。状态和备份列表为私有 `no-store` 安全投影，不返回服务器文件路径、状态文件名、备份目录或 PostgreSQL 连接拓扑；备份预览、恢复、迁移的输入仍由 Go 后端执行文件名校验、快照校验、保护性备份、确认短语、功能开关和原子写入。数据库运行时仍以 PostgreSQL 为唯一后端，JSON 只保留为显式迁移导出目标。
 
-管理员运行日志页使用 `/api/v2/admin/runtime/status` 与 `/api/v2/admin/runtime/logs` 的有限快照资源。日志数量由后端上限约束，属性和消息沿用运行日志采集时的脱敏结果；WebUI 运行日志页只手动刷新，不使用旧 SSE 流接口或浏览器轮询。
+管理员运行日志页使用 `/api/v2/admin/runtime/status` 与 `/api/v2/admin/runtime/logs` 的有限快照资源。日志数量由后端上限约束，属性和消息沿用运行日志采集时的脱敏结果；运行状态卡片按可见性每 15 秒刷新，日志流使用 SSE，暂停时关闭连接。
 
 管理员调度器页面使用 `/api/v2/admin/scheduler/jobs` 及其单任务资源。任务列表在后端批量读取摘要，最近运行结果和历史仅在打开指定任务时按需读取；运行、终止、计划保存和计划恢复通过 V2 写资源执行。任务参数在 WebUI 与 Go handler 两侧限制，手动任务不会被伪造为自动任务，运行历史保持有界且不进入浏览器共享缓存。
 
@@ -1312,7 +1312,7 @@ WebUI Telegram 管理页面改用 `/api/v2/admin/config/schema`、`/api/v2/admin
 
 计划覆盖继续保存在状态文档中，新运行命令及历史由 `internal/store/scheduler_queue.go` 持久化到 `twilight_job_runs`。旧 JSONB 历史保留兼容读取。API 只入队，`scheduler` / `all` 领取执行，使用 30 秒租约及两秒心跳；失联记录标记 interrupted，不自动重放旧命令。读接口不修改持久历史；旧版无租约的过期 running 仅在响应中投影为带 interrupted 摘要的 failed。
 
-`GET /admin/scheduler/jobs` 顶层返回 `jobs`、`timezone`（调度时区名，来自 `Scheduler.timezone`，留空时为进程本地时区）与 `utc_offset_seconds`。每个 job 含：
+`GET /admin/scheduler/jobs` 顶层返回 `jobs`、`timezone`（调度时区名，来自 `Scheduler.timezone`，留空时为进程本地时区）、`utc_offset_seconds` 与 `history_policy`（每任务保留条数及保留天数）。每个 job 含：
 
 | 字段 | 说明 |
 | ---- | ---- |
@@ -1454,7 +1454,7 @@ curl -X POST "http://localhost:5000/api/v1/admin/scheduler/jobs/check_expired/ru
 
 `GET /admin/scheduler/jobs/{job_id}/history?limit=20`
 
-- 说明：按时间倒序返回历史运行；`limit` 范围 1–20，默认 20（每个任务最多保留 100 笔历史）。
+- 说明：按时间倒序返回历史运行；`limit` 范围 1–20，默认 20。每任务保留条数和天数由 `[Scheduler].history_max_entries` / `history_retention_days` 控制；活动记录不清理，最近一次自动记录额外保留用于下次调度判定。
 
 #### 修改触发器（覆盖 config.toml 默认值）
 
@@ -1657,9 +1657,12 @@ curl -X GET "http://localhost:5000/api/v1/system/config" \
 | `goroutines` / `cpu_count` | 协程数和 CPU 数 |
 | `active_database` / `config_database` | 当前存储后端与配置中的目标后端 |
 | `log_level` / `runtime_log_limit` / `runtime_log_entries` | 当前日志等级、保留行数和缓冲区已有行数 |
+| `services.bot` / `services.scheduler` | Telegram Bot 与 Scheduler 进程的共享数据库心跳；`state` 区分运行中、异常重试、关闭、未配置和离线，Bot 另含最近成功/失败轮询时间 |
 | `memory` | Go runtime 内存统计 |
 | `host_memory` | `/proc/meminfo` 摘要，可用时返回 |
 | `load_average` | `/proc/loadavg` 的 1/5/15 分钟负载，可用时返回 |
+
+Bot 每 5 秒、Scheduler 每 5 秒写入一次 PostgreSQL 心跳。状态页超过 20 秒（Bot）或 15 秒（Scheduler）未收到心跳时显示离线；服务日志与 API 进程分离部署时仍可读取同一份状态。`Scheduler.enabled=false` 表示服务进程可能仍在线，但任务调度已关闭。
 
 `GET /system/admin/runtime/logs?limit=200&after=0`
 
@@ -2003,6 +2006,10 @@ V2 签到资源为 `GET /api/v2/signin/summary`、`POST /api/v2/signin`、`POST 
 `POST /signin/renew` 只续期已有 Emby 权益。用户没有 `EmbyID` 或仅持有 `PendingEmby` 待开通资格时返回 `409 RENEW_REQUIRES_EMBY`，Store 在原子写入内复核后才扣分，因此拒绝时积分和到期时间都不变。成功后在同一次状态写入中扣减 `signin.points` 并延长当前用户 `expired_at`；积分不足返回 `SIGNIN_INSUFFICIENT_POINTS`，功能未开启返回 `SIGNIN_RENEWAL_DISABLED`。
 
 管理员再开启 `[SAR].signin_auto_renewal_enabled` 后，符合条件的用户可在签到页自行开启自动续期。个人偏好通过 `PUT /users/me` 的严格布尔字段 `signin_auto_renewal` 更新；尝试在管理员未许可时开启返回 `403 SIGNIN_AUTO_RENEWAL_DISABLED`，关闭个人偏好始终允许。`GET /signin/me` 的 `renewal` 还返回 `auto_renewal_enabled`（全局许可）、`auto_renewal_user_enabled`（个人偏好）与 `auto_renewal_available`（当前账号是否具备开启资格）。
+
+注册可用性 `GET /registration/availability` 返回 `can_register`、`requires_reg_code` 和 `requires_email`。登录页以 `can_register` 控制注册入口；注册提交由后端再次验证注册开关、邮箱条件和注册码，缺少要求的邮箱时不会创建用户或消耗注册码。已绑定但 Emby 被禁用的普通用户不能读取 Emby 线路，也不能调用线路测速接口。
+
+审计日志默认最多保存 10,000 条；按天清理配置默认保留 90 天，但自动清理默认关闭，启用后由 `cleanup_audit_logs` 按配置执行。调度运行记录默认每任务最多 100 条、保留 90 天；`history_max_entries` 范围 1–10,000，`history_retention_days` 范围 0–3,650，设为 0 表示不按时间清理。运行中的记录不清理，最近一次自动运行记录会额外保留以免影响下次任务时间计算。单次运行最多持久化 100 行日志。Emby 状态镜像变化会写入审计原因，包括网页账号停用/到期、手动 Emby 停用和网页账号恢复；管理员直接启停操作仍保留操作者审计记录。
 
 自动续期只在 `check_expired` 发现启用中的普通账号已经到期时尝试一次。签到、积分续期、管理员自动续期许可和个人偏好必须全部开启，并要求已有 Emby、非待开通、非永久账号且余额不少于配置消耗；扣分与延长有效期在同一个 Store 原子写入完成。失败不会扣分，并继续执行普通到期禁用。管理员、白名单、配置管理员及手动禁用账号不会自动消费积分。
 

@@ -556,6 +556,28 @@ func (a *App) handleRuntimeStatus(w http.ResponseWriter, r *http.Request, _ Para
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
 	logLimit, logEntries := runtimeLogs.stats()
+	serviceHeartbeats, heartbeatErr := a.store().ServiceHeartbeats()
+	if heartbeatErr != nil {
+		serviceHeartbeats = map[string]store.ServiceHeartbeat{}
+	}
+	now := time.Now().Unix()
+	botHeartbeat := serviceHeartbeats["bot"]
+	schedulerHeartbeat := serviceHeartbeats["scheduler"]
+	botOnline := botHeartbeat.HeartbeatAt > 0 && now-botHeartbeat.HeartbeatAt <= 20
+	schedulerOnline := schedulerHeartbeat.HeartbeatAt > 0 && now-schedulerHeartbeat.HeartbeatAt <= 15
+	botConfigured := a.cfg().TelegramMode && strings.TrimSpace(a.cfg().TelegramBotToken) != ""
+	botState := "offline"
+	if !botConfigured {
+		botState = "not_configured"
+	} else if botOnline {
+		botState = botHeartbeat.State
+	}
+	schedulerState := "offline"
+	if !a.cfg().SchedulerEnabled {
+		schedulerState = "disabled"
+	} else if schedulerOnline {
+		schedulerState = schedulerHeartbeat.State
+	}
 	status := map[string]any{
 		"started_at":              runtimeStartedAt.Unix(),
 		"uptime_seconds":          int64(time.Since(runtimeStartedAt).Seconds()),
@@ -576,6 +598,16 @@ func (a *App) handleRuntimeStatus(w http.ResponseWriter, r *http.Request, _ Para
 		"runtime_log_entries":     logEntries,
 		"runtime_log_backend":     a.store().Backend(),
 		"runtime_memory_limit_mb": a.cfg().RuntimeMemoryLimitMB,
+		"services": map[string]any{
+			"bot": map[string]any{
+				"state": botState, "configured": botConfigured, "process_online": botOnline,
+				"heartbeat_at": zeroNil(botHeartbeat.HeartbeatAt), "last_ok_at": zeroNil(botHeartbeat.LastOKAt), "last_error_at": zeroNil(botHeartbeat.LastErrorAt),
+			},
+			"scheduler": map[string]any{
+				"state": schedulerState, "enabled": a.cfg().SchedulerEnabled, "process_online": schedulerOnline,
+				"heartbeat_at": zeroNil(schedulerHeartbeat.HeartbeatAt),
+			},
+		},
 		"memory": map[string]any{
 			"alloc":           mem.Alloc,
 			"sys":             mem.Sys,

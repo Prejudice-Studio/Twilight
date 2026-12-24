@@ -58,6 +58,7 @@ import type {
   RuntimeStatus,
   SchedulerJobItem,
   SchedulerJobRun,
+  SchedulerHistoryPolicy,
   SchedulerSchedulePayload,
   SchedulerTriggerSpec,
   SigninActionResult,
@@ -1802,7 +1803,7 @@ class ApiClient {
   // ==================== 定时任务管理 ====================
 
   async listSchedulerJobs(signal?: AbortSignal) {
-    return this.request<{ jobs: SchedulerJobItem[]; timezone?: string; utc_offset_seconds?: number }>(`/admin/scheduler/jobs`, { signal, cache: "no-store" }, { cacheRead: false, dedupe: false });
+    return this.request<{ jobs: SchedulerJobItem[]; timezone?: string; utc_offset_seconds?: number; history_policy?: SchedulerHistoryPolicy }>(`/admin/scheduler/jobs`, { signal, cache: "no-store" }, { cacheRead: false, dedupe: false });
   }
 
   async triggerSchedulerJob(
@@ -1832,9 +1833,10 @@ class ApiClient {
     );
   }
 
-  async getSchedulerJobHistory(jobId: string, limit = 20, signal?: AbortSignal) {
+  async getSchedulerJobHistory(jobId: string, limit = 20, signal?: AbortSignal, beforeID?: number | null) {
     const q = new URLSearchParams({ limit: String(limit) });
-    return this.request<{ job_id: string; history: SchedulerJobRun[]; total: number }>(
+    if (beforeID) q.set("before_id", String(beforeID));
+    return this.request<{ job_id: string; history: SchedulerJobRun[]; total: number; has_more?: boolean; next_before_id?: number | null }>(
       `/admin/scheduler/jobs/${encodeURIComponent(jobId)}/history?${q}`,
       { signal, cache: "no-store" },
       { cacheRead: false, dedupe: false },

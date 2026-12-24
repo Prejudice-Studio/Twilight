@@ -1788,6 +1788,10 @@ func (a *App) handleEmbyURLs(w http.ResponseWriter, r *http.Request, _ Params) {
 		ok(w, "OK", map[string]any{"lines": []any{}, "whitelist_lines": []any{}, "requires_emby_account": false, "requires_renewal": false, "emby_disabled_by_expiry": false})
 		return
 	}
+	if u.Role == store.RoleNormal && u.EmbyID != "" && u.EmbyDisabled {
+		ok(w, "OK", map[string]any{"lines": []any{}, "whitelist_lines": []any{}, "requires_emby_account": false, "requires_renewal": false, "emby_disabled": true, "emby_disabled_by_expiry": false})
+		return
+	}
 	lines := []map[string]string{}
 	for _, line := range a.cfg().EmbyURLList {
 		lines = append(lines, map[string]string{"name": line.Name, "url": line.URL})

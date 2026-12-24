@@ -116,6 +116,47 @@ func (s *Store) ReadSchedulerHistory(ctx context.Context, jobID string, limit in
 	return s.readSchedulerOverview(ctx, []string{jobID}, limit, true)
 }
 
+func (s *Store) ReadSchedulerHistoryPage(ctx context.Context, jobID string, beforeID int64, limit int) ([]SchedulerRun, bool, error) {
+	if limit < 1 || limit > 20 {
+		limit = 20
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	rows, err := s.db.QueryContext(ctx, `SELECT `+queuedRunColumns+` FROM twilight_job_runs WHERE job_id=$1 AND ($2<=0 OR id<$2) ORDER BY id DESC LIMIT $3`, jobID, beforeID, limit+1)
+	if err != nil {
+		return nil, false, err
+	}
+	var current []SchedulerRun
+	for rows.Next() {
+		run, scanErr := scanQueuedRun(rows.Scan)
+		if scanErr != nil {
+			_ = rows.Close()
+			return nil, false, scanErr
+		}
+		current = append(current, run)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, false, err
+	}
+	_ = rows.Close()
+
+	s.mu.RLock()
+	legacy := make([]SchedulerRun, 0, len(s.state.SchedulerRuns))
+	for _, run := range s.state.SchedulerRuns {
+		if run.JobID == jobID && (beforeID <= 0 || run.ID < beforeID) {
+			legacy = append(legacy, cloneSchedulerRun(run))
+		}
+	}
+	s.mu.RUnlock()
+	merged := mergeSchedulerHistory(legacy, current)
+	hasMore := len(merged) > limit
+	if hasMore {
+		merged = merged[:limit]
+	}
+	return merged, hasMore, nil
+}
+
 func (s *Store) readSchedulerOverview(ctx context.Context, jobIDs []string, limit int, includeLogs bool) (SchedulerOverview, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -199,11 +240,9 @@ func (s *Store) EnqueueSchedulerRun(ctx context.Context, run SchedulerRun, expec
 	if err = json.Unmarshal(raw, &state); err != nil {
 		return run, false, err
 	}
-	// Queued cancellations never pass through Finish. Prune here as well so
-	// repeated submit/cancel cycles cannot permanently exhaust queue capacity.
-	if _, err = tx.ExecContext(ctx, pruneSchedulerHistorySQL); err != nil {
-		return run, false, err
-	}
+	// Retention uses the live Scheduler policy and is applied by the scheduler
+	// daemon / worker completion path. Do not apply a second hard-coded policy
+	// here while enqueueing a new run.
 	// Capacity and scheduling decisions need metadata only, never old logs.
 	rows, err := tx.QueryContext(ctx, `SELECT id,status,owner,lease_until,heartbeat_at,created_at,payload - 'logs' - 'summary' FROM twilight_job_runs`)
 	if err != nil {
@@ -367,15 +406,6 @@ func (s *Store) RecordSchedulerConfigRevision(ctx context.Context, id int64, own
 	return err
 }
 
-// Retain the newest 100 rows per job plus its latest automatic watermark.
-// Active commands are never removed, even when restoring historical data.
-const pruneSchedulerHistorySQL = `DELETE FROM twilight_job_runs WHERE id IN (
-SELECT id FROM (
- SELECT id,status,row_number() OVER(PARTITION BY job_id ORDER BY id DESC) recent,
- max(id) FILTER(WHERE payload->>'type'='auto') OVER(PARTITION BY job_id) latest_auto
- FROM twilight_job_runs
-) history WHERE recent>100 AND status NOT IN ('queued','running','cancel_requested') AND id<>COALESCE(latest_auto,0))`
-
 func (s *Store) FinishSchedulerRun(ctx context.Context, run SchedulerRun, owner string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -399,10 +429,49 @@ WHERE id=$1 AND owner=$2 AND status IN ('running','cancel_requested') AND lease_
 	if n == 0 {
 		return ErrConflict
 	}
-	// Keep a bounded history per job, retaining the latest automatic record so
-	// manual activity cannot erase the automatic scheduling watermark.
-	_, err = s.db.ExecContext(ctx, `DELETE FROM twilight_job_runs WHERE job_id=$1 AND status NOT IN ('queued','running','cancel_requested') AND id NOT IN (SELECT id FROM twilight_job_runs WHERE job_id=$1 ORDER BY id DESC LIMIT 100) AND id <> COALESCE((SELECT max(id) FROM twilight_job_runs WHERE job_id=$1 AND payload->>'type'='auto'),0)`, run.JobID)
-	return err
+	return nil
+}
+
+func (s *Store) PruneSchedulerHistory(ctx context.Context, maxEntries, retentionDays int) (int64, error) {
+	if maxEntries <= 0 {
+		maxEntries = 100
+	}
+	if maxEntries > 10000 {
+		maxEntries = 10000
+	}
+	if retentionDays < 0 {
+		retentionDays = 0
+	}
+	if retentionDays > 3650 {
+		retentionDays = 3650
+	}
+	cutoff := int64(0)
+	if retentionDays > 0 {
+		cutoff = time.Now().Add(-time.Duration(retentionDays) * 24 * time.Hour).Unix()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	result, err := s.db.ExecContext(ctx, `
+WITH completed AS (
+	SELECT id, job_id, status, created_at, payload,
+	       row_number() OVER (PARTITION BY job_id ORDER BY id DESC) AS position,
+	       max(id) FILTER (WHERE payload->>'type'='auto') OVER (PARTITION BY job_id) AS latest_auto
+	FROM twilight_job_runs
+	WHERE status NOT IN ('queued','running','cancel_requested')
+), expired AS (
+	SELECT id FROM completed
+	WHERE id <> COALESCE(latest_auto, 0)
+	  AND (position > $1 OR ($2 > 0 AND CASE
+		WHEN payload->>'finished_at' ~ '^-?[0-9]+$' THEN (payload->>'finished_at')::bigint
+		ELSE created_at
+	  END < $2))
+)
+DELETE FROM twilight_job_runs WHERE id IN (SELECT id FROM expired)`, maxEntries, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	removed, err := result.RowsAffected()
+	return removed, err
 }
 
 // A restore never resumes archived commands. Refuse to replace a live worker's

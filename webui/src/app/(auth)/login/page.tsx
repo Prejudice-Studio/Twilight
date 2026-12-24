@@ -17,6 +17,7 @@ import { useCopy } from "@/lib/copy";
 import { TwoFactorLogin } from "@/components/two-factor-login";
 import type { TwoFactorChallenge } from "@/lib/two-factor";
 import { TelegramLogin } from "@/components/telegram-login";
+import { api } from "@/lib/api";
 import { AuthBrand, AUTH_PRIMARY_BTN, AUTH_GHOST_LINK } from "../auth-ui";
 
 function loginRedirectTarget(): string {
@@ -39,6 +40,19 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [qrBusy, setQrBusy] = useState(false);
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [registrationAvailable, setRegistrationAvailable] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.getRegisterAvailability(controller.signal).then((res) => {
+      if (!controller.signal.aborted && res.success && res.data) {
+        setRegistrationAvailable(Boolean(res.data.can_register ?? res.data.register_mode));
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setRegistrationAvailable(false);
+    });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (systemInfo?.setup?.available) {
@@ -195,12 +209,12 @@ export default function LoginPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-2 text-sm">
+      {registrationAvailable && <div className="flex items-center justify-center gap-2 text-sm">
         <span className="text-foreground">{t("auth.login.noAccount")}</span>
         <Link href="/register" className={AUTH_GHOST_LINK}>
           {t("auth.login.createAccount")}
         </Link>
-      </div>
+      </div>}
     </>
   );
 }

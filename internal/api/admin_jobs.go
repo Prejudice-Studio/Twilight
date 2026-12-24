@@ -16,7 +16,8 @@ import (
 
 const (
 	telegramMembershipSchedulerCheckTimeout = 8 * time.Second
-	telegramMembershipMaxCheckConcurrency   = 64
+	telegramMembershipMaxCheckConcurrency   = 16
+	telegramMembershipRetryCount            = 2
 )
 
 type telegramMembershipCheckResult struct {
@@ -24,6 +25,7 @@ type telegramMembershipCheckResult struct {
 	missing    []string
 	updates    []store.TelegramRosterUpdate
 	err        error
+	retries    int
 }
 
 // telegramMembershipOptions 是群成员巡检的运行参数。
@@ -121,6 +123,11 @@ func (a *App) enforceTelegramMembershipWithOptions(ctx context.Context, opts tel
 		result["terminated"] = true
 		return result, append(logs, "job terminated"), err
 	}
+	checkRetries := 0
+	for _, check := range checks {
+		checkRetries += check.retries
+	}
+	result["check_retries"] = checkRetries
 	// 群组层级错误（群 ID 配错、Bot 被踢或没有权限）：任何一个用户的检查命中就说明
 	// 本轮结果不可信，整轮中止并以失败回报，不停用、不启用、也不写花名册。
 	for _, check := range checks {
@@ -369,7 +376,7 @@ func (a *App) telegramMembershipCheckConcurrency(total int) int {
 	}
 	concurrency := a.cfg().TelegramGroupCheckConcurrency
 	if concurrency <= 0 {
-		concurrency = 24
+		concurrency = 8
 	}
 	concurrency = clamp(concurrency, 1, telegramMembershipMaxCheckConcurrency)
 	if concurrency > total {
@@ -398,8 +405,8 @@ func (a *App) checkTelegramMemberships(ctx context.Context, telegramIDs []int64,
 					results <- telegramMembershipCheckResult{telegramID: telegramID, err: err}
 					continue
 				}
-				missing, updates, err := a.telegramMembershipMissingForScheduler(ctx, telegramID, chats)
-				results <- telegramMembershipCheckResult{telegramID: telegramID, missing: missing, updates: updates, err: err}
+				missing, updates, retries, err := a.telegramMembershipMissingForScheduler(ctx, telegramID, chats)
+				results <- telegramMembershipCheckResult{telegramID: telegramID, missing: missing, updates: updates, retries: retries, err: err}
 			}
 		}()
 	}
@@ -428,35 +435,26 @@ func (a *App) checkTelegramMemberships(ctx context.Context, telegramIDs []int64,
 	return checks, rosterUpdates, nil
 }
 
-func (a *App) telegramMembershipMissingForScheduler(ctx context.Context, telegramID int64, chats []string) ([]string, []store.TelegramRosterUpdate, error) {
+func (a *App) telegramMembershipMissingForScheduler(ctx context.Context, telegramID int64, chats []string) ([]string, []store.TelegramRosterUpdate, int, error) {
 	missing := []string{}
 	updates := []store.TelegramRosterUpdate{}
+	retriesTotal := 0
 	if len(chats) == 0 || telegramID == 0 {
-		return missing, updates, nil
+		return missing, updates, retriesTotal, nil
 	}
 	for _, chatID := range chats {
 		if err := ctx.Err(); err != nil {
-			return missing, updates, err
+			return missing, updates, retriesTotal, err
 		}
-		member, err := a.telegramGetChatMemberWithTimeout(ctx, chatID, telegramID, telegramMembershipSchedulerCheckTimeout)
+		member, userMissing, retries, err := a.checkTelegramMembershipChat(ctx, chatID, telegramID)
+		retriesTotal += retries
 		if err != nil {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return missing, updates, ctxErr
-			}
-			// 只把明确的用户层级错误当成不在群；群组层级错误（群 ID 错、Bot 被踢）
-			// 原样上抛，由 enforceTelegramMembership 中止整轮。
-			switch classifyTelegramMembershipError(err) {
-			case telegramMembershipErrUserMissing:
-				missing = append(missing, chatID)
-				updates = append(updates, store.TelegramRosterUpdate{ChatID: chatID, TelegramID: telegramID, Status: "left"})
-				continue
-			case telegramMembershipErrChatLevel:
-				return missing, updates, &telegramChatLevelError{ChatID: chatID, Err: err}
-			}
-			if !telegramRateLimitPauseContext(ctx, err) {
-				return missing, updates, ctx.Err()
-			}
-			return missing, updates, err
+			return missing, updates, retriesTotal, err
+		}
+		if userMissing {
+			missing = append(missing, chatID)
+			updates = append(updates, store.TelegramRosterUpdate{ChatID: chatID, TelegramID: telegramID, Status: "left"})
+			continue
 		}
 		status := strings.ToLower(member.Status)
 		if status == "left" || status == "kicked" {
@@ -466,7 +464,65 @@ func (a *App) telegramMembershipMissingForScheduler(ctx context.Context, telegra
 		}
 		updates = append(updates, store.TelegramRosterUpdate{ChatID: chatID, TelegramID: telegramID, Status: firstNonEmpty(status, "member"), IsBot: member.User.IsBot})
 	}
-	return missing, updates, nil
+	return missing, updates, retriesTotal, nil
+}
+
+func (a *App) checkTelegramMembershipChat(ctx context.Context, chatID string, telegramID int64) (telegramChatMember, bool, int, error) {
+	retries := 0
+	for {
+		member, err := a.telegramGetChatMemberWithTimeout(ctx, chatID, telegramID, telegramMembershipSchedulerCheckTimeout)
+		if err == nil {
+			return member, false, retries, nil
+		}
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return telegramChatMember{}, false, retries, ctxErr
+		}
+		switch classifyTelegramMembershipError(err) {
+		case telegramMembershipErrUserMissing:
+			return telegramChatMember{}, true, retries, nil
+		case telegramMembershipErrChatLevel:
+			return telegramChatMember{}, false, retries, &telegramChatLevelError{ChatID: chatID, Err: err}
+		}
+		if retries >= telegramMembershipRetryCount || !telegramMembershipTransientError(err) {
+			return telegramChatMember{}, false, retries, err
+		}
+		if !telegramMembershipRetryPause(ctx, err, retries) {
+			return telegramChatMember{}, false, retries, ctx.Err()
+		}
+		retries++
+	}
+}
+
+func telegramMembershipTransientError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	if _, ok := telegramRetryAfterFromError(err); ok || strings.Contains(message, "too many requests") || strings.Contains(message, "429") {
+		return true
+	}
+	for _, marker := range []string{"timeout", "temporarily", "connection reset", "connection refused", "remote status 5", "service unavailable", "bad gateway", "unexpected eof", "unexpected end of json"} {
+		if strings.Contains(message, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func telegramMembershipRetryPause(ctx context.Context, err error, attempt int) bool {
+	message := strings.ToLower(err.Error())
+	if _, ok := telegramRetryAfterFromError(err); ok || strings.Contains(message, "too many requests") || strings.Contains(message, "429") {
+		return telegramRateLimitPauseContext(ctx, err)
+	}
+	delay := time.Duration(250*(1<<attempt)) * time.Millisecond
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
 }
 
 func (a *App) cleanupUnusedUploadAssets(maxAge time.Duration) map[string]any {

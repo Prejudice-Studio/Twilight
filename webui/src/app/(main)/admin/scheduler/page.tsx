@@ -48,6 +48,7 @@ import {
   api,
   type SchedulerJobItem,
   type SchedulerJobRun,
+  type SchedulerHistoryPolicy,
   type SchedulerSchedulePayload,
   type SchedulerTriggerSpec,
 } from "@/lib/api";
@@ -91,7 +92,7 @@ const SUMMARY_LABEL_KEYS = [
   "would_disable", "circuit_breaker_tripped", "aborted", "abort_reason", "skipped_other_disabled",
   "rejoined_emby_enabled", "rejoined_emby_enable_failed", "emby_disable_failed", "partial",
   "planned", "mirror_fixed", "skipped_manual_ban", "skipped_emby_admin", "skipped_recent",
-  "next_after_uid", "truncated",
+  "next_after_uid", "truncated", "check_retries",
 ] as const;
 
 const SUMMARY_LABEL_KEY_SET = new Set<string>(SUMMARY_LABEL_KEYS);
@@ -114,6 +115,16 @@ function formatSummaryValue(t: TFunc, value: unknown): string {
 function formatRunType(t: TFunc, run?: SchedulerJobRun | null): string {
   const type = run?.type || (run?.trigger === "manual" ? "manual" : "auto");
   return type === "manual" ? t("adminScheduler.runTypeManual") : t("adminScheduler.runTypeAuto");
+}
+
+function formatRunTrigger(t: TFunc, trigger?: string): string {
+  switch (trigger) {
+    case "scheduler": return t("adminScheduler.triggerScheduled");
+    case "scheduler_retry": return t("adminScheduler.triggerRetry");
+    case "startup": return t("adminScheduler.triggerStartup");
+    case "manual": return t("adminScheduler.triggerManual");
+    default: return trigger || t("adminScheduler.unknownTrigger");
+  }
 }
 
 function renderSummaryChips(t: TFunc, summary: SchedulerJobRun["summary"]) {
@@ -639,7 +650,7 @@ function MetricCard({
   icon: LucideIcon;
   label: string;
   value: string | number;
-  hint: string;
+  hint?: string;
   tone?: "default" | "sky" | "amber" | "destructive";
 }) {
   const toneClass = {
@@ -650,15 +661,15 @@ function MetricCard({
   }[tone];
 
   return (
-    <Card className="border-border/80 bg-card/70 backdrop-blur-sm">
-      <CardContent className="flex items-start gap-3 p-4">
-        <div className={`rounded-2xl p-2 ${toneClass}`}>
+    <Card className="border-border/80">
+      <CardContent className="flex items-center gap-3 p-3 sm:p-4">
+        <div className={`rounded-lg p-2 ${toneClass}`}>
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="mt-1 truncate text-xl font-semibold tabular-nums">{value}</p>
-          <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>
+          <p className="mt-0.5 truncate text-lg font-semibold tabular-nums">{value}</p>
+          {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
         </div>
       </CardContent>
     </Card>
@@ -680,6 +691,7 @@ export default function AdminSchedulerPage() {
   const { t } = useCopy();
   const [jobs, setJobs] = useState<SchedulerJobItem[]>([]);
   const [schedulerTimezone, setSchedulerTimezone] = useState<string>("");
+  const [historyPolicy, setHistoryPolicy] = useState<SchedulerHistoryPolicy | null>(null);
   const [running, setRunning] = useState<Record<string, boolean>>({});
   const [terminating, setTerminating] = useState<Record<string, boolean>>({});
   const [rejoinEnabling, setRejoinEnabling] = useState(false);
@@ -690,6 +702,9 @@ export default function AdminSchedulerPage() {
   const [logsDetail, setLogsDetail] = useState<SchedulerJobRun | null>(null);
   const [logsHistory, setLogsHistory] = useState<SchedulerJobRun[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
+  const [logsMoreLoading, setLogsMoreLoading] = useState(false);
+  const [logsHistoryHasMore, setLogsHistoryHasMore] = useState(false);
+  const [logsHistoryBeforeID, setLogsHistoryBeforeID] = useState<number | null>(null);
 
   // 触发器编辑器
   const [scheduleJob, setScheduleJob] = useState<SchedulerJobItem | null>(null);
@@ -718,6 +733,7 @@ export default function AdminSchedulerPage() {
       if (!controller.signal.aborted && res.success && res.data) {
         setJobs(res.data.jobs || []);
         setSchedulerTimezone(res.data.timezone || "");
+        setHistoryPolicy(res.data.history_policy || null);
         setRunning({});
       }
       return true;
@@ -918,6 +934,9 @@ export default function AdminSchedulerPage() {
     setLogsJob(job);
     setLogsDetail(null);
     setLogsHistory([]);
+    setLogsHistoryHasMore(false);
+    setLogsHistoryBeforeID(null);
+    setLogsMoreLoading(false);
     setLogsLoading(true);
     try {
       const [detailRes, historyRes] = await Promise.all([
@@ -930,6 +949,8 @@ export default function AdminSchedulerPage() {
       }
       if (historyRes.success) {
         setLogsHistory(historyRes.data?.history || []);
+        setLogsHistoryHasMore(Boolean(historyRes.data?.has_more));
+        setLogsHistoryBeforeID(historyRes.data?.next_before_id ?? null);
       }
     } catch (err: any) {
       if (!isAbortError(err) && sequence === logsSequenceRef.current) {
@@ -941,51 +962,60 @@ export default function AdminSchedulerPage() {
     }
   };
 
+  const loadOlderLogs = async () => {
+    if (!logsJob || !logsHistoryHasMore || !logsHistoryBeforeID || logsMoreLoading) return;
+    logsAbortRef.current?.abort();
+    const controller = new AbortController();
+    logsAbortRef.current = controller;
+    const sequence = logsSequenceRef.current;
+    setLogsMoreLoading(true);
+    try {
+      const response = await api.getSchedulerJobHistory(logsJob.id, 20, controller.signal, logsHistoryBeforeID);
+      if (controller.signal.aborted || sequence !== logsSequenceRef.current) return;
+      if (response.success && response.data) {
+        setLogsHistory((current) => [...current, ...(response.data?.history || [])]);
+        setLogsHistoryHasMore(Boolean(response.data.has_more));
+        setLogsHistoryBeforeID(response.data.next_before_id ?? null);
+      }
+    } catch (err: any) {
+      if (!isAbortError(err) && sequence === logsSequenceRef.current) {
+        toast({ title: t("adminScheduler.loadLogsFailedTitle"), description: err.message || t("common.networkError"), variant: "destructive" });
+      }
+    } finally {
+      if (sequence === logsSequenceRef.current) setLogsMoreLoading(false);
+      if (logsAbortRef.current === controller) logsAbortRef.current = null;
+    }
+  };
+
   if (error) {
     return <PageError message={error} onRetry={() => void refresh()} />;
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card to-sky-500/10">
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0 space-y-3">
-              <Badge variant="outline" className="w-fit border-primary/30 bg-background/70 text-primary">
-                <CalendarClock className="mr-1 h-3.5 w-3.5" />
-                {t("adminScheduler.title")}
-              </Badge>
-              <div className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("adminScheduler.title")}</h1>
-                <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                  {t("adminScheduler.description")}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row lg:items-center">
-              {schedulerTimezone && (
-                <Badge variant="outline" className="justify-center py-2 text-xs">
-                  {t("adminScheduler.timezoneLabel", { tz: schedulerTimezone })}
-                </Badge>
-              )}
-              <Badge variant={anyRunning ? "outline" : "secondary"} className="justify-center py-2 text-xs">
-                {anyRunning ? t("adminScheduler.pollingActive") : t("adminScheduler.noRunning")}
-              </Badge>
-              <Button variant="outline" onClick={() => void refresh()} disabled={isLoading} className="bg-background/70 sm:w-auto">
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                {t("adminScheduler.refreshJobs")}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-2">
+          <CalendarClock className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <h1 className="truncate text-xl font-semibold">{t("adminScheduler.title")}</h1>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {schedulerTimezone && <span className="text-xs text-muted-foreground">{t("adminScheduler.timezoneLabel", { tz: schedulerTimezone })}</span>}
+          {historyPolicy && <span className="text-xs text-muted-foreground">{t("adminScheduler.historyPolicy", {
+            count: historyPolicy.max_entries_per_job,
+            days: historyPolicy.retention_days === 0 ? t("adminScheduler.noTimeLimit") : String(historyPolicy.retention_days),
+          })}</span>}
+          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={isLoading} className="ml-auto sm:ml-1">
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            {t("adminScheduler.refreshJobs")}
+          </Button>
+        </div>
+      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           icon={Activity}
           label={t("adminScheduler.metricRunning")}
           value={schedulerStats.runningCount}
-          hint={schedulerStats.runningCount > 0 ? t("adminScheduler.metricRunningHintActive") : t("adminScheduler.metricRunningHintIdle")}
           tone="sky"
         />
         <MetricCard
@@ -998,14 +1028,14 @@ export default function AdminSchedulerPage() {
           icon={AlertTriangle}
           label={t("adminScheduler.metricFailed")}
           value={schedulerStats.failedCount}
-          hint={schedulerStats.failedCount > 0 ? t("adminScheduler.metricFailedHintBad") : t("adminScheduler.metricFailedHintGood")}
+          hint={schedulerStats.failedCount > 0 ? t("adminScheduler.metricFailedHintBad") : undefined}
           tone={schedulerStats.failedCount > 0 ? "destructive" : "default"}
         />
         <MetricCard
           icon={Clock3}
           label={t("adminScheduler.metricNext")}
           value={schedulerStats.nextJob ? formatTimestamp(schedulerStats.nextJob.next_run_at) : "—"}
-          hint={schedulerStats.nextJob ? schedulerStats.nextJob.name : t("adminScheduler.metricNextHintEmpty")}
+          hint={schedulerStats.nextJob?.name}
           tone="amber"
         />
       </div>
@@ -1028,11 +1058,8 @@ export default function AdminSchedulerPage() {
               </CardContent>
             </Card>
           )}
-          <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/70 p-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 px-1">
-              <p className="text-sm font-medium">{t("adminScheduler.jobListTitle")}</p>
-              <p className="text-xs text-muted-foreground">{t("adminScheduler.jobListHint")}</p>
-            </div>
+          <div className="flex flex-col gap-2 border-b border-border/70 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium">{t("adminScheduler.jobListTitle")}</p>
             <Tabs value={jobView} onValueChange={(value) => setJobView(value as JobView)}>
               <TabsList className="stable-tabs grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:w-auto sm:grid-cols-none">
                 <TabsTrigger value="all" className="gap-1.5 px-3">
@@ -1066,7 +1093,7 @@ export default function AdminSchedulerPage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
               {filteredJobs.map((job) => {
                 const lr = job.last_run;
                 const isRunning = jobIsRunning(job, running);
@@ -1077,7 +1104,7 @@ export default function AdminSchedulerPage() {
                     ? "border-destructive/35"
                     : "border-border/80";
                 return (
-                  <Card key={job.id} className={`flex flex-col overflow-hidden bg-card/70 backdrop-blur-sm ${cardClass}`}>
+                  <Card key={job.id} className={`flex flex-col overflow-hidden ${cardClass}`}>
                     <CardHeader className="space-y-3 border-b border-border/60 bg-muted/15 pb-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge t={t} job={job} isRunning={isRunning} />
@@ -1101,8 +1128,8 @@ export default function AdminSchedulerPage() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className="flex flex-1 flex-col gap-4 p-4">
-                      <div className="grid gap-2 rounded-2xl border border-border/60 bg-muted/20 p-3 text-xs sm:grid-cols-2">
+                    <CardContent className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+                      <div className="grid gap-2 rounded-xl border border-border/60 bg-muted/20 p-2.5 text-xs sm:grid-cols-2">
                         <div className="flex min-w-0 items-center gap-2">
                           <CalendarClock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           <span className="truncate">{t("adminScheduler.triggerLabel")}{describeTriggerSpec(t, job.trigger_spec)}</span>
@@ -1121,7 +1148,7 @@ export default function AdminSchedulerPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-2xl border border-border/60 bg-background/55 p-3 text-xs">
+                      <div className="rounded-xl border border-border/60 p-3 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-medium">{t("adminScheduler.lastRunTitle")}</p>
                           {lr ? (
@@ -1138,6 +1165,8 @@ export default function AdminSchedulerPage() {
                             <p><span className="text-muted-foreground">{t("adminScheduler.finishedLabel")}</span>{formatTimestamp(lr.finished_at)}</p>
                             <p><span className="text-muted-foreground">{t("adminScheduler.durationLabel")}</span>{formatDuration(lr.started_at, lr.finished_at)}</p>
                             <p><span className="text-muted-foreground">{t("adminScheduler.typeLabel")}</span>{formatRunType(t, lr)}{lr.trigger === "startup" ? t("adminScheduler.atStartup") : ""}</p>
+                            <p><span className="text-muted-foreground">{t("adminScheduler.triggerSourceLabel")}</span>{formatRunTrigger(t, lr.trigger)}</p>
+                            {lr.message && <p className="break-words"><span className="text-muted-foreground">{t("adminScheduler.messageLabel")}</span>{lr.message}</p>}
                             {lr.error && <p className="break-words text-destructive">{t("adminScheduler.errorLabel")}{lr.error}</p>}
                             {renderSummaryChips(t, lr.summary)}
                           </div>
@@ -1338,7 +1367,7 @@ export default function AdminSchedulerPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(logsJob)} onOpenChange={(open) => { if (!open) { logsSequenceRef.current++; logsAbortRef.current?.abort(); setLogsJob(null); setLogsDetail(null); setLogsHistory([]); } }}>
+      <Dialog open={Boolean(logsJob)} onOpenChange={(open) => { if (!open) { logsSequenceRef.current++; logsAbortRef.current?.abort(); setLogsJob(null); setLogsDetail(null); setLogsHistory([]); setLogsHistoryHasMore(false); setLogsHistoryBeforeID(null); setLogsMoreLoading(false); } }}>
         <DialogContent className="max-h-[85dvh] w-[92vw] max-w-3xl overflow-hidden p-0 sm:max-w-3xl">
           <DialogHeader className="border-b p-4">
             <DialogTitle>{t("adminScheduler.runLogsTitle", { name: logsJob?.name ?? "" })}</DialogTitle>
@@ -1400,11 +1429,13 @@ export default function AdminSchedulerPage() {
                               </Badge>
                               <span className="text-muted-foreground">{formatDuration(run.started_at, run.finished_at)}</span>
                               <span className="text-muted-foreground">[{formatRunType(t, run)}]</span>
+                              <span className="text-muted-foreground">{formatRunTrigger(t, run.trigger)}</span>
                               <span className="text-muted-foreground">{t("adminScheduler.logLineCount", { count: run.logs?.length || 0 })}</span>
                             </span>
                           </summary>
                           <div className="mt-2 space-y-2 border-t border-border/40 pt-2">
                             {run.error && <p className="break-words text-destructive">{t("adminScheduler.errorLabel")}{run.error}</p>}
+                            {run.message && <p className="break-words">{t("adminScheduler.messageLabel")}{run.message}</p>}
                             {renderSummaryChips(t, run.summary)}
                             {run.logs && run.logs.length > 0 ? (
                               <pre className="custom-scrollbar max-h-60 overflow-auto overscroll-contain rounded-md border border-border/60 bg-background p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words">
@@ -1417,6 +1448,12 @@ export default function AdminSchedulerPage() {
                         </details>
                       ))}
                     </div>
+                    {logsHistoryHasMore && (
+                      <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => void loadOlderLogs()} disabled={logsMoreLoading}>
+                        {logsMoreLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-2 h-4 w-4" />}
+                        {logsMoreLoading ? t("adminScheduler.loadingHistory") : t("adminScheduler.loadOlderHistory")}
+                      </Button>
+                    )}
                   </div>
                 )}
               </>

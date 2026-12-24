@@ -1085,7 +1085,7 @@ func configSectionDefs() []configSectionDef {
 			{Key: "require_group_membership", Label: "强制群成员", Type: "bool", Description: "巡检发现退群时禁用本地或 Emby"},
 			{Key: "ban_on_leave", Label: "退群封禁", Type: "bool", Description: "退群后在群组永久封禁"},
 			{Key: "auto_enable_rejoined", Label: "回群自动启用", Type: "bool", Description: "因退群被巡检停用的账号重新入群且未过期时，巡检自动重新启用 Web 账号，并恢复当时随之停用的 Emby；管理员手动停权的账号不受影响；关闭时进入人工复核"},
-			{Key: "group_check_concurrency", Label: "巡检并发", Type: "int", Description: "getChatMember 并发数"},
+			{Key: "group_check_concurrency", Label: "巡检并发", Type: "int", Description: "Telegram getChatMember 并发数，默认 8，最大 16；过高会触发限流"},
 			{Key: "membership_breaker_percent", Label: "巡检熔断比例（%）", Type: "int", Description: "单轮拟停用人数超过扫描人数的该百分比（且至少 3 人）时整轮中止、不停用任何人；0 关闭"},
 			{Key: "membership_breaker_max", Label: "巡检熔断人数", Type: "int", Description: "单轮拟停用人数超过该值时整轮中止、不停用任何人；0 关闭"},
 			{Key: "group_action_concurrency", Label: "写操作并发", Type: "int", Description: "踢出、封禁等动作并发数"},
@@ -1106,6 +1106,7 @@ func configSectionDefs() []configSectionDef {
 		{Key: "SAR", Title: "注册与求片", Description: "注册、卡码与求片配置", Category: "policy", Collapsed: true, Fields: []configFieldDef{
 			{Key: "register_mode", Label: "开放注册", Type: "bool", Description: "是否允许注册系统账号"},
 			{Key: "register_code_limit", Label: "注册必须用码", Type: "bool", Description: "注册时必须提供注册码"},
+			{Key: "register_require_email", Label: "注册必须填写邮箱", Type: "bool", Description: "启用后所有注册都必须提交邮箱；注册码不能绕过此条件"},
 			{Key: "allow_pending_register", Label: "允许待补建", Type: "bool", Description: "允许无 Emby 账号先注册"},
 			{Key: "emby_direct_register_enabled", Label: "Emby 自助注册", Type: "bool", Description: "用户可自助创建 Emby 账号"},
 			{Key: "emby_direct_register_days", Label: "自助注册天数", Type: "int", Description: "Emby 自助注册默认有效期"},
@@ -1179,6 +1180,8 @@ func configSectionDefs() []configSectionDef {
 		{Key: "Scheduler", Title: "调度器", Description: "后台任务计划", Category: "ops", Collapsed: true, Fields: []configFieldDef{
 			{Key: "enabled", Label: "启用调度", Type: "bool", Description: "启用后台任务"},
 			{Key: "tick_interval_seconds", Label: "调度间隔(秒)", Type: "int", Description: "调度器主循环检查间隔，默认 30 秒，范围 10-300"},
+			{Key: "history_max_entries", Label: "每任务日志记录条数", Type: "int", Description: "每个任务最多保留的已完成运行记录，范围 1-10000；最近一次自动运行记录会额外保留用于计算下次运行时间"},
+			{Key: "history_retention_days", Label: "任务日志保留天数", Type: "int", Description: "已完成记录超过该天数后清理；0 表示不按时间清理，仍受记录条数限制"},
 			{Key: "expired_check_time", Label: "过期检查", Type: "string", Description: "每日 HH:MM"},
 			{Key: "expiring_check_time", Label: "到期提醒检查", Type: "string", Description: "每日 HH:MM"},
 			{Key: "daily_stats_time", Label: "每日统计", Type: "string", Description: "每日 HH:MM"},
@@ -1300,7 +1303,7 @@ func configValues(cfg config.Config) map[string]map[string]any {
 			"bot_about": cfg.TelegramBotAbout, "parse_mode": cfg.TelegramParseMode, "disabled_commands": cfg.TelegramDisabledCommands, "bot_custom_commands": commandRepliesToAny(cfg.TelegramCustomCommands),
 		},
 		"SAR": {
-			"register_mode": cfg.RegisterEnabled, "register_code_limit": cfg.RegisterCodeLimit, "allow_pending_register": cfg.AllowPendingRegister,
+			"register_mode": cfg.RegisterEnabled, "register_code_limit": cfg.RegisterCodeLimit, "register_require_email": cfg.RegisterRequireEmail, "allow_pending_register": cfg.AllowPendingRegister,
 			"emby_direct_register_enabled": cfg.EmbyDirectRegisterEnabled, "emby_direct_register_days": cfg.EmbyDirectRegisterDays, "emby_user_limit": cfg.EmbyUserLimit,
 			"user_limit": cfg.UserLimit, "regcode_format": cfg.RegCodeFormat, "register_code_format": cfg.RegisterCodeFormat, "renew_code_format": cfg.RenewCodeFormat, "regcode_random_algorithm": cfg.RegCodeRandomAlgorithm, "regcode_decoy_action": firstNonEmpty(cfg.DecoyAction, "log_only"),
 			"media_request_enabled": cfg.MediaRequestEnabled, "max_concurrent_requests_per_user": cfg.MaxConcurrentRequestsPerUser, "max_concurrent_requests_global": cfg.MaxConcurrentRequestsGlobal, "auto_cleanup_no_emby": cfg.AutoCleanupNoEmby,
@@ -1332,7 +1335,7 @@ func configValues(cfg config.Config) map[string]map[string]any {
 			"email_validation_mode": cfg.EmailValidationMode, "email_whitelist": cfg.EmailWhitelist, "email_blacklist": cfg.EmailBlacklist,
 		},
 		"Security":     {"two_factor_enrollment_enabled": cfg.TwoFactorEnrollmentEnabled, "forgot_password_enabled": cfg.ForgotPasswordEnabled, "forgot_password_emby_enabled": cfg.ForgotPasswordEmbyEnabled, "forgot_password_email_enabled": cfg.ForgotPasswordEmailEnabled, "bot_internal_secret": cfg.BotInternalSecret},
-		"Scheduler":    {"enabled": cfg.SchedulerEnabled, "tick_interval_seconds": cfg.SchedulerTickIntervalSeconds, "expired_check_time": cfg.SchedulerExpiredCheckTime, "expiring_check_time": cfg.SchedulerExpiringCheckTime, "daily_stats_time": cfg.SchedulerDailyStatsTime, "session_cleanup_interval": cfg.SchedulerSessionCleanupInterval, "emby_reconcile_interval": cfg.SchedulerEmbyReconcileInterval, "cleanup_no_emby_time": cfg.SchedulerCleanupNoEmbyTime, "timezone": cfg.SchedulerTimezone, "group_membership_check_time": cfg.SchedulerGroupMembershipCheckTime, "telegram_bindings_check_time": cfg.SchedulerTelegramBindingsCheckTime, "failure_notify": cfg.SchedulerFailureNotify, "retry_failed_after_minutes": cfg.SchedulerRetryFailedAfterMinutes, "auto_backup_enabled": cfg.SchedulerAutoBackupEnabled, "auto_backup_time": cfg.SchedulerAutoBackupTime, "auto_backup_keep": cfg.SchedulerAutoBackupKeep, "cleanup_pending_emby_time": cfg.SchedulerCleanupPendingEmbyTime, "cleanup_unused_uploads_time": cfg.SchedulerCleanupUnusedUploadsTime, "cleanup_audit_logs_time": cfg.SchedulerCleanupAuditLogsTime, "cleanup_ticket_images_time": cfg.SchedulerCleanupTicketImagesTime},
+		"Scheduler":    {"enabled": cfg.SchedulerEnabled, "tick_interval_seconds": cfg.SchedulerTickIntervalSeconds, "history_max_entries": cfg.SchedulerHistoryMaxEntries, "history_retention_days": cfg.SchedulerHistoryRetentionDays, "expired_check_time": cfg.SchedulerExpiredCheckTime, "expiring_check_time": cfg.SchedulerExpiringCheckTime, "daily_stats_time": cfg.SchedulerDailyStatsTime, "session_cleanup_interval": cfg.SchedulerSessionCleanupInterval, "emby_reconcile_interval": cfg.SchedulerEmbyReconcileInterval, "cleanup_no_emby_time": cfg.SchedulerCleanupNoEmbyTime, "timezone": cfg.SchedulerTimezone, "group_membership_check_time": cfg.SchedulerGroupMembershipCheckTime, "telegram_bindings_check_time": cfg.SchedulerTelegramBindingsCheckTime, "failure_notify": cfg.SchedulerFailureNotify, "retry_failed_after_minutes": cfg.SchedulerRetryFailedAfterMinutes, "auto_backup_enabled": cfg.SchedulerAutoBackupEnabled, "auto_backup_time": cfg.SchedulerAutoBackupTime, "auto_backup_keep": cfg.SchedulerAutoBackupKeep, "cleanup_pending_emby_time": cfg.SchedulerCleanupPendingEmbyTime, "cleanup_unused_uploads_time": cfg.SchedulerCleanupUnusedUploadsTime, "cleanup_audit_logs_time": cfg.SchedulerCleanupAuditLogsTime, "cleanup_ticket_images_time": cfg.SchedulerCleanupTicketImagesTime},
 		"SystemUpdate": {"auto_update_enabled": cfg.SystemUpdateEnabled, "repo_url": cfg.SystemUpdateRepoURL, "branch": cfg.SystemUpdateBranch, "restart_services": cfg.SystemUpdateRestartServices, "auto_update_trigger_type": cfg.SystemUpdateTriggerType, "auto_update_interval_hours": cfg.SystemUpdateIntervalHours, "auto_update_time": cfg.SystemUpdateTime},
 		"Notification": {"login_telegram_enabled": cfg.LoginNotifyTelegramEnabled, "login_email_enabled": cfg.LoginNotifyEmailEnabled, "expiry_telegram_enabled": cfg.ExpiryNotifyTelegramEnabled, "expiry_email_enabled": cfg.ExpiryNotifyEmailEnabled, "ticket_telegram_enabled": cfg.TicketNotifyTelegramEnabled, "ticket_email_enabled": cfg.TicketNotifyEmailEnabled, "scheduler_telegram_enabled": cfg.SchedulerNotifyTelegramEnabled, "scheduler_email_enabled": cfg.SchedulerNotifyEmailEnabled, "enabled": cfg.NotificationEnabled, "expiry_remind_days": cfg.NotificationExpiryRemindDays, "login_notify_telegram_template": cfg.LoginNotifyTelegramTemplate, "login_notify_email_subject_template": cfg.LoginNotifyEmailSubjectTemplate, "login_notify_email_body_template": cfg.LoginNotifyEmailBodyTemplate},
 		"Ticket":       {"enabled": cfg.TicketSystemEnabled, "types": cfg.TicketTypes, "user_open_limit": cfg.TicketUserOpenLimit, "global_open_limit": cfg.TicketGlobalOpenLimit, "image_max_size": cfg.TicketImageMaxSize, "image_max_count": cfg.TicketImageMaxCount, "image_retention_days": cfg.TicketImageRetentionDays, "notify_telegram_template": cfg.TicketNotifyTelegramTemplate},

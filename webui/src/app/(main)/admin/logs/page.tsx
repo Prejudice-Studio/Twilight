@@ -22,11 +22,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type RuntimeLogEntry, type RuntimeStatus } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useCopy } from "@/lib/copy";
+import type { MessageKey } from "@/lib/copy";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 function formatTime(seconds: number | undefined, unknown: string) {
   if (!seconds) return unknown;
   return new Date(seconds * 1000).toLocaleString();
+}
+
+function serviceStateLabel(state: string | undefined, t: (key: MessageKey) => string) {
+  switch (state) {
+    case "running": return t("adminLogs.serviceRunning");
+    case "degraded": return t("adminLogs.serviceDegraded");
+    case "disabled": return t("adminLogs.serviceDisabled");
+    case "not_configured": return t("adminLogs.serviceNotConfigured");
+    case "starting": return t("adminLogs.serviceStarting");
+    default: return t("adminLogs.serviceOffline");
+  }
 }
 
 function formatDuration(total: number | undefined, units: { second: string; minute: string; hour: string; day: string }) {
@@ -327,6 +339,30 @@ export default function AdminRuntimeLogsPage() {
             </CardContent>
           </Card>
         )}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {(["bot", "scheduler"] as const).map((service) => {
+          const item = status?.services?.[service];
+          const state = serviceStateLabel(item?.state, t);
+          const healthy = item?.state === "running";
+          return (
+            <Card key={service}>
+              <CardHeader className="flex flex-row items-center justify-between gap-3 p-4 pb-2">
+                <CardTitle className="text-base">{service === "bot" ? t("adminLogs.botService") : t("adminLogs.schedulerService")}</CardTitle>
+                <Badge variant={healthy ? "success" : item?.state === "degraded" ? "secondary" : "destructive"}>{state}</Badge>
+              </CardHeader>
+              <CardContent className="space-y-1 px-4 pb-4 text-xs text-muted-foreground">
+                <p>{t("adminLogs.serviceHeartbeat")}: {formatTime(item?.heartbeat_at ?? undefined, t("adminLogs.unknown"))}</p>
+                <p>{t("adminLogs.serviceProcess")}: {item?.process_online ? t("adminLogs.serviceRunning") : t("adminLogs.serviceOffline")}</p>
+                {service === "bot" && <>
+                  <p>{t("adminLogs.botLastSuccess")}: {formatTime(item?.last_ok_at ?? undefined, t("adminLogs.unknown"))}</p>
+                  <p>{t("adminLogs.botLastError")}: {formatTime(item?.last_error_at ?? undefined, t("adminLogs.unknown"))}</p>
+                </>}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       <Card className="overflow-hidden">

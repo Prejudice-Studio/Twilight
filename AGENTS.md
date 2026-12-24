@@ -167,6 +167,7 @@ Use this index before broad search. Line numbers drift, so search by function na
 | `AuditLog` / `ViolationLog` | audit rows live in `twilight_audit_logs`; violation evidence remains in the state document |
 | `Device` / `LoginLog` | device trust/block state and login history |
 | `SchedulerRun` | job run status, logs, summaries |
+| `ServiceHeartbeat` | Bot and Scheduler process heartbeats live in `twilight_service_heartbeats`; operational state is excluded from business migration snapshots |
 | `EmbyActivityLog` | ActivityLog entries synced from Emby and stored for audit/history |
 | `TelegramRosterEntry` | Runtime rows live in `twilight_telegram_roster`; `State.TelegramRoster` is import/export compatibility only |
 | `Migration snapshot` | `ExportMigrationFiles` reads the state document and dedicated business tables in one repeatable-read transaction; active sessions are intentionally excluded |

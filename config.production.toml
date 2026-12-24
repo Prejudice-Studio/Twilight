@@ -147,7 +147,7 @@ require_group_membership = false
 # 巡检时间由 [Scheduler] group_membership_check_time 决定（每日 HH:MM），
 # 也可以在后台「定时任务」里改成按间隔执行
 # 群组巡检 get_chat_member 并发数；过高可能触发 Telegram 限流
-group_check_concurrency = 24
+group_check_concurrency = 8
 # 群组巡检熔断：单轮拟停用人数超过扫描人数的该百分比（且至少 3 人），或超过绝对人数时，
 # 整轮中止、不停用任何人，并把任务标记为失败。群 ID 配错、Bot 被踢出群导致的
 # "chat not found" 等群组层级错误同样会让整轮中止。0 表示关闭对应的一项。
@@ -185,6 +185,7 @@ bot_custom_commands = []
 [SAR]
 # 是否开放注册；首次部署强烈建议保持 false，后台开管理员后再放开
 register_mode = false
+register_require_email = false
 # 是否强制必须使用注册码
 register_code_limit = false
 # 最大已注册用户数；超过后停止接收新注册
@@ -379,6 +380,10 @@ timezone = "Asia/Shanghai"
 enabled = true
 # 主循环检查间隔（秒，10-300）
 tick_interval_seconds = 30
+# 已完成运行记录按每个任务分别保留；最近自动运行记录会额外留下用于计算下次运行时间
+history_max_entries = 100
+# 0 表示只按条数清理，不按时间清理
+history_retention_days = 90
 # 过期用户清理（HH:MM，默认值）
 expired_check_time = "03:00"
 # 即将过期提醒（默认值）

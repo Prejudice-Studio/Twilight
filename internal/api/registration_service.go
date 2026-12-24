@@ -127,6 +127,7 @@ func (a *App) handleRegistrationAvailability(w http.ResponseWriter, r *http.Requ
 		"enabled":                      a.cfg().RegisterEnabled,
 		"register_mode":                a.cfg().RegisterEnabled,
 		"can_register":                 canRegister,
+		"requires_email":               a.cfg().RegisterRequireEmail,
 		"requires_reg_code":            a.cfg().RegisterCodeLimit,
 		"available":                    available,
 		"message":                      message,
@@ -198,6 +199,9 @@ func (a *App) registerUser(input registrationInput, now int64) (registrationResu
 	if err := validate.ValidatePasswordStrength(input.Password); err != nil {
 		return registrationResult{}, registrationFail(400, ErrPasswordWeak, err.Error())
 	}
+	if a.cfg().RegisterRequireEmail && strings.TrimSpace(input.Email) == "" {
+		return registrationResult{}, registrationFail(400, ErrEmailInvalid, "注册必须填写邮箱")
+	}
 	hash, err := hashPasswordThrottled(input.Password)
 	if err != nil {
 		return registrationResult{}, registrationFail(500, ErrPasswordHashFailed, "密码处理失败")
@@ -248,6 +252,9 @@ func (a *App) registerUserLocked(input registrationInput, now int64) (registrati
 		if a.store().EmailAlreadyUsed(input.Email) {
 			return registrationResult{}, registrationFail(409, ErrEmailConflict, "该邮箱已被其他账号使用")
 		}
+	}
+	if a.cfg().RegisterRequireEmail && input.Email == "" {
+		return registrationResult{}, registrationFail(400, ErrEmailInvalid, "注册必须填写邮箱")
 	}
 	bootstrapMode := currentUsers == 0
 	// 配置文件里的管理员用户名只在空库首位注册时可用（这是“首位注册者成为管理员”

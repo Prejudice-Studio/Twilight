@@ -32,7 +32,7 @@ cmd/twilight
 
 ## PostgreSQL 与状态
 
-主要业务对象由 `internal/store.State` 管理，并作为 JSONB 保存在 `twilight_state` 单行中。审计日志、运行日志、会话、Telegram 花名册及运行游标等高写入或独立生命周期数据使用专表。历史播放数据仅为既有备份的迁移兼容保留，不再由 ActivityLog 同步生成，也没有排行榜或播放历史查询接口。
+主要业务对象由 `internal/store.State` 管理，并作为 JSONB 保存在 `twilight_state` 单行中。审计日志、运行日志、会话、Telegram 花名册及运行游标、Bot/Scheduler 服务心跳等高写入或独立生命周期数据使用专表。历史播放数据仅为既有备份的迁移兼容保留，不再由 ActivityLog 同步生成，也没有排行榜或播放历史查询接口。
 
 `Store` 只通过 `store.OpenPostgres` 创建。各 API 请求在鉴权前刷新一次状态版本；Telegram 在非空更新批次边界刷新，调度任务在执行边界刷新。状态更新使用版本守卫防止多进程覆盖彼此修改。不要绕过 Store 直接写业务 JSONB；人工 SQL 更新必须遵守版本机制。
 
@@ -46,9 +46,11 @@ Emby ActivityLog 只作为管理员审查记录保存。首页在线人数仅统
 
 ## 调度与运行日志
 
-Scheduler 使用 PostgreSQL 持久队列，worker 按租约领取任务，支持有界并发、取消请求、历史记录和计划 revision。取消为协作式操作，不能撤销已经发生的远端副作用。修改任务执行边界时同步更新[开发指南](../guides/development.md)及调度 API 文档。
+Scheduler 使用 PostgreSQL 持久队列，worker 按租约领取任务，支持有界并发、取消请求、历史记录和计划 revision。已完成记录默认每任务最多保留 100 条、保留 90 天，可通过 `[Scheduler].history_max_entries` 和 `history_retention_days` 调整；活动记录和最近一次自动运行水位不清理。取消为协作式操作，不能撤销已经发生的远端副作用。修改任务执行边界时同步更新[开发指南](../guides/development.md)及调度 API 文档。
 
 Go 进程日志通过统一 zap logger 写入标准输出和 `twilight_runtime_logs`。管理端只提供有界的日志查询和实时增量读取，不接受任意路径或文件名来读日志。成功的快速 HTTP 请求不会逐条保存为运行日志。
+
+管理员实时日志页同时展示 Telegram Bot 与 Scheduler 的共享 PostgreSQL 心跳。Bot 每 5 秒、Scheduler 每 5 秒更新一次；超过各自失联阈值后显示离线。Bot 卡片还展示最近成功轮询与最近异常时间，便于区分进程存活和上游轮询异常。
 
 ## 验证与 CI
 

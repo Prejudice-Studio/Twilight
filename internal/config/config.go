@@ -200,6 +200,7 @@ type Config struct {
 
 	RegisterEnabled                 bool
 	RegisterCodeLimit               bool
+	RegisterRequireEmail            bool
 	AllowPendingRegister            bool
 	EmbyDirectRegisterEnabled       bool
 	EmbyDirectRegisterDays          int
@@ -298,6 +299,8 @@ type Config struct {
 	SchedulerCleanupUnusedUploadsTime string
 	SchedulerCleanupAuditLogsTime     string
 	SchedulerCleanupTicketImagesTime  string
+	SchedulerHistoryMaxEntries        int
+	SchedulerHistoryRetentionDays     int
 	SchedulerTickIntervalSeconds      int
 	SystemUpdateEnabled               bool
 	SystemUpdateRepoURL               string
@@ -454,6 +457,11 @@ func loadConfig(path string, overrides bool) (Config, error) {
 	}
 	cfg.TelegramRequireMembership = reader.boolValue(cfg.TelegramRequireMembership, "Telegram.require_group_membership", "require_group_membership")
 	cfg.TelegramGroupCheckConcurrency = reader.intValue(cfg.TelegramGroupCheckConcurrency, "Telegram.group_check_concurrency", "group_check_concurrency")
+	if cfg.TelegramGroupCheckConcurrency <= 0 {
+		cfg.TelegramGroupCheckConcurrency = 8
+	} else if cfg.TelegramGroupCheckConcurrency > 16 {
+		cfg.TelegramGroupCheckConcurrency = 16
+	}
 	cfg.TelegramGroupActionConcurrency = reader.intValue(cfg.TelegramGroupActionConcurrency, "Telegram.group_action_concurrency", "group_action_concurrency")
 	cfg.TelegramBanOnLeave = reader.boolValue(cfg.TelegramBanOnLeave, "Telegram.ban_on_leave", "ban_on_leave")
 	cfg.TelegramAutoEnableRejoined = reader.boolValue(cfg.TelegramAutoEnableRejoined, "Telegram.auto_enable_rejoined", "auto_enable_rejoined")
@@ -480,6 +488,7 @@ func loadConfig(path string, overrides bool) (Config, error) {
 	cfg.BangumiAPIURL = reader.stringValue(cfg.BangumiAPIURL, "Global.bangumi_api_url", "bangumi_api_url")
 	cfg.RegisterEnabled = reader.boolValue(cfg.RegisterEnabled, "SAR.register_mode", "Register.register_mode", "register_mode")
 	cfg.RegisterCodeLimit = reader.boolValue(cfg.RegisterCodeLimit, "SAR.register_code_limit", "Register.register_code_limit", "register_code_limit")
+	cfg.RegisterRequireEmail = reader.boolValue(cfg.RegisterRequireEmail, "SAR.register_require_email", "Register.register_require_email", "register_require_email")
 	cfg.AllowPendingRegister = reader.boolValue(cfg.AllowPendingRegister, "SAR.allow_pending_register", "Register.allow_pending_register", "allow_pending_register")
 	cfg.EmbyDirectRegisterEnabled = reader.boolValue(cfg.EmbyDirectRegisterEnabled, "SAR.emby_direct_register_enabled", "Register.emby_direct_register_enabled", "emby_direct_register_enabled")
 	cfg.EmbyDirectRegisterDays = reader.intValue(cfg.EmbyDirectRegisterDays, "SAR.emby_direct_register_days", "Register.emby_direct_register_days", "emby_direct_register_days")
@@ -592,6 +601,18 @@ func loadConfig(path string, overrides bool) (Config, error) {
 	cfg.SchedulerCleanupUnusedUploadsTime = reader.stringValue(cfg.SchedulerCleanupUnusedUploadsTime, "Scheduler.cleanup_unused_uploads_time", "cleanup_unused_uploads_time")
 	cfg.SchedulerCleanupAuditLogsTime = reader.stringValue(cfg.SchedulerCleanupAuditLogsTime, "Scheduler.cleanup_audit_logs_time", "cleanup_audit_logs_time")
 	cfg.SchedulerCleanupTicketImagesTime = reader.stringValue(cfg.SchedulerCleanupTicketImagesTime, "Scheduler.cleanup_ticket_images_time", "cleanup_ticket_images_time")
+	cfg.SchedulerHistoryMaxEntries = reader.intValue(cfg.SchedulerHistoryMaxEntries, "Scheduler.history_max_entries", "scheduler_history_max_entries")
+	cfg.SchedulerHistoryRetentionDays = reader.intValue(cfg.SchedulerHistoryRetentionDays, "Scheduler.history_retention_days", "scheduler_history_retention_days")
+	if cfg.SchedulerHistoryMaxEntries <= 0 {
+		cfg.SchedulerHistoryMaxEntries = 100
+	} else if cfg.SchedulerHistoryMaxEntries > 10000 {
+		cfg.SchedulerHistoryMaxEntries = 10000
+	}
+	if cfg.SchedulerHistoryRetentionDays < 0 {
+		cfg.SchedulerHistoryRetentionDays = 0
+	} else if cfg.SchedulerHistoryRetentionDays > 3650 {
+		cfg.SchedulerHistoryRetentionDays = 3650
+	}
 	cfg.SchedulerTickIntervalSeconds = reader.intValue(cfg.SchedulerTickIntervalSeconds, "Scheduler.tick_interval_seconds", "scheduler_tick_interval_seconds")
 	cfg.SystemUpdateEnabled = reader.boolValue(cfg.SystemUpdateEnabled, "SystemUpdate.auto_update_enabled", "auto_update_enabled")
 	cfg.SystemUpdateRepoURL = reader.stringValue(cfg.SystemUpdateRepoURL, "SystemUpdate.repo_url", "repo_url")
@@ -672,7 +693,7 @@ func defaults() Config {
 		SessionTTL:                       7 * 24 * time.Hour,
 		CookieSameSite:                   "lax",
 		TelegramAPIURL:                   "https://api.telegram.org",
-		TelegramGroupCheckConcurrency:    24,
+		TelegramGroupCheckConcurrency:    8,
 		TelegramGroupActionConcurrency:   8,
 		TelegramMembershipBreakerPercent: 20,
 		TelegramMembershipBreakerMax:     50,
@@ -685,6 +706,7 @@ func defaults() Config {
 		// 首次部署由网页初始化向导（/api/v1/setup/*）一次性创建管理员并写入
 		// [Admin].usernames；普通注册路径不会因为空数据库而自动获得管理员权限。
 		RegisterEnabled:                      false,
+		RegisterRequireEmail:                 false,
 		AllowPendingRegister:                 false,
 		EmbyDirectRegisterDays:               30,
 		EmbyUserLimit:                        -1,
@@ -738,6 +760,8 @@ func defaults() Config {
 		SchedulerCleanupUnusedUploadsTime:    "02:20",
 		SchedulerCleanupAuditLogsTime:        "04:30",
 		SchedulerCleanupTicketImagesTime:     "04:45",
+		SchedulerHistoryMaxEntries:           100,
+		SchedulerHistoryRetentionDays:        90,
 		SchedulerTickIntervalSeconds:         30,
 		SystemUpdateRepoURL:                  "https://github.com/Prejudice-Studio/Twilight.git",
 		SystemUpdateBranch:                   "main",
@@ -1147,6 +1171,9 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("TWILIGHT_EMAIL_FORCE_BIND"); v != "" {
 		cfg.EmailForceBind = boolValue(v, cfg.EmailForceBind)
+	}
+	if v := os.Getenv("TWILIGHT_REGISTER_REQUIRE_EMAIL"); v != "" {
+		cfg.RegisterRequireEmail = boolValue(v, cfg.RegisterRequireEmail)
 	}
 	if v := os.Getenv("TWILIGHT_EMAIL_CODE_LENGTH"); v != "" {
 		cfg.EmailCodeLength = intValue(v, cfg.EmailCodeLength)

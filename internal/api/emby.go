@@ -462,10 +462,31 @@ func (a *App) mirrorEmbyDisabled(uid int64, disabled bool) {
 	if cur.EmbyDisabled == disabled && cur.EmbyAutoDisabled == auto {
 		return
 	}
-	_, _ = a.store().UpdateUser(uid, func(u *store.User) error {
+	updated, err := a.store().UpdateUser(uid, func(u *store.User) error {
 		u.EmbyDisabled = disabled
 		u.EmbyAutoDisabled = auto
 		return nil
+	})
+	if err != nil {
+		return
+	}
+	action := "emby_state_enabled"
+	reason := "state_reconciled"
+	if disabled {
+		action = "emby_state_disabled"
+		if auto {
+			reason = "web_account_disabled_or_expired"
+		} else {
+			reason = "manual_emby_disable"
+		}
+	} else if cur.EmbyAutoDisabled {
+		reason = "web_account_restored"
+	}
+	a.auditSystem("system", action, updated.UID, map[string]any{
+		"emby_disabled": disabled,
+		"automatic":     auto,
+		"reason":        reason,
+		"previous":      cur.EmbyDisabled,
 	})
 }
 

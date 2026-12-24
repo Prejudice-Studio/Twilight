@@ -119,6 +119,28 @@ func (a *App) clearDelAccountPending(chatID, telegramID int64) {
 }
 
 func (a *App) RunTelegramBot(ctx context.Context) error {
+	heartbeatStop := make(chan struct{})
+	heartbeatDone := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(5 * time.Second)
+		defer ticker.Stop()
+		defer close(heartbeatDone)
+		a.touchTelegramHeartbeat()
+		for {
+			select {
+			case <-heartbeatStop:
+				return
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				a.touchTelegramHeartbeat()
+			}
+		}
+	}()
+	defer func() {
+		close(heartbeatStop)
+		<-heartbeatDone
+	}()
 	// 协程入口加 panic recover：单条 update 处理崩溃不应让整个 bot 退出。
 	defer func() {
 		if r := recover(); r != nil {

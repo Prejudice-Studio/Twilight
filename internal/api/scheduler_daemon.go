@@ -68,11 +68,31 @@ func (a *App) runSchedulerLoop(ctx context.Context) (err error) {
 	defer tick.Stop()
 	var nextDue time.Time
 	var lastInterval int
+	lastHeartbeat := time.Time{}
+	lastHistoryPrune := time.Time{}
 	for {
 		if ctx.Err() != nil {
 			return nil
 		}
 		a.reloadConfigIfChanged()
+		if time.Since(lastHeartbeat) >= 5*time.Second {
+			state := "running"
+			if !a.cfg().SchedulerEnabled {
+				state = "disabled"
+			}
+			if heartbeatErr := a.store().UpdateServiceHeartbeat("scheduler", state, 0, 0); heartbeatErr != nil {
+				zap.L().Warn("Scheduler service heartbeat update failed", zap.Error(heartbeatErr))
+			}
+			lastHeartbeat = time.Now()
+		}
+		if time.Since(lastHistoryPrune) >= time.Hour {
+			if removed, pruneErr := a.store().PruneSchedulerHistory(ctx, a.cfg().SchedulerHistoryMaxEntries, a.cfg().SchedulerHistoryRetentionDays); pruneErr != nil {
+				zap.L().Warn("scheduler history cleanup failed", zap.Error(pruneErr))
+			} else if removed > 0 {
+				zap.L().Info("scheduler history pruned", zap.Int64("removed", removed))
+			}
+			lastHistoryPrune = time.Now()
+		}
 		now := time.Now().In(a.schedulerLocation())
 		interval := clamp(a.cfg().SchedulerTickIntervalSeconds, 10, 300)
 		if interval != lastInterval {

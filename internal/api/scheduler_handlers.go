@@ -107,7 +107,13 @@ func (a *App) handleSchedulerJobs(w http.ResponseWriter, r *http.Request, _ Para
 		jobs = append(jobs, item)
 	}
 	_, offset := now.Zone()
-	ok(w, "OK", map[string]any{"jobs": jobs, "timezone": loc.String(), "utc_offset_seconds": offset})
+	ok(w, "OK", map[string]any{
+		"jobs": jobs, "timezone": loc.String(), "utc_offset_seconds": offset,
+		"history_policy": map[string]any{
+			"max_entries_per_job": clamp(a.cfg().SchedulerHistoryMaxEntries, 1, 10000),
+			"retention_days":      clamp(a.cfg().SchedulerHistoryRetentionDays, 0, 3650),
+		},
+	})
 }
 
 func (a *App) handleSchedulerTerminate(w http.ResponseWriter, r *http.Request, params Params) {
@@ -142,12 +148,17 @@ func (a *App) handleSchedulerHistory(w http.ResponseWriter, r *http.Request, par
 	// The UI only needs a short, bounded history. Do not let an arbitrary
 	// query value turn persisted log output into a large response.
 	limit := clamp(queryInt(r, "limit", 20), 1, 20)
-	runs, err := a.schedulerRunsForRead(r, params["job_id"], limit)
+	beforeID := queryInt64(r, "before_id", 0)
+	runs, hasMore, err := a.store().ReadSchedulerHistoryPage(r.Context(), params["job_id"], beforeID, limit)
 	if err != nil {
 		fail(w, http.StatusServiceUnavailable, "调度历史暂不可用")
 		return
 	}
-	ok(w, "OK", map[string]any{"job_id": params["job_id"], "history": runs, "total": len(runs)})
+	nextBeforeID := int64(0)
+	if hasMore && len(runs) > 0 {
+		nextBeforeID = runs[len(runs)-1].ID
+	}
+	ok(w, "OK", map[string]any{"job_id": params["job_id"], "history": runs, "total": len(runs), "has_more": hasMore, "next_before_id": zeroNil(nextBeforeID)})
 }
 func (a *App) handleSchedulerSchedule(w http.ResponseWriter, r *http.Request, params Params) {
 	jobID := params["job_id"]

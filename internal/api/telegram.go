@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/prejudice-studio/twilight/internal/store"
+	"go.uber.org/zap"
 )
 
 type telegramResponse struct {
@@ -27,6 +28,25 @@ type telegramResponse struct {
 	// 2 秒，对真实 30s+ 限速完全无效——批处理（kick / 提醒）变成"重试 → 再次
 	// 429 → 全部 failed"。这里抽出来后由 telegramRateLimitPause 复用。
 	Parameters telegramResponseParameters `json:"parameters"`
+}
+
+func (a *App) touchTelegramHeartbeat() {
+	a.telegramStatusMu.Lock()
+	state := "starting"
+	if a.telegramPolling {
+		state = "running"
+	}
+	if a.telegramLastErrorAt > a.telegramLastOKAt {
+		state = "degraded"
+	}
+	if !a.telegramAvailable() {
+		state = "disabled"
+	}
+	lastOKAt, lastErrorAt := a.telegramLastOKAt, a.telegramLastErrorAt
+	a.telegramStatusMu.Unlock()
+	if err := a.store().UpdateServiceHeartbeat("bot", state, lastOKAt, lastErrorAt); err != nil {
+		zap.L().Warn("Telegram service heartbeat update failed", zap.Error(err))
+	}
 }
 
 type telegramResponseParameters struct {
@@ -88,15 +108,30 @@ func (a *App) telegramEndpoint(method string) (string, error) {
 
 func (a *App) setTelegramRuntimeStatus(polling bool, err error) {
 	a.telegramStatusMu.Lock()
-	defer a.telegramStatusMu.Unlock()
 	a.telegramPolling = polling
+	state := "starting"
+	if polling {
+		state = "running"
+	}
+	var lastOKAt, lastErrorAt int64
+	if polling && err == nil {
+		a.telegramLastOKAt = time.Now().Unix()
+	}
 	if err != nil {
 		a.telegramLastError = a.telegramSanitizeError(err)
 		a.telegramLastErrorAt = time.Now().Unix()
-		return
+		state = "degraded"
+	} else if !polling {
+		a.telegramLastError = ""
 	}
-	a.telegramLastError = ""
-	a.telegramLastOKAt = time.Now().Unix()
+	lastOKAt, lastErrorAt = a.telegramLastOKAt, a.telegramLastErrorAt
+	a.telegramStatusMu.Unlock()
+	if !a.telegramAvailable() {
+		state = "disabled"
+	}
+	if updateErr := a.store().UpdateServiceHeartbeat("bot", state, lastOKAt, lastErrorAt); updateErr != nil {
+		zap.L().Warn("Telegram service heartbeat update failed", zap.Error(updateErr))
+	}
 }
 
 func (a *App) telegramRuntimeStatus() map[string]any {
@@ -104,6 +139,7 @@ func (a *App) telegramRuntimeStatus() map[string]any {
 	defer a.telegramStatusMu.Unlock()
 	return map[string]any{
 		"polling":       a.telegramPolling,
+		"state":         map[bool]string{true: "running", false: "stopped"}[a.telegramPolling],
 		"last_ok_at":    zeroNil(a.telegramLastOKAt),
 		"last_error_at": zeroNil(a.telegramLastErrorAt),
 		"last_error":    a.telegramLastError,
