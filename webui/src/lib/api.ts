@@ -651,6 +651,14 @@ class ApiClient {
     }, { apiVersion: "v2" });
   }
 
+  async updateMyEmbyUsername(newUsername: string, embyPassword: string) {
+    return this.request<{ emby_username: string }>("/settings/emby/username", {
+      method: "PUT",
+      cache: "no-store",
+      body: JSON.stringify({ new_username: newUsername, emby_password: embyPassword }),
+    }, { apiVersion: "v2" });
+  }
+
   // === 邮箱验证 ===
   // 登录态：绑定/换绑邮箱 或 改密前获取验证码（purpose 决定收件邮箱）。
   async sendEmailCode(data: { purpose: "bind" | "change_password" | "change_emby_password"; email?: string }) {

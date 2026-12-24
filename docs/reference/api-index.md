@@ -78,6 +78,7 @@ V2 基础协议入口使用 `/api/v2`，当前只提供不带秘密的能力协�
 | POST | `/api/v2/settings/email/verify` | User | 校验邮箱绑定验证码并完成当前账号邮箱验证 |
 | POST | `/api/v2/settings/password/system` | User | 修改 Web 密码；后端校验旧密码、强度、邮箱验证码和会话轮换 |
 | POST | `/api/v2/settings/password/emby` | User | 修改当前绑定的 Emby 密码；后端执行单一身份凭据和远端更新策略 |
+| PUT | `/api/v2/settings/emby/username` | User | 验证当前 Emby 密码后修改绑定账号用户名，并检查重名 |
 | POST | `/api/v2/settings/emby/bind` | User | 使用现有 Emby 凭据绑定当前账号 |
 | POST | `/api/v2/settings/emby/register` | User | 按资格创建并绑定 Emby 账号 |
 | POST | `/api/v2/settings/emby/unbind` | User | 按后端资格解除当前账号的 Emby 绑定 |

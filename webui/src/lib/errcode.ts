@@ -167,6 +167,7 @@ export type ErrCode =
   | "EMBY_CREATE_FAILED"
   | "EMBY_CREATE_NO_ID"
   | "EMBY_SET_PASSWORD_FAILED"
+  | "EMBY_USERNAME_UPDATE_FAILED"
   // === 管理员批量 / 危险操作 confirm 短语保护 ===
   | "ADMIN_EMBY_RESET_CONFIRM_REQUIRED"
   | "ADMIN_BULK_EXPIRE_CONFIRM_REQUIRED"
@@ -461,6 +462,7 @@ export const ErrCodes = {
   EmbyCreateFailed: "EMBY_CREATE_FAILED",
   EmbyCreateNoID: "EMBY_CREATE_NO_ID",
   EmbySetPasswordFailed: "EMBY_SET_PASSWORD_FAILED",
+  EmbyUsernameUpdateFailed: "EMBY_USERNAME_UPDATE_FAILED",
   // 管理员批量 / 危险操作 confirm 短语保护
   AdminEmbyResetConfirm: "ADMIN_EMBY_RESET_CONFIRM_REQUIRED",
   AdminBulkExpireConfirm: "ADMIN_BULK_EXPIRE_CONFIRM_REQUIRED",

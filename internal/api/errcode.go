@@ -272,6 +272,7 @@ const (
 	ErrEmbyAdminLinkForbidden     ErrCode = "EMBY_ADMIN_LINK_FORBIDDEN"
 	ErrEmbyLinkedOtherUser        ErrCode = "EMBY_LINKED_OTHER_USER"
 	ErrEmbyPasswordUpdateFailed   ErrCode = "EMBY_PASSWORD_UPDATE_FAILED"
+	ErrEmbyUsernameUpdateFailed   ErrCode = "EMBY_USERNAME_UPDATE_FAILED"
 	ErrEmbyUserLookupFailed       ErrCode = "EMBY_USER_LOOKUP_FAILED"
 	ErrEmbyUserNotFound           ErrCode = "EMBY_USER_NOT_FOUND"
 	ErrEmbyLatestFailed           ErrCode = "EMBY_LATEST_FAILED"

@@ -116,6 +116,10 @@ export default function SettingsPage() {
   // Password change
   const [changeSystemPwdOpen, setChangeSystemPwdOpen] = useState(false);
   const [changeEmbyPwdOpen, setChangeEmbyPwdOpen] = useState(false);
+  const [changeEmbyNameOpen, setChangeEmbyNameOpen] = useState(false);
+  const [newEmbyUsername, setNewEmbyUsername] = useState("");
+  const [currentEmbyUsernamePassword, setCurrentEmbyUsernamePassword] = useState("");
+  const [isEmbyNameLoading, setIsEmbyNameLoading] = useState(false);
 
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -656,6 +660,27 @@ export default function SettingsPage() {
       toast({ title: t("common.modifyFailed"), description: error.message, variant: "destructive" });
     } finally {
       setIsEmbyPwdLoading(false);
+    }
+  };
+
+  const handleChangeEmbyUsername = async () => {
+    const username = newEmbyUsername.trim();
+    if (!username || !currentEmbyUsernamePassword) return;
+    setIsEmbyNameLoading(true);
+    try {
+      const res = await api.updateMyEmbyUsername(username, currentEmbyUsernamePassword);
+      if (res.success && res.data) {
+        toast({ title: t("settings.embyUsernameUpdated"), variant: "success" });
+        setChangeEmbyNameOpen(false);
+        setCurrentEmbyUsernamePassword("");
+        await fetchUser({ silent: true });
+      } else {
+        toast({ title: friendlyError(res.error_code, res.message), variant: "destructive" });
+      }
+    } catch (error: any) {
+      toast({ title: t("common.modifyFailed"), description: error.message, variant: "destructive" });
+    } finally {
+      setIsEmbyNameLoading(false);
     }
   };
 
@@ -1236,10 +1261,15 @@ export default function SettingsPage() {
                 <p className="text-sm text-muted-foreground mt-1">
                   {t("settings.embyPasswordDescription")}
                 </p>
-                <Button className="mt-4" onClick={() => setChangeEmbyPwdOpen(true)} disabled={!user?.emby_id}>
-                  <Lock className="mr-2 h-4 w-4" />
-                  {t("settings.changeEmbyPassword")}
-                </Button>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button onClick={() => setChangeEmbyPwdOpen(true)} disabled={!user?.emby_id}>
+                    <Lock className="mr-2 h-4 w-4" />
+                    {t("settings.changeEmbyPassword")}
+                  </Button>
+                  <Button variant="outline" onClick={() => { setNewEmbyUsername(user?.emby_username || ""); setChangeEmbyNameOpen(true); }} disabled={!user?.emby_id}>
+                    {t("settings.changeEmbyUsername")}
+                  </Button>
+                </div>
               </div>
             </div>
           </CardContent>
@@ -1775,6 +1805,35 @@ export default function SettingsPage() {
               disabled={isEmbyPwdLoading || (embyPasswordOldPasswordRequired && !oldEmbyPassword) || !embyPwdStrength.ok || newEmbyPassword !== confirmEmbyPassword || (embyPasswordEmailGate && (!embyPwdCode.trim() || !embyPwdVerifId))}
             >
               {isEmbyPwdLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {t("settings.confirmModify")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={changeEmbyNameOpen} onOpenChange={(open) => {
+        setChangeEmbyNameOpen(open);
+        if (!open) setCurrentEmbyUsernamePassword("");
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("settings.changeEmbyUsername")}</DialogTitle>
+            <DialogDescription>{t("settings.changeEmbyUsernameDescription")}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>{t("settings.embyUsername")}</Label>
+              <Input value={newEmbyUsername} onChange={(event) => setNewEmbyUsername(event.target.value)} autoComplete="username" maxLength={32} />
+            </div>
+            <div className="space-y-2">
+              <Label>{t("settings.currentEmbyPassword")}</Label>
+              <Input type="password" value={currentEmbyUsernamePassword} onChange={(event) => setCurrentEmbyUsernamePassword(event.target.value)} autoComplete="current-password" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setChangeEmbyNameOpen(false)}>{t("common.cancel")}</Button>
+            <Button onClick={() => void handleChangeEmbyUsername()} disabled={isEmbyNameLoading || !newEmbyUsername.trim() || !currentEmbyUsernamePassword}>
+              {isEmbyNameLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {t("settings.confirmModify")}
             </Button>
           </DialogFooter>

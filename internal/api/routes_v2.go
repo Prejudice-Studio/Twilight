@@ -98,6 +98,7 @@ func (a *App) registerV2Routes() {
 	a.add(http.MethodPost, "/api/v2/settings/email/verify", AuthUser, a.handleV2VerifyEmailCode)
 	a.add(http.MethodPost, "/api/v2/settings/password/system", AuthUser, a.handleV2ChangePassword)
 	a.add(http.MethodPost, "/api/v2/settings/password/emby", AuthUser, a.handleV2ChangeEmbyPassword)
+	a.add(http.MethodPut, "/api/v2/settings/emby/username", AuthUser, a.handleV2UpdateEmbyUsername)
 	a.add(http.MethodPost, "/api/v2/settings/emby/bind", AuthUser, a.handleV2BindEmby)
 	a.add(http.MethodPost, "/api/v2/settings/emby/register", AuthUser, a.handleV2RegisterEmby)
 	a.add(http.MethodPost, "/api/v2/settings/emby/unbind", AuthUser, a.handleV2UnbindEmby)

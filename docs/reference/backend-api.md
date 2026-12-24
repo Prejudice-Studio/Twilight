@@ -30,6 +30,7 @@
 | POST | `/api/v2/settings/email/verify` | 校验邮箱绑定验证码并完成当前账号邮箱验证 |
 | POST | `/api/v2/settings/password/system` | 修改 Web 密码，并按策略校验旧密码、邮箱验证码和会话轮换 |
 | POST | `/api/v2/settings/password/emby` | 修改当前绑定的 Emby 密码 |
+| PUT | `/api/v2/settings/emby/username` | 验证当前 Emby 密码后修改绑定账号用户名 |
 | POST | `/api/v2/settings/emby/bind` | 使用现有 Emby 凭据绑定当前账号 |
 | POST | `/api/v2/settings/emby/register` | 按后端资格创建并绑定 Emby 账号 |
 | POST | `/api/v2/settings/emby/unbind` | 按后端资格解除当前账号的 Emby 绑定 |
@@ -66,6 +67,7 @@ V2 基础协议目前提供 `GET /api/v2/system/health`、`GET /api/v2/system/ca
 | POST | `/api/v2/settings/email/verify` | 校验邮箱绑定验证码并完成当前账号邮箱验证 |
 | POST | `/api/v2/settings/password/system` | 修改 Web 密码，并按策略校验旧密码、邮箱验证码和会话轮换 |
 | POST | `/api/v2/settings/password/emby` | 修改当前绑定的 Emby 密码 |
+| PUT | `/api/v2/settings/emby/username` | 验证当前 Emby 密码后修改绑定账号用户名 |
 | POST | `/api/v2/settings/emby/bind` | 使用现有 Emby 凭据绑定当前账号 |
 | POST | `/api/v2/settings/emby/register` | 按后端资格创建并绑定 Emby 账号 |
 | POST | `/api/v2/settings/emby/unbind` | 按后端资格解除当前账号的 Emby 绑定 |
@@ -418,6 +420,16 @@ curl -X PUT "http://localhost:5000/api/v1/users/me" \
 ```
 
 `old_password` 仅在用户开启“修改 Emby 密码需要当前 Web 密码”时必填；邮箱验证码仅在全局强制邮箱验证或用户开启“修改 Emby 密码需要邮箱验证码”时必填（用途 `change_emby_password`）。
+
+#### 修改 Emby 用户名
+
+`PUT /api/v2/settings/emby/username`
+
+- 说明：修改当前绑定的 Emby 用户名，同时同步本地绑定资料。
+- 认证：登录用户；绑定 Emby 管理员账号的非系统管理员不可执行此操作。
+- 请求体：`{"new_username":"new-name","emby_password":"current-emby-password"}`。
+- 后端使用当前 Emby 用户名和提交的密码重新认证，并检查返回的 Emby 用户 ID 与当前绑定一致；新用户名按 3–32 位用户名规则校验，并通过分页名称查询检查是否被其他 Emby 用户占用。
+- 远端修改使用 Emby `GET /Users/{Id}` + `POST /Users/{Id}` 更新用户对象；确认 Emby 返回的新名称后再更新本地绑定资料。密码只用于本次认证，不写入日志、审计或存储。
 
 ### 6.3 Emby 绑定与设置
 
